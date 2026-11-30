@@ -11,6 +11,8 @@
 // goes on to master data `latest` (portraits, illustrations, the candidate read back, promoted, profile pictures), so
 // publishing her art ends with the games able to read it. `--no-release` stops at Character Art; a dry run never goes on.
 import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { platform, content } from '../paths.mjs'
 import { publishCyberpunkGame } from './game-release.js'
 import { enemiesDir, enemyMirror, enemyPrefix, enemySlice, enemyUniverses, pushEnemies } from './enemies.js'
@@ -40,6 +42,13 @@ for (const u of universes) if (!isUniverse(u) || !all.includes(u)) throw new Err
 if (category && universes.some((universe) => !supportsCategory(universe, category))) throw new Error('--category does not belong to the selected universe.')
 
 const now = new Date().toISOString()
+function synchronizeLibrary(): void {
+  if (dryRun || !universes.some(universe => universe === 'farm-life' || universe === 'cyberpunk')) return
+  const script = resolve(platform, 'scripts/refresh-art-layout.mjs')
+  if (!existsSync(script)) return
+  const result = spawnSync(process.execPath, [script, '--mirror=' + dirname(mirror)], { cwd: platform, stdio: 'inherit' })
+  if (result.status !== 0) throw new Error('The approved art was recorded, but its canonical library update stopped. Run publish again to resume it.')
+}
 /** After a push: each universe's art on to master data `latest` (`pnpm art:release`, P203), unless told not to. */
 function toMasterData(pushed: readonly string[]): void {
   const masterUniverses = pushed.filter(u => u !== 'cyberpunk')
@@ -67,6 +76,7 @@ if (portraits) {
     if (r.kept.length) console.log(`  Kept as published (not on this machine, or outside --only): ${r.kept.join(', ')}`)
     for (const [key, c] of Object.entries(p.characters ?? {})) console.log(`    ${key}: ${c.state ?? p.state}, ${c.states} states from ${c.bases} crops and ${c.faces} faces`)
   }
+  synchronizeLibrary()
   toCyberpunk(universes, 'portraits')
   toMasterData(universes)
   process.exit()
@@ -89,6 +99,7 @@ if (enemies) {
     const lines = albums.map(([name, c]) => [name, enemySlice(r.publication, c).counts] as const).filter(([name, c]) => name === 'enemy album' || c.published + c.changed + c.unpublished + c.refused)
     console.log(`  Flags: ${lines.map(([name, c]) => line(name, c)).join('; ')}${r.flagged.length ? `; wrote ${r.flagged.join(', ')}` : ''}`)
   }
+  synchronizeLibrary()
   if (refusedEnemies) process.exitCode = 1
   else toCyberpunk(universes, 'enemies')
   process.exit()
@@ -107,4 +118,9 @@ for (const universe of universes) {
   const c = r.publication.counts
   console.log(`  Flags: ${c.published} published, ${c.changed} changed, ${c.unpublished} not published, ${c.refused} refused${r.flagged.length ? `; wrote ${r.flagged.join(', ')}` : ''}`)
 }
-if (refused) { process.exitCode = 1; console.log(`\n${refused} look${refused === 1 ? '' : 's'} refused: master data not touched until the push is clean.`) } else { toCyberpunk(universes, category === 'weapons' || category === 'combat-sprites' ? category : 'looks'); toMasterData(universes) }
+synchronizeLibrary()
+if (refused) { process.exitCode = 1; console.log(`\n${refused} look${refused === 1 ? '' : 's'} refused: master data not touched until the push is clean.`) }
+else {
+  toCyberpunk(universes, category === 'weapons' || category === 'combat-sprites' ? category : 'looks')
+  toMasterData(universes)
+}
