@@ -1,17 +1,30 @@
 import { describe, expect, it } from 'vitest'
 import { additionalFarmLooks, farmExpressions, planFarmExpressions, readReviewManifest, readSceneRequirements, standardExpressionReviews } from './farm-expression-plan.js'
 
+const standardLooks = Object.keys(standardExpressionReviews)
+const legacyLooks = [...standardLooks, 'pajamas-playful', 'wedding-night']
+
 describe('Farm scene-based expression reviews', () => {
   it('plans the game packet minimums for standard and numbered looks', () => {
-    expect(planFarmExpressions({ outfits: Object.keys(standardExpressionReviews) }).minimumReviews).toBe(126)
+    expect(standardLooks).toHaveLength(10)
+    expect(planFarmExpressions({ outfits: standardLooks }).minimumReviews).toBe(110)
+    expect(additionalFarmLooks.filter(outfit => outfit.startsWith('pajamas-'))).toEqual(['pajamas-1', 'pajamas-2', 'pajamas-5', 'pajamas-9', 'pajamas-10'])
     const added = planFarmExpressions({ outfits: additionalFarmLooks })
-    expect(added.minimumReviews).toBe(42)
-    expect(added.rows.every(r => r.expressions.join(',') === 'neutral,tender,loving')).toBe(true)
-    expect(planFarmExpressions({ outfits: [...Object.keys(standardExpressionReviews), ...additionalFarmLooks] }).minimumReviews).toBe(168)
-    expect(planFarmExpressions({ outfits: ['pajamas-1'] }).minimumReviews).toBe(10)
+    expect(added.minimumReviews).toBe(40)
+    expect(added.rows.find(r => r.outfit === 'pajamas-1')?.expressions).toHaveLength(10)
+    expect(added.rows.find(r => r.outfit === 'wedding-anniversary-1')?.expressions).toEqual(['neutral', 'shy', 'flustered', 'tender', 'loving', 'sleepy'])
+    expect(added.rows.filter(r => !r.outfit.endsWith('-1')).every(r => r.expressions.join(',') === 'neutral,tender,loving')).toBe(true)
+    const full = planFarmExpressions({ outfits: [...standardLooks, ...additionalFarmLooks] })
+    expect(full.minimumReviews).toBe(150)
+    expect(full.requiredSharedExpressions).toHaveLength(15)
+  })
+  it('leaves retired numbered outfits in the manifest without asking for reviews', () => {
+    const manifest = { outfits: ['pajamas-3', 'pajamas-5', 'pajamas-8'] }
+    expect(planFarmExpressions(manifest).rows.map(row => row.outfit)).toEqual(['pajamas-5'])
+    expect(manifest.outfits).toEqual(['pajamas-3', 'pajamas-5', 'pajamas-8'])
   })
   it('carries an existing complete approval forward without pruning images or expressions', () => {
-    const manifest = { outfits: Object.keys(standardExpressionReviews), assets: Object.keys(standardExpressionReviews).map(outfit => ({ outfit, neutralOwnerApproved: true, outputs: farmExpressions.filter(e => e !== 'neutral').map(expression => ({ expression, ownerApproved: true })) })), faces: farmExpressions.filter(e => e !== 'neutral').map(expression => ({ expression })) }
+    const manifest = { outfits: legacyLooks, assets: legacyLooks.map(outfit => ({ outfit, neutralOwnerApproved: true, outputs: farmExpressions.filter(e => e !== 'neutral').map(expression => ({ expression, ownerApproved: true })) })), faces: farmExpressions.filter(e => e !== 'neutral').map(expression => ({ expression })) }
     const before = structuredClone(manifest), plan = planFarmExpressions(manifest)
     expect(plan.minimumReviews).toBe(126)
     expect(plan.plannedReviews).toBe(192)
@@ -29,11 +42,11 @@ describe('Farm scene-based expression reviews', () => {
     expect(() => planFarmExpressions({ outfits: ['swimsuit'] }, { winter: ['angry'] })).toThrow(/unselected outfit/)
     expect(() => planFarmExpressions({ outfits: ['constructor'] })).toThrow(/explicit outfit mapping/)
   })
-  it('adds only 42 new reviews when extending an already approved standard family', () => {
-    const manifest = { outfits: [...Object.keys(standardExpressionReviews), ...additionalFarmLooks], assets: Object.keys(standardExpressionReviews).map(outfit => ({ outfit, neutralOwnerApproved: true, outputs: farmExpressions.filter(e => e !== 'neutral').map(expression => ({ expression, ownerApproved: true })) })), faces: farmExpressions.filter(e => e !== 'neutral').map(expression => ({ expression })) }
+  it('adds only 27 new reviews when extending an already approved standard family', () => {
+    const manifest = { outfits: [...legacyLooks, ...additionalFarmLooks.filter(outfit => outfit !== 'pajamas-1')], assets: legacyLooks.map(outfit => ({ outfit, neutralOwnerApproved: true, outputs: farmExpressions.filter(e => e !== 'neutral').map(expression => ({ expression, ownerApproved: true })) })), faces: farmExpressions.filter(e => e !== 'neutral').map(expression => ({ expression })) }
     const plan = planFarmExpressions(manifest)
-    expect(plan.plannedReviews).toBe(234)
-    expect(plan.rows.flatMap(r => r.pendingOwnerApproval)).toHaveLength(42)
+    expect(plan.plannedReviews).toBe(219)
+    expect(plan.rows.flatMap(r => r.pendingOwnerApproval)).toHaveLength(27)
     expect(plan.rows.flatMap(r => r.missingSharedFaces)).toHaveLength(0)
   })
   it('distinguishes a missing review from a review still awaiting the owner', () => {

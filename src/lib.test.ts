@@ -56,6 +56,24 @@ function fakeRemote() {
 const T1 = '2026-01-03T10:00:00.000Z', T2 = '2026-01-04T10:00:00.000Z', T3 = '2026-01-05T10:00:00.000Z'
 
 describe('the approved collection', () => {
+  it('leaves retired Farm pajamas in their manifests and excludes them from publication plans', () => {
+    const base = temp()
+    const dir = universe(base, 'farm-life', [{ id: 'rider-one-street', outfit: 'street' }])
+    const categoryDir = universe(join(base, 'farm-life/categories'), 'pajama-outfits', [
+      { id: 'pjm03', outfit: 'pajamas-3' },
+      { id: 'pjm05', outfit: 'pajamas-5' },
+    ])
+    const collection = readCollection('farm-life', dir)
+    expect(collection.looks.map(look => look.id)).toEqual(['rider-one-street', 'pajama-outfits-rider-one-pjm05'])
+    expect(readFileSync(join(categoryDir, 'manifest.json'), 'utf8')).toContain('pjm03')
+    const active = planPush(collection, null, T1).index
+    const old = { ...active.looks[1]!, id: 'paw-elsewhere-pjm03', outfit: 'pajamas-3', character: 'Rider Elsewhere' }
+    const plan = planPush(collection, { ...active, looks: [...active.looks, old] }, T2)
+    expect(plan.withdrawn).toEqual([old.id])
+    expect(plan.upload).toEqual([])
+    expect(plan.index.looks).toEqual(active.looks)
+  })
+
   it('publishes Cyberpunk Weapons independently of the crew wardrobe and Combat Sprites', () => {
     const base = temp()
     const dir = universe(base, 'cyberpunk', [{ id: 'rider-one-street', outfit: 'street' }])

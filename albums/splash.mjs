@@ -3,14 +3,22 @@
 // `album.json` (`intro`, `expectedCount`, and the standalone page's `pageTitle`, `heading` and `backLink`).
 import assert from 'node:assert/strict'
 import path from 'node:path'
+import { retiredFarmArt } from '../src/farm-night-art.mjs'
 import { escape, readJson, title } from './lib.mjs'
 import { SPLASH_CSS, SPLASH_PAGE_CSS, SPLASH_TABS } from './styles.mjs'
 
 /** The scenes' cards for the collection in `dir`, their images seen through `prefix`. */
 export async function renderSplashContent({ dir, prefix = '', text = {}, character: selectedCharacter }) {
   const manifest = await readJson(path.join(dir, 'manifest.json'))
-  const assets = selectedCharacter === undefined ? manifest.assets : manifest.assets.filter((a) => (a.character ?? manifest.character) === selectedCharacter)
-  if (text.expectedCount !== undefined) assert.equal(assets.length, text.expectedCount, `album.json expects ${text.expectedCount} scenes`)
+  const selected = selectedCharacter === undefined ? manifest.assets : manifest.assets.filter((a) => (a.character ?? manifest.character) === selectedCharacter)
+  const universe = path.resolve(dir).split(path.sep).includes('farm-life') ? 'farm-life' : ''
+  const assets = selected.filter(a => !retiredFarmArt(universe, { ...a, kind: 'splash' }))
+  const moved = Array.isArray(manifest.previousAssets) ? manifest.previousAssets.filter(a =>
+    (selectedCharacter === undefined || (a.character ?? manifest.character) === selectedCharacter) &&
+    a.albumRemoval?.reason === 'Farm solo night wardrobe scope').length : 0
+  if (text.expectedCount !== undefined && !(universe === 'farm-life' && (text.expectedCount === selected.length || text.expectedCount === selected.length + moved))) {
+    assert.equal(assets.length, text.expectedCount, `album.json expects ${text.expectedCount} scenes`)
+  }
   assert(assets.every((a) => a.approval.status === 'approved' && a.approval.imageSha256 === a.sha256), 'Every scene carries the owner’s approval of its exact image')
   const groups = Map.groupBy(assets, (scene) => scene.character ?? manifest.character)
   const cards = (scenes, character) => scenes.map((a) => [

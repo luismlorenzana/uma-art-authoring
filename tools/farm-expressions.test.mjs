@@ -12,7 +12,10 @@ describe('Farm expression planner command', () => {
   it('writes a new private plan and refuses overwriting it or writing outside content', () => {
     const folder = fixture(), file = join(folder, 'reviews/plan.json')
     expect(run(['plan', '--all-looks', '--out', file], folder).status).toBe(0)
-    expect(JSON.parse(readFileSync(file, 'utf8')).minimumReviews).toBe(168)
+    const plan = JSON.parse(readFileSync(file, 'utf8'))
+    expect(plan.minimumReviews).toBe(150)
+    const outfits = plan.rows.map(row => row.outfit)
+    expect(outfits.filter(outfit => outfit.startsWith('pajamas-'))).toEqual(['pajamas-1', 'pajamas-2', 'pajamas-5', 'pajamas-9', 'pajamas-10'])
     expect(run(['plan', '--out', file], folder).status).not.toBe(0)
     expect(run(['plan', '--out', join(dirname(folder), 'outside.json')], folder).stderr).toContain('under content/')
   })

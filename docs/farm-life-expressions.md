@@ -10,6 +10,13 @@ It does not prescribe clothing, hair, accessories, proportions, pose, expression
 Use the owner's approved appearance and let the actual scene guide the acting. Additional expressions can be reviewed
 when a scene needs their exact beat. Optional work already closed by the owner stays closed until reopened.
 
+## Current numbered wardrobe
+
+**PJM01, PJM02, PJM05, PJM09 and PJM10** are the five active pajama slots. Use these original IDs for new work and
+for work resumed from older briefs. Each slot uses one bed-recline splash. The standing-near-window and seated-sofa
+solo splashes belong to study history across the standard and Pajama Splash sets. The game keeps the bedside image up
+through a solo night visit. The five Anniversary Night slots are AN01 through AN05.
+
 ## Start from the current selection
 
 Read the private Farm `README.md` and `handoff.md`, then the character's `active-study.json`, exact approvals and
@@ -24,14 +31,14 @@ feature coverage and one integer face placement per outfit. No scaling or rotati
 ## Plan the reviews
 
 ```powershell
-# The twelve standard looks; JSON on stdout, without modifying art or approval records.
+# The ten standard looks. The plan prints JSON to stdout.
 pnpm farm:expressions plan
 
-# All 26 look slots, before any work is selected or generated.
+# All 20 current look slots, including the numbered wardrobes.
 pnpm farm:expressions plan --all-looks
 
 # A new night-look batch, using the game's actual portrait keys. Quote commas in PowerShell.
-pnpm farm:expressions plan --outfits 'pajamas-2,pajamas-3,wedding-anniversary-1'
+pnpm farm:expressions plan --outfits 'pajamas-2,pajamas-5,wedding-anniversary-1'
 
 # An existing character: carry every declared approval forward.
 pnpm farm:expressions plan --manifest content/authoring/character-universes/farm-life/characters/orchard-runner/v002/manifest.json
@@ -48,26 +55,25 @@ no approval and performs no pixel verification.
 | Review scope | Minimum, including Neutral | Existing complete approvals |
 |---|---:|---|
 | Four seasonal outfits | 15 per outfit | Keep all 16 if already approved |
-| Farm work, garden party, kimono, baseline pajamas | 10 per outfit | Keep accepted additions |
+| Farm work, garden party and kimono | 10 per outfit | Keep accepted additions |
 | Dinner | 9 | Keep accepted additions |
-| Wedding and wedding night | 6 per outfit | Each uses its own expression list |
+| Wedding | 6 | Keep accepted additions |
 | Swimsuit | 5 | Keep accepted additions |
-| Additional pajamas 2–10 | Neutral, Tender, Loving: 3 each | Keep accepted additions |
-| Formal anniversary looks 1–5, also used on spouse birthdays | Neutral, Tender, Loving: 3 each | Keep accepted additions |
+| Pajamas 1 | 10, including night-in and morning scenes | Carries the Playful Pajamas expression list |
+| Anniversary Night 1 | 6 when it covers the wedding-night story | Carries the Wedding Night expression list |
+| Pajamas 2, 5, 9 and 10 and Anniversary Night 2–5 | Neutral, Tender, Loving | Keep accepted additions |
 
-Exact expression IDs are in the game's matrix and `src/farm-expression-plan.ts`. Twelve standard looks need 126
-minimum reviews; fourteen additional looks need 42, for 168 across 26 looks. These are review counts. One shared
-face is still generated once per identity, and automatic composition remains inexpensive.
+The ten standard looks need **110 reviews**. The ten numbered looks add **40 reviews**, for **150 reviews across
+20 looks** and **15 shared non-neutral faces**. The planner in `src/farm-expression-plan.ts` defines the expression IDs.
 
-Pajama slot 1 uses `pajamas-playful`; the planner recognizes `pajamas-1` as a planning alias. Publish the canonical
-key. Later bases use `pajamas-2` through `pajamas-10`. Formal bases use `wedding-anniversary-1` through
-`wedding-anniversary-5`; birthday and anniversary dialogue share each formal base. Category image IDs are not
-automatically portrait base keys.
+Use `pajamas-1`, `pajamas-2`, `pajamas-5`, `pajamas-9`, `pajamas-10` and `wedding-anniversary-1` through
+`wedding-anniversary-5` as the portrait base keys for new work. Birthday and anniversary dialogue share each formal
+base. Record the portrait base key explicitly alongside the category asset ID.
 
 Extend the character's existing complete portrait manifest with new numbered bases. Never publish a night-look-only
 manifest in place of her full portrait family: a selected-character portrait upload replaces that character's family.
-For a character with 192 existing approved states, the fourteen additional looks add 42 new reviews, retaining 234
-reviews in total. The planner preserves the 66 earlier approved combinations beyond the new standard minimum.
+The planner still honors approvals in existing `pajamas-playful` and `wedding-night` rows. When a selected manifest
+still uses `wedding-night`, Anniversary Night 1 uses the three-expression night-visit minimum.
 
 For a scene needing more, supply a private JSON map using `--requirements <file>`. An invented example is
 `{"orchard-visit":["happy","thinking"]}`. Expressions add to a standard outfit's minimum; an unfamiliar outfit

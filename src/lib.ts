@@ -12,6 +12,7 @@ import { FLAG_SCRIPT } from './flag.js'
 import { categoryFolder, artCategories, categoriesFor, supportsCategory, type ArtCategory } from './art-categories.js'
 import { authoring, content, SITE } from '../paths.mjs'
 import { DUO_CATEGORY, duoDocument, duoStudy, readDuoRoster, type DuoAttribution } from './duos.js'
+import { retiredFarmArt } from './farm-night-art.mjs'
 import { ownerPrivatePath } from './owner-private-boundary.js'
 export { authoring, content, SITE } from '../paths.mjs'
 
@@ -218,7 +219,7 @@ export function readCollection(universe: string, dir: string): Collection {
     }
   }
   for (const { asset, collection, kind, category, id: named, locate } of sources) {
-    if (!object(asset)) continue
+    if (!object(asset) || retiredFarmArt(universe, { ...asset, id: named ?? asset.id, kind, category })) continue
     const id = named ?? text(asset.id) ?? '(no id)', given = text(asset.image), image = locate(given), who = text(asset.character)
     const duo = category === DUO_CATEGORY ? asset.duo as DuoAttribution : undefined
     const refuse = (kind: RefusedLook['kind'], why: string) => { refused.push({ id, image: image ?? given, kind, why, ...(collection ? { collection } : {}), ...(who ? { character: who } : {}), ...(category ? { category } : {}), ...(duo ? { duo } : {}) }) }
@@ -305,7 +306,8 @@ export interface PushPlan {
   same: boolean
 }
 /** Which looks a push may change, by id, outfit or character (`--only`); without one, every look. */
-export type Selection = ((look: { id: string; outfit: string; character: string; category?: ArtCategory; duo?: DuoAttribution }) => boolean) | undefined
+type SelectableLook = Pick<PublishedLook, 'id' | 'outfit' | 'character' | 'category' | 'duo'> & Partial<Pick<PublishedLook, 'kind' | 'title'>>
+export type Selection = ((look: SelectableLook) => boolean) | undefined
 /** `--only pilot-one-pajamas,pajamas-playful,pilot-two`: a look is chosen when its id, its outfit or her key is named. */
 export const selectionOf = (names: readonly string[]): Selection => {
   if (names.length === 0) return undefined
@@ -330,9 +332,10 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
   const heldDuos = new Set([...collection.looks, ...collection.refused].flatMap(look => look.duo ? [look.duo.id] : []))
   const categoryCharacters = new Set([...collection.looks, ...collection.refused].flatMap((look) =>
     look.category && look.character ? [look.category + '/' + keyOf(look.character)] : []))
-  const chosen = (look: { id: string; outfit: string; character: string; category?: ArtCategory; duo?: DuoAttribution }) => {
+  const chosen = (look: SelectableLook) => {
     if (look.duo && !heldDuos.has(look.duo.id)) return false
     if (select) return select(look)
+    if (retiredFarmArt(collection.universe, look)) return true
     return look.category ? categoryCharacters.has(look.category + '/' + keyOf(look.character)) : held.has(keyOf(look.character))
   }
   const before = new Map((remote?.looks ?? []).map((l) => [l.id, l]))
@@ -608,7 +611,7 @@ export function push(universe: string, dir: string, mirrorDir: string, remote: R
   const heldCategory = new Set([...collection.looks, ...collection.refused].flatMap((look) =>
     look.category === options.category && look.character ? [keyOf(look.character)] : []))
   const plan = planPush(collection, before, now, options.category
-    ? (look) => look.category === options.category && (selected ? selected(look) : heldCategory.has(keyOf(look.character)))
+    ? (look) => look.category === options.category && (selected ? selected(look) : retiredFarmArt(universe, look) || heldCategory.has(keyOf(look.character)))
     : selected)
   const result: PushResult = {
     universe, uploaded: plan.upload.map((l) => l.id), unchanged: plan.unchanged, withdrawn: plan.withdrawn, kept: plan.kept, refused: collection.refused,
