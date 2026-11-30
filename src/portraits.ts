@@ -415,7 +415,7 @@ export function pushPortraits(universe: string, dir: string, mirrorDir: string, 
       remote.uploadFolder(stage)
     } finally { rmSync(stage, { recursive: true, force: true }) }
   }
-  const inBucket = new Map(remote.list().map((f) => [f.path, f]))
+  const inBucket = new Map(remote.list(pieces.map(piece => `portraits/${piece.path}`)).map((f) => [f.path, f]))
   for (const p of pieces) {
     const file = inBucket.get(`portraits/${p.path}`)
     if (!file) throw new Error(`${universe}: portraits/${p.path} isn't in the bucket after the upload. The index wasn't written; run the push again.`)
