@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { FLAG_SCRIPT } from './flag.js'
 import { categoryFolder, artCategories, categoriesFor, supportsCategory, type ArtCategory } from './art-categories.js'
 import { authoring, content, SITE } from '../paths.mjs'
@@ -565,7 +566,7 @@ export interface Remote {
   /** Uploads one file, only over that generation ('0': not there yet). False on a lost race. */
   uploadFile(file: string, path: string, ifGeneration: string): boolean
   /** Every file under the universe, with its size and MD5 (base64), as the bucket reports them. */
-  list(): RemoteFile[]
+  list(wanted?: readonly string[]): RemoteFile[]
 }
 
 export interface PushResult {
@@ -635,7 +636,7 @@ export function push(universe: string, dir: string, mirrorDir: string, remote: R
     } finally { rmSync(stage, { recursive: true, force: true }) }
   }
   // Read back before the index says so: every look this machine holds is in the bucket at its size and MD5.
-  const inBucket = new Map(remote.list().map((f) => [f.path, f]))
+  const inBucket = new Map(remote.list([...local.keys()]).map((f) => [f.path, f]))
   for (const [path, look] of local) {
     const file = inBucket.get(path)
     if (!file) throw new Error(`${universe}: ${path} isn't in the bucket after the upload. The index wasn't written; run the push again.`)
@@ -700,6 +701,8 @@ export const bucketRemote = (universe: string): Remote => remoteAt(`art/universe
 export function remoteAt(prefix: string): Remote {
   if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(prefix)) throw new Error(`A bucket folder is lowercase names joined by slashes: ${prefix}`)
   const base = `gs://${BUCKET}/${prefix}`
+  const world = prefix === 'art/universes/farm-life' ? 'uma-farm'
+    : prefix === 'art/universes/cyberpunk' || prefix === 'enemy-art/cyberpunk' ? 'uma-cyberpunk' : undefined
   return {
     read(path) {
       const generation = gcloud(['objects', 'describe', `${base}/${path}`, '--format=value(generation)'], ['missing'])?.trim()
@@ -709,13 +712,20 @@ export function remoteAt(prefix: string): Remote {
     },
     uploadFolder(dir) { gcloud(['rsync', '--recursive', dir, base]) },
     uploadFile(file, path, ifGeneration) { return gcloud(['cp', `--if-generation-match=${ifGeneration}`, file, `${base}/${path}`], ['precondition']) !== null },
-    list() {
+    list(wanted = []) {
       const out = gcloud(['objects', 'list', `${base}/**`, '--format=json(name,size,md5_hash)'], ['missing'])
-      if (!out?.trim()) return []
       const start = `${prefix}/`
-      return (JSON.parse(out) as { name: string; size: string | number; md5_hash: string }[])
+      const files = (JSON.parse(out?.trim() || '[]') as { name: string; size: string | number; md5_hash: string }[])
         .filter((f) => f.name.startsWith(start))
         .map((f) => ({ path: f.name.slice(start.length), bytes: Number(f.size), md5: f.md5_hash }))
+      if (!world || !wanted.length) return files
+      const existing = new Set(files.map(file => file.path))
+      const paths = wanted.filter(path => !existing.has(path))
+      if (!paths.length) return files
+      const result = execFileSync(process.execPath, [fileURLToPath(new URL('./relocated-art.mjs', import.meta.url))], {
+        input: JSON.stringify({ world, prefix, bucket: BUCKET, paths }), encoding: 'utf8', maxBuffer: 16 * 2 ** 20,
+      })
+      return files.concat(JSON.parse(result) as RemoteFile[])
     },
   }
 }

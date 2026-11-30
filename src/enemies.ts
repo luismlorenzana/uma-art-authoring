@@ -358,7 +358,7 @@ export function pushEnemies(universe: string, dir: string, mirrorDir: string, re
       remote.uploadFolder(stage)
     } finally { rmSync(stage, { recursive: true, force: true }) }
   }
-  const inBucket = new Map(remote.list().map((f) => [f.path, f]))
+  const inBucket = new Map(remote.list([...local.keys()]).map((f) => [f.path, f]))
   for (const [path, look] of local) {
     const file = inBucket.get(path)
     if (!file) throw new Error(`${universe}: ${path} isn't in the bucket after the upload. The index wasn't written; run the push again.`)
