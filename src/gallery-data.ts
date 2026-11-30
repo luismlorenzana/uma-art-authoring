@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { retiredFarmArt, retiredPajamaOutfit } from './farm-night-art.mjs'
 import { keyOf } from './lib.js'
 import { categoryFolder, artCategories, isArtCategory, type ArtCategory } from './art-categories.js'
 import { ownerPrivatePath } from './owner-private-boundary.js'
@@ -206,6 +207,7 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
       ? (look: Row) => match(look, entry)
       : (look: Row) => look.unitId === entry.id
     const add = (look: Row, location: Location, status: Work['status']) => {
+      if (retiredFarmArt(universe.slug, { ...look, category: category ?? look.category, kind: splash ? 'splash' : look.kind })) return
       const slot = str(splash ? look.scene || look.id : look.outfit || look.look || look.id)
       const slotKey = category ? str(look.id) : slot
       if (!slotKey || picked.has(slotKey)) return
@@ -259,6 +261,7 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
     const sharedDir = join(root, 'dialogue-portraits')
     const shared = doc(join(sharedDir, 'manifest.json'))
     const sets = new Map<string, Portrait>()
+    const retired = (outfit: string) => universe.slug === 'farm-life' && retiredPajamaOutfit(outfit)
     const at = (v: unknown) => {
       const p = row(v)
       return typeof p.x === 'number' && typeof p.y === 'number' && Number.isInteger(p.x) && Number.isInteger(p.y)
@@ -266,6 +269,7 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
     }
     const add = (dir: string, record: Row, index: Row) => {
       const label = str(record.outfit)
+      if (retired(label)) return
       const location = { mount: 'work' as const, dir }
       const base = image(mounts, location, record.base)
       if (!label || !base || sets.has(label)) return
@@ -297,6 +301,7 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
       const states = rows(index.states).filter((state) => hers.has(str(state.character)))
       for (const record of rows(index.bases).filter((asset) => hers.has(str(asset.character)))) {
         const outfit = str(record.outfit)
+        if (retired(outfit)) continue
         const base = image(mounts, location, record.path)
         if (!outfit || !base || sets.has(outfit)) continue
         const variants = states.filter((state) => state.base === record.id && state.expression !== 'neutral').flatMap((state) => {

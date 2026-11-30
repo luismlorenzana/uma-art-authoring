@@ -72,6 +72,10 @@ Every Farm character album has four additional tabs, Pajama Outfits, Wedding Ann
 Pajama Splash, and Wedding Anniversary Splash. Run `pnpm farm:categories` once to prepare
 their 50 character folders. `--dry-run` previews missing files.
 
+The [current Farm wardrobe](docs/farm-life-expressions.md#current-numbered-wardrobe) uses **PJM01, PJM02, PJM05,
+PJM09 and PJM10**, with one bed-recline splash per slot. Existing study files can keep earlier briefs and approvals.
+Use the current slots for new work and rebuild local albums after updating the checkout.
+
 Work in `content/authoring/character-universes/farm-life/categories/<category>/characters/<key>/vNNN/`.
 An approved `active-study.json` beside the versions selects a manifest with `fullBodyAssets`
 for outfits or `assets` for splash art. Each asset needs its character, id, outfit, image,
@@ -84,8 +88,7 @@ Use `pajama-outfits`, `wedding-anniversary-outfits`, `pajama-splash`, or
 `wedding-anniversary-splash`. Remove `--dry-run` on the owner's publishing instruction.
 The index carries the category to Character Art, where it has its own heading on the
 character's page. These extra collections have their own approval and publication records.
-Category publishing updates Character Art. The standard game scene set continues to use
-the standard splash collection.
+Category publishing updates Character Art. The Farm master release uses the selected standard and numbered night splashes.
 
 `pnpm rosters --dry-run` checks the three rosters and their full-body baselines against the existing
 ranked baseline library. `pnpm rosters` fills missing character folders, references, and briefs,

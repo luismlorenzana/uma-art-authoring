@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { authoring } from '../paths.mjs'
+import { pajamaSlots } from '../src/farm-night-art.mjs'
 import { categoryFolder, artCategories, categoriesFor, type ArtCategory } from '../src/art-categories.js'
 import { artTypes, entries, universes } from '../src/gallery-data.js'
 
@@ -42,7 +43,9 @@ for (const role of roles) {
       create(file, `# ${character.name}\n\n${label} · ${character.tier}\n\n[Identity and ${key === 'character-sprites' ? referenceWorld + ' references' : 'baseline'}](${source})\n\nSave new art in v001/, v002/, and subsequent studies. ` +
         `Use ${kind === 'splash' ? 'assets' : 'fullBodyAssets'} in the version manifest and record exact owner approval before publishing.\n` +
         (key === 'character-sprites' ? `\nUse the character’s existing owner-approved ${referenceWorld} art as references; keep native PNG sprite images or sheets in this collection. Preserve transparency, dimensions and exact hashes. Record the sprite pose, direction and frame layout in the study before review; empty templates do not approve a style, animation set or frame size. Do not put sprite sheets in the wardrobe or splash manifests. Read docs/${spriteGuide}.md in the Art repo before authoring or publishing.\n` : '') +
-        (universe.slug === 'farm-life' && kind === 'look' && key !== 'character-sprites' ? '\nRead the Farm README and [married-life handoff](../../../married-life-handoff.md) before planning expression reviews. New numbered night looks require Neutral, Tender and Loving; baseline pajama slot 1 retains its broader scene coverage. Keep existing approvals and use the exact numbered portrait keys.\n' : ''))
+        (universe.slug === 'farm-life' && (key === 'pajama-outfits' || key === 'pajama-splash')
+          ? '\nActive slots: ' + pajamaSlots.map(slot => 'PJM' + String(slot).padStart(2, '0')).join(', ') + '. Keep the slot IDs. Each slot uses one bed-recline splash.\n' : '') +
+        (universe.slug === 'farm-life' && kind === 'look' && key !== 'character-sprites' ? '\nRead docs/farm-life-expressions.md in the Art repo before planning expression reviews. Slot 1 also covers the earlier night-in or wedding-night story scenes. Later slots require Neutral, Tender and Loving. Keep existing approvals and use the exact numbered portrait keys.\n' : ''))
       if (key === 'character-sprites') {
         create(join(character.folder, 'active-study.json'), JSON.stringify({ character: character.name, activeVersion: 'v001', ownerApproved: false }, null, 2) + '\n')
         create(join(character.folder, 'v001', 'manifest.json'), JSON.stringify({ schemaVersion: 1, category: key, characterNames: { [character.key]: character.name }, fullBodyAssets: [] }, null, 2) + '\n')

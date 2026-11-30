@@ -1,3 +1,5 @@
+import { pajamaSlots, retiredPajamaOutfit } from './farm-night-art.mjs'
+
 /** Farm review workload, independent of the runtime's shared expression library. */
 export const farmExpressions = ['neutral', 'happy', 'laughing', 'surprised', 'thinking', 'sad', 'angry', 'worried', 'determined', 'pouting', 'shy', 'tender', 'flustered', 'loving', 'tearful-joy', 'sleepy'] as const
 const seasonal = farmExpressions.filter(e => e !== 'sleepy')
@@ -8,11 +10,13 @@ export const standardExpressionReviews: Readonly<Record<string, readonly string[
   kimono: ['neutral', 'happy', 'laughing', 'thinking', 'determined', 'shy', 'tender', 'flustered', 'loving', 'tearful-joy'],
   dinner: ['neutral', 'happy', 'laughing', 'surprised', 'thinking', 'shy', 'tender', 'loving', 'tearful-joy'],
   wedding: ['neutral', 'happy', 'laughing', 'tender', 'loving', 'tearful-joy'],
-  'wedding-night': ['neutral', 'shy', 'flustered', 'tender', 'loving', 'sleepy'],
-  'pajamas-playful': ['neutral', 'happy', 'laughing', 'surprised', 'thinking', 'sad', 'tender', 'loving', 'tearful-joy', 'sleepy'],
   swimsuit: ['neutral', 'happy', 'laughing', 'tender', 'loving'],
 }
-export const additionalFarmLooks = [...Array.from({ length: 9 }, (_, i) => `pajamas-${i + 2}`), ...Array.from({ length: 5 }, (_, i) => `wedding-anniversary-${i + 1}`)]
+const legacyNightReviews = {
+  'wedding-night': ['neutral', 'shy', 'flustered', 'tender', 'loving', 'sleepy'],
+  'pajamas-playful': ['neutral', 'happy', 'laughing', 'surprised', 'thinking', 'sad', 'tender', 'loving', 'tearful-joy', 'sleepy'],
+} as const
+export const additionalFarmLooks = [...pajamaSlots.map(slot => `pajamas-${slot}`), ...Array.from({ length: 5 }, (_, i) => `wedding-anniversary-${i + 1}`)]
 export interface ReviewOutput { expression: string; ownerApproved?: boolean }
 export interface ReviewBase { outfit: string; neutralOwnerApproved?: boolean; outputs?: ReviewOutput[] }
 export interface ReviewManifest { outfits: string[]; assets?: ReviewBase[]; faces?: { expression: string }[] }
@@ -54,10 +58,11 @@ export function readReviewManifest(value: unknown): ReviewManifest {
     return { expression: face.expression }
   }) }
 }
-function minimum(outfit: string, scenes: SceneRequirements): readonly string[] {
+function minimum(outfit: string, scenes: SceneRequirements, hasLegacyWeddingNight: boolean): readonly string[] {
   const standard = Object.hasOwn(standardExpressionReviews, outfit) ? standardExpressionReviews[outfit] : undefined
   if (standard) return standard
-  if (outfit === 'pajamas-1') return standardExpressionReviews['pajamas-playful']!
+  if (outfit === 'pajamas-playful' || outfit === 'pajamas-1') return legacyNightReviews['pajamas-playful']
+  if (outfit === 'wedding-night' || (outfit === 'wedding-anniversary-1' && !hasLegacyWeddingNight)) return legacyNightReviews['wedding-night']
   if (/^pajamas-(?:[2-9]|10)$/.test(outfit) || /^wedding-anniversary-[1-5]$/.test(outfit)) return ['neutral', 'tender', 'loving']
   if (Object.hasOwn(scenes, outfit) && scenes[outfit]?.some(e => e !== 'neutral')) return ['neutral']
   throw Error(`No scene review requirements for ${outfit}; supply an explicit outfit mapping`)
@@ -66,11 +71,12 @@ function minimum(outfit: string, scenes: SceneRequirements): readonly string[] {
 export function planFarmExpressions(manifest: ReviewManifest, scenes: SceneRequirements = {}) {
   for (const key of Object.keys(scenes)) if (!manifest.outfits.includes(key)) throw Error(`Scene requirements name an unselected outfit: ${key}`)
   const faces = new Set((manifest.faces ?? []).map(f => f.expression))
-  const rows = manifest.outfits.map(outfit => {
+  const hasLegacyWeddingNight = manifest.outfits.includes('wedding-night')
+  const rows = manifest.outfits.filter(outfit => !retiredPajamaOutfit(outfit)).map(outfit => {
     const base = manifest.assets?.find(a => a.outfit === outfit)
     const outputs = base?.outputs ?? []
     const declaredApproved = unique([...(base?.neutralOwnerApproved ? ['neutral'] : []), ...outputs.filter(o => o.ownerApproved).map(o => o.expression)])
-    const minimumExpressions = unique([...minimum(outfit, scenes), ...(scenes[outfit] ?? [])])
+    const minimumExpressions = unique([...minimum(outfit, scenes, hasLegacyWeddingNight), ...(scenes[outfit] ?? [])])
     const expressions = unique([...minimumExpressions, ...declaredApproved])
     const recorded = new Set([...(base ? ['neutral'] : []), ...outputs.map(o => o.expression)])
     return { outfit, minimumExpressions, expressions, carriedForwardAdditional: declaredApproved.filter(e => !minimumExpressions.includes(e)),
