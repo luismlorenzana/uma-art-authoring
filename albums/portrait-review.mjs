@@ -11,3 +11,13 @@ export function portraitReview(asset, requested) {
   return { requested, expression: missing ? 'neutral' : requested, state, missing,
     ownerApproved: !missing && (state ? state.ownerApproved === true : asset.neutralOwnerApproved === true) }
 }
+
+/** Use the recorded face when present, with an outfit-aware lookup for earlier recipes. */
+export function portraitFace(asset, state, faces) {
+  if (!state) return null
+  if (state.face) return faces.find(face => face.file === state.face) ?? null
+  const candidates = faces.filter(face => face.expression === state.expression && (!face.character || face.character === asset.character))
+  return candidates.find(face => face.outfitScope?.includes(asset.outfit))
+    ?? candidates.find(face => !face.outfitScope)
+    ?? null
+}

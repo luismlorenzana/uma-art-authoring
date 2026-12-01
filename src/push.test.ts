@@ -14,7 +14,7 @@ vi.mock('./lib.js', () => ({ approvedDir: () => '/approved', authoring: '/author
 vi.mock('./enemies.js', () => ({ enemiesDir: () => '/enemies', enemyMirror: '/mirror', enemyPrefix: (u: string) => `enemy-art/${u}`,
   enemySlice: () => ({ counts: mocks.counts }), enemyUniverses: () => ['cyberpunk'], pushEnemies: mocks.enemy }))
 vi.mock('./portraits.js', () => ({ portraitsDir: () => '/portraits', portraitUniverses: () => ['cyberpunk', 'farm-life'], pushPortraits: () => mocks.result }))
-vi.mock('./art-categories.js', () => ({ isArtCategory: (v: string) => ['weapons', 'combat-sprites', 'character-sprites'].includes(v), supportsCategory: () => true }))
+vi.mock('./art-categories.js', () => ({ isArtCategory: (v: string) => ['combat-sprites', 'character-sprites'].includes(v), supportsCategory: () => true }))
 
 const original = process.argv
 async function run(args: string[]) {
@@ -30,11 +30,15 @@ afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); process.exitCode = 0
 describe('native publishing routes', () => {
   it.each([
     [[], 'looks'], [['--portraits'], 'portraits'], [['--enemies'], 'enemies'],
-    [['--category', 'weapons'], 'weapons'], [['--category', 'combat-sprites'], 'combat-sprites'],
+    [['--category', 'combat-sprites'], 'combat-sprites'],
   ])('forwards %j to the scoped game event %s after Platform succeeds', async (flags, event) => {
     await run(['cyberpunk', ...flags, '--only', 'officer-one', '--dry-run'])
     expect(mocks.game).toHaveBeenCalledWith(expect.objectContaining({ universe: 'cyberpunk', event, only: ['officer-one'], dryRun: true, release: true }))
     expect(mocks.master).not.toHaveBeenCalled()
+  })
+  it('rejects the retired Weapons category before publishing', async () => {
+    await expect(run(['cyberpunk', '--category', 'weapons'])).rejects.toThrow(/supported art category/)
+    expect(mocks.game).not.toHaveBeenCalled()
   })
   it('keeps Farm on its existing master-data release command', async () => {
     await run(['farm-life'])

@@ -41,3 +41,26 @@ it('prepares all 50 sprite studies without copying images or overwriting later a
   expect(run('--check').status).toBe(1)
   expect(existsSync(join(first, 'brief.md'))).toBe(false)
 }, 15000)
+
+it('prepares only Combat Sprites for Cyberpunk crew, Bosses, and Lieutenants', () => {
+  const content = mkdtempSync(join(tmpdir(), 'cyberpunk-sprite-preparation-')); temporary.push(content)
+  const work = join(content, 'authoring/character-universes'), cyberpunk = join(work, 'cyberpunk')
+  const put = (path: string, record: unknown) => {
+    const file = join(cyberpunk, path)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, JSON.stringify(record))
+  }
+  const characters = Array.from({ length: 50 }, (_, index) => ({ name: `Rider ${index + 1}`, tier: 'T1', record: `../characters/rider-${index + 1}/character.json` }))
+  put('cast/roster.json', { characters })
+  put('enemies/cast/tier-1/01-rider/commander/character.json', { id: 'unit-one', name: 'Commander' })
+  put('enemies/lieutenants/cast/tier-1/01-rider/officer/character.json', { id: 'unit-two', name: 'Officer' })
+  const run = (...flags: string[]) => spawnSync(process.execPath, ['--import', 'tsx', 'tools/prepare-character-categories.ts', '--universe', 'cyberpunk', ...flags], { cwd: root, env: { ...process.env, UMA_ART_CONTENT: content, UNIVERSES_DIR: work }, encoding: 'utf8' })
+  const retired = run('--category', 'weapons')
+  expect(retired.status).toBe(1)
+  expect(retired.stderr).toContain('Choose an additional category supported by this universe')
+  const prepared = run()
+  expect(prepared.status, prepared.stderr).toBe(0)
+  for (const role of ['', 'enemies', 'enemies/lieutenants']) {
+    expect(readdirSync(join(cyberpunk, role, 'categories'))).toEqual(['combat-sprites'])
+  }
+}, 15000)

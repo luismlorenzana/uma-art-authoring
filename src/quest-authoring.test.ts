@@ -60,13 +60,25 @@ it('references the latest approved bases in place, preserves IDs and legacy work
   expect(f.read(join(f.target, 'characters/aster-vale/active-study.json')).activeVersion).toBe('v009')
   expect(f.prepare({ check: true }).changedFiles).toBe(0)
   expect(f.prepare().changedFiles).toBe(0)
+
+  const rosterFile = join(f.target, 'enemies/lieutenants/cast/roster.json')
+  const member = f.read(rosterFile).characters[0]
+  const folder = 'enemies/lieutenants/cast/' + member.folder
+  const lieutenant = join(f.target, folder, 'character.json')
+  const previous = f.read(lieutenant)
+  f.put(join(f.target, 'cast/ranker-albums.json'), { schemaVersion: 1, kind: 'ranker-albums', albums: {
+    tieflings: [{ identity: member.id, folder }],
+  } })
+  expect(f.prepare().changedFiles).toBe(1)
+  expect(f.read(lieutenant)).toEqual({ ...previous, species: 'tiefling' })
+  expect(f.prepare({ check: true }).changedFiles).toBe(0)
 })
 
 it('shows Quest species labels, three standard album tabs and reciprocal cast links without changing other universes', () => {
   const f = fixture(); f.prepare()
   const blank = new URLSearchParams(), quest = universes.find(universe => universe.slug === 'high-fantasy')!
   const landing = galleryPage(f.mounts, '/gallery/high-fantasy', blank)!
-  for (const label of ['Umas', 'Humans', 'Elves']) expect(landing).toContain(`<h2>${label}</h2>`)
+  for (const label of ['Uma', 'Human', 'Elf', 'Devil', 'Angel']) expect(landing).toContain(`<h2>${label}</h2>`)
   expect(landing).not.toContain('Boss Ally')
   const umas = entries(f.mounts, quest, 'characters'), humans = entries(f.mounts, quest, 'bosses'), elves = entries(f.mounts, quest, 'lieutenants')
   expect(umas[0]!.relationships).toHaveLength(4)
@@ -74,13 +86,13 @@ it('shows Quest species labels, three standard album tabs and reciprocal cast li
   expect(elves[0]!.relationships?.some(link => link.type === 'bosses' && link.id === 'unit-one')).toBe(true)
   const album = galleryPage(f.mounts, '/gallery/high-fantasy/lieutenants/unit-two', blank)!
   expect(album).toContain('aria-label="Related cast"')
-  expect(album).toContain('/gallery/high-fantasy/bosses/unit-one')
-  expect(album).toContain('/gallery/high-fantasy/characters/aster-vale')
-  for (const tab of ['Character Art', 'Facial Expressions', 'Splash Art']) expect(album).toContain(tab)
+  expect(album).toContain('/character-art/uma-quest/human/unit-one')
+  expect(album).toContain('/character-art/uma-quest/uma/aster-vale')
+  for (const tab of ['Base Art', 'Expressions', 'Splash Art']) expect(album).toContain(tab)
   const umaList = galleryPage(f.mounts, '/gallery/high-fantasy/characters', blank)!
   expect(umaList).toContain('cyberpunk/characters/aster-vale/v002/normal.png')
   expect(umaList).not.toContain('references/art.webp')
-  expect(galleryPage(f.mounts, '/gallery/farm-life', blank)).toContain('<h2>Characters</h2>')
+  expect(galleryPage(f.mounts, '/gallery/farm-life', blank)).toContain('<h2>Uma</h2>')
 })
 
 it('refuses stale, unapproved or private source files before changing Quest metadata', () => {

@@ -116,6 +116,34 @@ describe('the approved dialogue portraits', () => {
     ])
   })
 
+  it('keeps the shared face and selects an outfit-specific layer only for its approved outfit', () => {
+    const { dir } = collection()
+    const manifestFile = join(dir, 'manifest.json'), approvalFile = join(dir, 'approval.json')
+    const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'))
+    const approval = JSON.parse(readFileSync(approvalFile, 'utf8'))
+    const file = 'v001/faces/rider-one-pilot-happy.png', bytes = png(24, 24, 'different native scale')
+    writeFileSync(join(dir, file), bytes)
+    manifest.faces.push({ character: 'rider-one', expression: 'happy', file, sha256: sha(bytes), outfitScope: ['pilot'] })
+    const pilot = approval.assets.find((a: { character: string; outfit: string }) => a.character === 'rider-one' && a.outfit === 'pilot')
+    const happy = pilot.outputs.find((o: { expression: string }) => o.expression === 'happy')
+    happy.faceSha256 = sha(bytes)
+    writeFileSync(manifestFile, JSON.stringify(manifest))
+    writeFileSync(approvalFile, JSON.stringify(approval))
+
+    const set = readPortraits('sky-city', dir)
+    const faceFor = (outfit: string) => {
+      const state = set.states.find(s => s.character === 'rider-one' && s.outfit === outfit && s.expression === 'happy')
+      return set.faces.find(f => f.id === state?.face)
+    }
+    expect(set.problems).toEqual([])
+    expect(faceFor('street')?.id).toBe('rider-one-happy')
+    expect(faceFor('pilot')).toMatchObject({ file, sha256: sha(bytes) })
+
+    happy.faceSha256 = faceFor('street')!.sha256
+    writeFileSync(approvalFile, JSON.stringify(approval))
+    expect(readPortraits('sky-city', dir).problems).toContain('rider-one happy face: v001/faces/rider-one-pilot-happy.png changed since it was approved')
+  })
+
   it('finds a problem in an unapproved collection, a changed crop or face, a retired outfit and a face off the crop', () => {
     expect(readPortraits('sky-city', collection({ approved: false }).dir).problems).toEqual(['approval.json doesn’t record the owner’s approval'])
     const { dir } = collection()

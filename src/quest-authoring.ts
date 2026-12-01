@@ -4,6 +4,7 @@ import { castOf, folderOf, type CastMember, type CastUma } from './enemy-cast.js
 import { keyOf, pngSize } from './lib.js'
 import { contentDestination, digest, jsonFile, normalSourceFile, row } from './private-art.js'
 import { ownerPrivatePath } from './owner-private-boundary.js'
+import { albumIndexFile, isSafeAlbumFolder, lieutenantAlbums, lieutenantRoutes, safeAlbumId } from './ranker-album-data.js'
 
 type Role = 'uma' | 'human' | 'elf'
 export interface QuestRelation {
@@ -25,6 +26,23 @@ const encode = (value: unknown) => JSON.stringify(value, null, 2) + '\n'
 const optional = (file: string) => existsSync(file) ? row(jsonFile(file)) : {}
 const slashed = (file: string) => file.split(sep).join('/')
 
+export function questLieutenantSpecies(root: string) {
+  const path = join(root, 'cast', albumIndexFile)
+  const index = existsSync(path) ? row(jsonFile(normalSourceFile(root, path))) : {}
+  const species = new Map<string, string>()
+  if (index.kind !== 'ranker-albums' || index.schemaVersion !== 1) return species
+  const albums = row(index.albums)
+  for (const type of lieutenantRoutes) {
+    for (const member of array(albums[type])) {
+      if (!safeAlbumId(member.identity) || !isSafeAlbumFolder(member.folder, type) || species.has(member.identity)) {
+        throw new Error('Invalid or duplicate ranked Quest lieutenant identity.')
+      }
+      species.set(member.identity, lieutenantAlbums[type].lane)
+    }
+  }
+  return species
+}
+
 /** Only the technical relationship file is read; no story, generation prompt or private variant is involved. */
 export function questLinks(root: string, type: string, id: string, document?: unknown): QuestLink[] {
   const doc = document === undefined ? optional(join(root, 'cast', 'relationships.json')) : row(document)
@@ -43,14 +61,15 @@ export function questLinks(root: string, type: string, id: string, document?: un
   return []
 }
 
+export type QuestBaseRole = Role
 interface Base { id: string; file: string; sha256: string; width: number; height: number; actorId: string }
 interface Actor { role: Role; id: string; name: string; folder: string; record: Record<string, unknown>; base: Base }
 
 /** Latest approved pilot for an Uma; other roles select the curated shared combat-station base. */
-function sourceBase(work: string, source: string, role: Role, actorId: string, name: string, folder: string): Base {
+export function findApprovedQuestBase(work: string, source: string, role: Role, actorId: string, name: string, folder: string, read = optional): Base | undefined {
   const candidates: { dir: string; asset: Record<string, unknown> }[] = []
   if (role === 'uma') {
-    const pointer = optional(join(folder, 'active-study.json'))
+    const pointer = read(join(folder, 'active-study.json'))
     const versions = readdirSync(folder, { withFileTypes: true }).filter(entry => entry.isDirectory() && /^v\d+$/.test(entry.name))
       .map(entry => entry.name).sort((a, b) => Number(b.slice(1)) - Number(a.slice(1)))
     if (/^v\d+$/.test(text(pointer.activeVersion))) {
@@ -59,11 +78,11 @@ function sourceBase(work: string, source: string, role: Role, actorId: string, n
     }
     for (const version of versions) {
       const dir = join(folder, version)
-      for (const asset of array(optional(join(dir, 'manifest.json')).fullBodyAssets)) if (asset.outfit === 'pilot') candidates.push({ dir, asset })
+      for (const asset of array(read(join(dir, 'manifest.json')).fullBodyAssets)) if (asset.outfit === 'pilot') candidates.push({ dir, asset })
     }
   }
   const dir = join(work, source, ...(role === 'uma' ? [] : role === 'human' ? ['enemies'] : ['enemies', 'lieutenants']), 'approved')
-  for (const asset of array(optional(join(dir, 'manifest.json')).assets)) {
+  for (const asset of array(read(join(dir, 'manifest.json')).assets)) {
     if (role === 'uma' ? keyOf(text(asset.character)) === keyOf(name) && asset.outfit === 'pilot'
       : asset.unitId === actorId && asset.look === 'combat-station') candidates.push({ dir, asset })
   }
@@ -76,7 +95,12 @@ function sourceBase(work: string, source: string, role: Role, actorId: string, n
     if (digest(bytes) !== asset.sha256 || size?.width !== asset.width || size?.height !== asset.height) throw new Error('An approved source base changed; no files were changed.')
     return { id: text(asset.id), file, sha256: text(asset.sha256), width: Number(asset.width), height: Number(asset.height), actorId }
   }
-  throw new Error(`An approved ${role} pilot/base is missing; no original-game fallback was used.`)
+}
+
+function sourceBase(work: string, source: string, role: Role, actorId: string, name: string, folder: string): Base {
+  const base = findApprovedQuestBase(work, source, role, actorId, name, folder)
+  if (!base) throw new Error(`An approved ${role} pilot/base is missing; no original-game fallback was used.`)
+  return base
 }
 
 function sourceCastFolders(root: string): Map<string, string> {
@@ -101,6 +125,7 @@ export function prepareQuestAuthoring(options: { work: string; plan: unknown; so
   const cast = castOf(options.plan, source), pairs = new Map(cast.umas.map(uma => [uma.id, uma]))
   if (!targets.length || new Set(targets.map(record => record.id)).size !== targets.length) throw new Error('Invalid Quest roster.')
   const bossFolders = sourceCastFolders(join(sourceRoot, 'enemies')), elfFolders = sourceCastFolders(join(sourceRoot, 'enemies', 'lieutenants'))
+  const lieutenantSpecies = questLieutenantSpecies(root)
   const actors: Actor[] = [], groups: QuestRelation[] = [], enemyIds = new Set<string>()
   const characterFolder = (universeRoot: string, record: Record<string, unknown>) => {
     if (!/^\.\.\/characters\/[a-z0-9-]+\/character\.json$/.test(text(record.record))) throw new Error('Invalid normal character reference.')
@@ -116,7 +141,7 @@ export function prepareQuestAuthoring(options: { work: string; plan: unknown; so
     const folder = join(root, roleRoot, folderOf(uma, { ...member, name }))
     actors.push({ role, id: member.id, name, folder, base: sourceBase(work, source, role, member.id, name, sourceFolder), record: {
       schemaVersion: 1, kind: 'enemy-cast-character', game: 'high-fantasy', app: role === 'human' ? 'bosses' : 'lieutenants',
-      role: role === 'human' ? 'boss' : 'lieutenant', species: role, id: member.id, name,
+      role: role === 'human' ? 'boss' : 'lieutenant', species: role === 'elf' ? lieutenantSpecies.get(member.id) ?? role : role, id: member.id, name,
       rankerTier: member.rankerTier, uma: { id: uma.id, name: uma.name, tier: uma.tier, order: uma.order },
       faction: uma.faction, castRevision: cast.revision, ...(human ? { leader: human } : {}),
     } })
@@ -153,7 +178,7 @@ export function prepareQuestAuthoring(options: { work: string; plan: unknown; so
       .map(reference => reference.kind === 'art' ? { ...reference, kind: 'legacy-art' } : reference)
     const record = { ...current, ...actor.record, references: [ref, ...previous], authoringBase: { universe: source, actorId: actor.base.actorId, imageId: actor.base.id, sha256: actor.base.sha256 } }
     put(file, record)
-    put(join(actor.folder, 'quest-authoring.md'), `# ${actor.name}\n\nStart from the approved pilot/base linked by character.json. It is an authoring reference, not an approved Quest outfit.\nPreserve this character's identity and the linked Uma/Human/Elf group. Save new Quest art in fresh study versions.\nThe owner reviews each exact new image. Existing studies and legacy reference files remain preserved.\n`, true)
+    put(join(actor.folder, 'quest-authoring.md'), `# ${actor.name}\n\nStart from the approved pilot/base linked by character.json. It is an authoring reference, not an approved Quest outfit.\nPreserve this character's identity and the current Ranker cast links. Save new Quest art in fresh study versions.\nThe owner reviews each exact new image. Existing studies and legacy reference files remain preserved.\n`, true)
     const names = { [actor.role === 'uma' ? text(actor.record.key) || keyOf(actor.name) : actor.id]: actor.name }
     for (const section of ['', 'dialogue-portraits', 'splash-art']) {
       const folder = join(actor.folder, section)

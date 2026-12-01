@@ -6,8 +6,8 @@
 //     references/         the Ranker's own pictures of her (art, face, splash), byte for byte
 //     v001/ …             her studies, as the app's packet says; the cast album shows every picture under her folder
 //
-// The apps: the bosses' armour looks (`enemies/`), the bosses' casual looks (`enemies/casual/`), and the lieutenants
-// (`enemies/lieutenants/`, P200). It reads the local Ranker (`pnpm ranker:pull`): the plan's `enemyCasts.<game>` for the
+// Cyberpunk uses one boss cast (`enemies/`) for combat and off-duty studies, and a separate lieutenant cast
+// (`enemies/lieutenants/`). Other games support the legacy casual cast. This reads the local Ranker's `enemyCasts.<game>`
 // cast, and the catalog and imports for each unit's pictures. Nothing is ever deleted: a character cast elsewhere moves
 // with her work; one no longer cast keeps her folder and is reported. Names stay in the local folders, never in git.
 import { createHash } from 'node:crypto'
@@ -21,7 +21,7 @@ export const CHARACTER = 'character.json'
 
 export type Role = 'boss' | 'lieutenant'
 export interface CastApp { id: 'bosses' | 'casual' | 'lieutenants'; title: string; dir: string; role: Role }
-/** The enemy authoring apps and whom each authors: the bosses twice (armour and casual), the lieutenants once. */
+/** Enemy authoring apps, including the casual app used by legacy games. */
 export const CAST_APPS: readonly CastApp[] = [
   { id: 'bosses', title: 'Bosses', dir: 'enemies', role: 'boss' },
   { id: 'casual', title: 'Bosses, casual', dir: 'enemies/casual', role: 'boss' },
@@ -125,6 +125,9 @@ export interface AppReport { app: CastApp['id']; characters: number; created: st
 export function prepareApp(universeDir: string, app: CastApp, cast: Cast, units: Map<string, Unit>, options: { dryRun?: boolean; ranker?: string } = {}): AppReport {
   const appDir = join(universeDir, ...app.dir.split('/')), ranker = options.ranker ?? rankerDir
   const report: AppReport = { app: app.id, characters: 0, created: [], moved: [], references: [], unchanged: 0, leftover: [], missing: [] }
+  const namesFile = join(appDir, 'cast', 'name-overrides.json')
+  const names: unknown = existsSync(namesFile) ? JSON.parse(readFileSync(namesFile, 'utf8')) : {}
+  if (!object(names) || Object.values(names).some((name) => !text(name))) throw new Error(`${namesFile}: expected unit IDs mapped to nonempty display names`)
   const existing = castFolders(appDir), cast_ids = new Set<string>()
   for (const uma of cast.umas) for (const who of app.role === 'boss' ? [uma.boss!] : uma.lieutenants) {
     report.characters++
@@ -155,7 +158,7 @@ export function prepareApp(universeDir: string, app: CastApp, cast: Cast, units:
       references.push({ kind, file, source, sha256: sha256(bytes), bytes: statSync(from).size })
     }
     const record: CharacterRecord = {
-      schemaVersion: 1, kind: 'enemy-cast-character', game: cast.game, app: app.id, role: app.role, id: who.id, name: who.name, franchise: who.franchise ?? unit.franchise,
+      schemaVersion: 1, kind: 'enemy-cast-character', game: cast.game, app: app.id, role: app.role, id: who.id, name: text(names[who.id]) ?? who.name, franchise: who.franchise ?? unit.franchise,
       rankerTier: who.rankerTier, uma: { id: uma.id, name: uma.name, tier: uma.tier, order: uma.order }, faction: uma.faction, references, castRevision: cast.revision,
     }
     if (!options.dryRun && write(join(folder, CHARACTER), encode(record))) changed = true
@@ -187,7 +190,8 @@ export function prepareCast(universeDir: string, game: string, options: { dryRun
   const ranker = options.ranker ?? rankerDir, planFile = join(ranker, 'plan.json')
   if (!existsSync(planFile)) throw new Error(`No local Ranker plan at ${planFile}: run pnpm ranker:pull first.`)
   const cast = castOf(JSON.parse(readFileSync(planFile, 'utf8')), game), units = rankerUnits(ranker)
-  return (options.apps ?? CAST_APPS).map((app) => {
+  const apps = options.apps ?? (game === 'cyberpunk' ? CAST_APPS.filter((app) => app.id !== 'casual') : CAST_APPS)
+  return apps.map((app) => {
     const report = prepareApp(universeDir, app, cast, units, { ...options, ranker })
     const words = join(universeDir, ...app.dir.split('/'), 'cast', 'album.json')
     if (!options.dryRun && !existsSync(words) && cast.umas.length) write(words, encode(castWords(app, game)))

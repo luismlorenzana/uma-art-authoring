@@ -17,7 +17,7 @@ function url(mounts: Mounts, mount: keyof Mounts, base: string, file: unknown) {
 
 export function duoLibrary(mounts: Mounts, universe: Universe) {
   const root = join(mounts.work, universe.slug), roster = readDuoRoster(root)
-  const characters = entries(mounts, universe, 'characters'), allies = universe.slug === 'cyberpunk' ? entries(mounts, universe, 'boss-allies') : []
+  const characters = entries(mounts, universe, 'characters'), allies = universe.slug === 'cyberpunk' ? entries(mounts, universe, 'bosses') : []
   const publishedRoot = join(mounts.art, 'universes', universe.slug)
   const profileIndex = duoDocument(join(publishedRoot, 'profiles', 'index.json'))
   const releaseRoot = universe.slug === 'farm-life' ? mounts.profiles : undefined
@@ -49,7 +49,7 @@ export function duoLibrary(mounts: Mounts, universe: Universe) {
     }
     const own = entry(member)
     if (!own) return ''
-    return library(mounts, universe, member.role === 'character' ? 'characters' : 'boss-allies').files(own).find(file => file.status !== 'In progress')?.url ?? ''
+    return library(mounts, universe, member.role === 'character' ? 'characters' : 'bosses').files(own).find(file => file.status !== 'In progress')?.url ?? ''
   }
   function works(pair: DuoPair): Work[] {
     const study = duoStudy(root, pair), selected = new Map<string, Work>(), hashes = new Map<string, string>()

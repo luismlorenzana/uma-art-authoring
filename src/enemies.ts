@@ -6,11 +6,9 @@
 // from the manifest: all local, none in git. As with `art:push`, nothing is deleted in the bucket, every picture is read back
 // before the index is written, the index goes last over the generation read, and the flags are written beside the
 // manifest (`publication.json`, `publication.js`), where the enemy album and the gallery's front page show them.
-// EA3 (P186): the casual collection beside it, `enemies/casual/approved/` (P185), goes up in the same push and the same
-// index, each of its looks marked `kind: "casual"`, with its own flags in the casual album. A look both albums hold with
-// the same id and picture (the bosses' pilot suits, the base of both cycles, P191) is published once, marked `kind: "base"`,
-// and flagged in both albums. EA4 (P201): the lieutenants' collection, `enemies/lieutenants/approved/` (P200), goes up in the
-// same push too, each of its looks marked `kind: "lieutenant"`, with its own flags in the lieutenants' album.
+// A unified boss manifest carries combat, casual and shared base kinds. Legacy workspaces supply casual looks
+// from `enemies/casual/approved/` (EA3), where a shared pilot appears in both manifests. Both layouts publish it
+// once with `kind: "base"`. Lieutenants publish from their separate collection with `kind: "lieutenant"` (EA4).
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -19,6 +17,7 @@ import {
   withFlagTags, write, type LookFlag, type LookState, type RefusedLook, type Remote,
 } from './lib.js'
 import { FLAG_SCRIPT } from './flag.js'
+import { unifiedBosses } from './bosses-layout.mjs'
 
 export const ENEMY_SITE = 'https://uma-platform.web.app/enemy-art'
 export const ENEMY_APP = 'Uma Enemy Art'
@@ -70,7 +69,7 @@ export interface ApprovedEnemy {
   kind: 'combat' | 'casual' | 'lieutenant'
   /** The PNG on disk, whichever collection holds it. */
   file: string
-  /** Both albums hold this look, with the same id and picture: the base of both cycles (P191). */
+  /** The approved base of both boss roles (P191). */
   shared?: boolean
 }
 export interface Faction { id: string; title: string }
@@ -87,13 +86,14 @@ export interface EnemyCollection {
 
 /**
  * The approved enemy collection as it is now: every look whose approval, hash and size hold, and every one refused. The
- * casual collection beside it (EA3), when there is one, is read the same way and joins it, its looks marked casual.
+ * legacy casual collection (EA3) joins it when the boss layout has yet to be migrated.
  */
 export function readEnemies(universe: string, dir: string): EnemyCollection {
   if (!isUniverse(universe)) throw new Error(`A universe is a lowercase name joined by hyphens: ${universe}`)
   const manifest = readJson(join(dir, MANIFEST))
   if (!object(manifest) || !Array.isArray(manifest.assets)) throw new Error(`${join(dir, MANIFEST)} isn't an approved enemy collection's manifest (no assets).`)
   const album = readJson(join(dir, 'album.json'))
+  const unified = unifiedBosses(dirname(dir))
   const factionNames: Record<string, unknown> = object(album) && object(album.factions) ? { ...album.factions } : {}
   const looks: ApprovedEnemy[] = [], refused: RefusedLook[] = [], order: string[] = [], seen = new Set<string>()
   const factionIds = Object.keys(factionNames).filter((f) => KEBAB.test(f))
@@ -101,20 +101,25 @@ export function readEnemies(universe: string, dir: string): EnemyCollection {
     { dir, assets: manifest.assets as unknown[], lookNames: object(album) && object(album.looks) ? album.looks : {}, kind: 'combat' },
   ]
   for (const other of OTHERS) {
+    if (unified && other.collection === 'casual') continue
     const otherDir = other.at(dir), record = readJson(join(otherDir, MANIFEST))
     if (!object(record) || !Array.isArray(record.assets)) continue
     const words = readJson(join(otherDir, 'album.json'))
     if (object(words) && object(words.factions)) for (const [k, v] of Object.entries(words.factions)) if (!(k in factionNames)) { factionNames[k] = v; if (KEBAB.test(k)) factionIds.push(k) }
     sources.push({ dir: otherDir, assets: record.assets as unknown[], lookNames: object(words) && object(words.looks) ? words.looks : {}, kind: other.kind })
   }
-  for (const { dir, assets, lookNames, kind: from } of sources) for (const asset of assets) {
+  for (const { dir: sourceDir, assets, lookNames, kind: sourceKind } of sources) for (const asset of assets) {
     if (!object(asset)) continue
+    const canonical = unified && sourceDir === dir
+    const shared = canonical && asset.kind === 'base'
+    const from = canonical && asset.kind === 'casual' ? 'casual' : sourceKind
     const id = text(asset.id) ?? '(no id)', given = text(asset.image)
     const image = given && /^[a-z0-9][a-z0-9._/-]{0,199}\.png$/.test(given) && !given.split('/').some((p) => p === '' || p.startsWith('.')) ? given : null
     const refuse = (kind: RefusedLook['kind'], why: string) => { const collection = collectionOf(from); refused.push({ id, image: image ?? given, kind, why, ...(collection ? { collection } : {}) }) }
     if (!KEBAB.test(id) || id.length > 80) { refuse('damaged', 'its id isn’t a lowercase name joined by hyphens'); continue }
+    if (canonical && !['combat', 'casual', 'base'].includes(String(asset.kind))) { refuse('damaged', 'its boss look kind must be combat, casual or base'); continue }
     // The casual album may hold an enemy-album look itself, same id and picture: the base of both (P191).
-    const twin = from === 'casual' && seen.has(id) ? looks.find((l) => l.id === id && l.kind === 'combat') ?? null : null
+    const twin = !unified && from === 'casual' && seen.has(id) ? looks.find((l) => l.id === id && l.kind === 'combat') ?? null : null
     if (seen.has(id) && !(twin && twin.sha256 === text(asset.sha256))) { refuse('damaged', twin ? 'its id is listed twice with another picture' : 'its id is listed twice'); continue }
     if (!twin) { seen.add(id); order.push(id) }
     const approval = object(asset.approval) ? asset.approval : {}
@@ -122,7 +127,7 @@ export function readEnemies(universe: string, dir: string): EnemyCollection {
     const character = text(asset.character), faction = text(asset.faction), look = text(asset.look), hash = text(asset.sha256)
     if (!character || !faction || !KEBAB.test(faction) || !look || !hash || !/^[a-f0-9]{64}$/.test(hash)) { refuse('damaged', 'its entry has no name, faction, look or SHA-256'); continue }
     if (!image) { refuse('damaged', 'its image isn’t a PNG inside the approved folder'); continue }
-    const path = join(dir, image)
+    const path = join(sourceDir, image)
     if (!existsSync(path)) { refuse('damaged', 'its PNG is missing'); continue }
     const bytes = readFileSync(path)
     if (sha256(bytes) !== hash) { refuse('damaged', 'the PNG changed since it was approved'); continue }
@@ -131,7 +136,7 @@ export function readEnemies(universe: string, dir: string): EnemyCollection {
     if (!factionIds.includes(faction)) factionIds.push(faction)
     looks.push({
       id, character, faction, unitId: text(asset.unitId), look, title: text(lookNames[look]) ?? words(look), image, bytes: bytes.byteLength, sha256: hash,
-      width: size.width, height: size.height, approvedOn: text(approval.date) ?? text(approval.on), kind: from, file: path, ...(twin ? { shared: true } : {}),
+      width: size.width, height: size.height, approvedOn: text(approval.date) ?? text(approval.on), kind: from, file: path, ...(twin || shared ? { shared: true } : {}),
     })
     if (twin) twin.shared = true
   }
@@ -206,7 +211,7 @@ export function planEnemyPush(collection: EnemyCollection, remote: EnemyIndex | 
   const damaged = new Set(collection.refused.filter((r) => r.kind === 'damaged').map((r) => r.id))
   const upload: ApprovedEnemy[] = [], looks: PublishedEnemy[] = [], listed = new Set<string>()
   for (const look of collection.looks) {
-    // A shared look is listed once, from the enemy album's entry.
+    // A shared look from the legacy split manifests has one index row.
     if (listed.has(look.id)) continue
     listed.add(look.id)
     const old = before.get(look.id), same = old?.sha256 === look.sha256
@@ -277,10 +282,10 @@ export function enemyPublicationOf(collection: EnemyCollection, remote: EnemyInd
 
 /** One collection's share of the record, its counts recounted: the armour looks' (`null`) or the casual ones'. */
 export function enemySlice(publication: EnemyPublication, collection: string | null): EnemyPublication {
-  const looks = publication.looks.filter((l) => (l.collection ?? null) === collection)
+  const looks = publication.looks.filter((l) => collection === 'bosses' ? l.collection !== 'lieutenants' : (l.collection ?? null) === collection)
   const counts: Record<LookState, number> = { published: 0, changed: 0, unpublished: 0, refused: 0 }
   for (const l of looks) counts[l.state]++
-  return { ...publication, counts, looks, withdrawable: collection === null ? publication.withdrawable : [], noun: OTHERS.find((o) => o.collection === collection)?.noun ?? publication.noun }
+  return { ...publication, counts, looks, withdrawable: collection === null || collection === 'bosses' ? publication.withdrawable : [], noun: OTHERS.find((o) => o.collection === collection)?.noun ?? publication.noun }
 }
 
 /**
@@ -294,8 +299,10 @@ export function writeEnemyFlags(dir: string, publication: EnemyPublication): str
   const at = (folder: string, f: string) => (folder === dir ? f : slashed(relative(dir, join(folder, f))))
   if (write(resolve(dir, '..', '..', '..', FLAG_FILE), FLAG_SCRIPT)) changed.push(`../../../${FLAG_FILE}`)
   // Each album's record: the bosses' always; another collection's once it has looks, or when it already had a record.
-  const slices: [string, EnemyPublication][] = [[dir, enemySlice(publication, null)]]
+  const unified = unifiedBosses(dirname(dir))
+  const slices: [string, EnemyPublication][] = [[dir, enemySlice(publication, unified ? 'bosses' : null)]]
   for (const other of OTHERS) {
+    if (unified && other.collection === 'casual') continue
     const folder = other.at(dir), slice = enemySlice(publication, other.collection)
     if (slice.looks.length || existsSync(join(folder, RECORD))) slices.push([folder, slice])
   }

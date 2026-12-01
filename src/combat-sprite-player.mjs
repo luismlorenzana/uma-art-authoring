@@ -1,7 +1,49 @@
 const data = document.querySelector('#combat-sprite-data')
-if (data) mount(JSON.parse(data.textContent))
+if (data) {
+  const selected = JSON.parse(data.textContent)
+  if (selected.bundle.kind === 'complete-character-static-sprite-album') mountStatic(selected)
+  else mount(selected)
+}
+
+function mountStatic({ bundle, urls }) {
+  const canvas = document.querySelector('#combat-sprite-canvas'), context = canvas.getContext('2d')
+  const pose = document.querySelector('#combat-sprite-fitting'), facing = document.querySelector('#combat-sprite-facing')
+  const height = document.querySelector('#combat-sprite-height'), anchors = document.querySelector('#combat-sprite-anchors')
+  const status = document.querySelector('#combat-sprite-status'), caption = document.querySelector('#combat-sprite-caption')
+  const pictures = new Map()
+  let request = 0
+  canvas.width = bundle.cell[0]; canvas.height = bundle.cell[1]; context.imageSmoothingEnabled = false
+  function resize() { canvas.style.width = bundle.cell[0] / bundle.figureHeight * Number(height.value) + 'px' }
+  async function draw() {
+    const current = ++request, set = bundle.sets[Number(pose.value)], cel = set.frames[facing.value]
+    context.clearRect(0, 0, ...bundle.cell); status.textContent = 'Loading pose…'
+    try {
+      if (!pictures.has(cel.page)) {
+        const image = new Image(); image.src = urls[cel.page]
+        pictures.set(cel.page, image.decode().then(() => {
+          const page = bundle.pages[cel.page]
+          if (image.naturalWidth !== page.width || image.naturalHeight !== page.height) throw Error('Texture dimensions changed')
+          return image
+        }).catch(error => { pictures.delete(cel.page); throw error }))
+      }
+      const image = await pictures.get(cel.page)
+      if (current !== request) return
+      context.drawImage(image, ...cel.rect, 0, 0, ...bundle.cell)
+      if (anchors.checked) {
+        const [x, y] = bundle.foot; context.fillStyle = '#62e8ff'
+        context.fillRect(x - 4, y, 9, 1); context.fillRect(x, y - 4, 1, 9)
+      }
+      caption.textContent = set.label + ' · ' + facing.selectedOptions[0].textContent + ' · Static pose'
+      status.textContent = ''
+    } catch { if (current === request) status.textContent = 'The sprite texture could not be loaded.' }
+  }
+  for (const input of [pose, facing, anchors]) input.addEventListener('change', draw)
+  height.addEventListener('change', resize)
+  resize(); void draw()
+}
 
 function mount({ bundle, urls }) {
+  const complete = bundle.kind === 'complete-character-animation-bundle'
   const canvas = document.querySelector('#combat-sprite-canvas')
   const context = canvas.getContext('2d')
   const fittingInput = document.querySelector('#combat-sprite-fitting')
@@ -56,7 +98,10 @@ function mount({ bundle, urls }) {
     const frame = track.frames[clip.frames[index].frame]
     context.clearRect(0, 0, width, height)
     if (!loaded) return
-    for (const layer of frame.layers.filter(layerApplies)) {
+    if (complete) {
+      const [sx, sy, w, h] = frame.rect
+      context.drawImage(bitmaps.get(frame.page), sx, sy, w, h, 0, 0, w, h)
+    } else for (const layer of frame.layers.filter(layerApplies)) {
       const [sx, sy, w, h] = layer.rect
       const [x, y] = layer.at
       context.drawImage(bitmaps.get(layer.page), sx, sy, w, h, x, y, w, h)
@@ -110,8 +155,8 @@ function mount({ bundle, urls }) {
   async function select() {
     stop()
     const request = ++currentLoad
-    fitting = bundle.fittings[Number(fittingInput.value)]
-    track = bundle.motions[fitting.motion][facingInput.value]
+    fitting = (complete ? bundle.sets : bundle.fittings)[Number(fittingInput.value)]
+    track = complete ? { frames: fitting.frames[facingInput.value], clips: fitting.clips } : bundle.motions[fitting.motion][facingInput.value]
     const action = clipInput.value
     clipInput.replaceChildren(...Object.keys(track.clips).map(name => {
       const label = name.replace(/-/g, ' ').replace(/^./, letter => letter.toUpperCase())
@@ -133,7 +178,7 @@ function mount({ bundle, urls }) {
     context.clearRect(0, 0, width, height)
     status.textContent = 'Loading frames…'
     try {
-      const pages = new Set(clip.frames.flatMap(({ frame }) => track.frames[frame].layers.filter(layerApplies).map(layer => layer.page)))
+      const pages = new Set(clip.frames.flatMap(({ frame }) => complete ? [track.frames[frame].page] : track.frames[frame].layers.filter(layerApplies).map(layer => layer.page)))
       const ready = await Promise.all([...pages].map(async key => [key, await texture(key)]))
       if (request !== currentLoad) return
       bitmaps = new Map(ready)

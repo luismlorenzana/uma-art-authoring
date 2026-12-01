@@ -7,6 +7,7 @@
 // Each character's own collection (`characters/<key>/`, P174) adds hers, so a universe may have no shared folder at all.
 // A push changes only the characters it reads (all held here, or those `--only` names); every other character's pieces
 // and states stay in the recipe as the bucket has them (P189).
+import { retiredPajamaOutfit } from './farm-night-art.mjs'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -133,7 +134,8 @@ export function readPortraits(universe: string, dir: string, only: readonly stri
     const mine = Object.entries(names).filter(([id, n]) => KEBAB.test(id) && typeof n === 'string' && wanted(id)).map(([id, n]) => ({ id, name: n as string }))
     for (const c of mine) if (!characters.some((x) => x.id === c.id)) characters.push(c)
     const retired = new Set(strings(src.manifest.retiredOutfits))
-    const ownOutfits = strings(src.manifest.outfits).filter((o) => !retired.has(o)), ownExpressions = strings(src.manifest.expressions)
+    const retiredByScope = (outfit: string) => universe === 'farm-life' && retiredPajamaOutfit(outfit)
+    const ownOutfits = strings(src.manifest.outfits).filter((o) => !retired.has(o) && !retiredByScope(o)), ownExpressions = strings(src.manifest.expressions)
     if (mine.length) { union(outfits, ownOutfits); union(expressions, ownExpressions) }
     const neutral = ownExpressions[0] ?? 'neutral'
     const assets = Array.isArray(src.manifest.assets) ? (src.manifest.assets as unknown[]).filter(object) : []
@@ -156,6 +158,7 @@ export function readPortraits(universe: string, dir: string, only: readonly stri
       if (character && !wanted(character)) continue
       const what = `${character ?? '?'} ${outfit ?? '?'}`
       if (!character || !outfit || !KEBAB.test(character) || !KEBAB.test(outfit)) { problems.push(`${what}: an approval entry without a character or outfit`); continue }
+      if (retiredByScope(outfit)) continue
       if (retired.has(outfit) || !ownOutfits.includes(outfit)) { problems.push(`${what}: the outfit isn’t a current one`); continue }
       if (!mine.some((c) => c.id === character)) { problems.push(`${what}: the character has no name in ${src.label}`); continue }
       const record = assets.find((a) => a.character === character && a.outfit === outfit)
@@ -171,12 +174,20 @@ export function readPortraits(universe: string, dir: string, only: readonly stri
       for (const output of (Array.isArray(entry.outputs) ? (entry.outputs as unknown[]) : []).filter(object)) {
         const expression = text(output.expression), position = at(output.position)
         if (!expression || !KEBAB.test(expression) || !ownExpressions.includes(expression) || !position) { problems.push(`${what}: a state without a known expression or position`); continue }
-        const faceId = `${character}-${expression}`
+        const matching = faceRecords.filter((f) => f.character === character && f.expression === expression)
+        const scoped = matching.filter((f) => strings(f.outfitScope).includes(outfit))
+        const available = scoped.length ? scoped : matching.filter((f) => f.outfitScope === undefined)
+        if (available.length !== 1) {
+          problems.push(available.length ? `${what} ${expression}: more than one face for this outfit` : `${character} ${expression} face: ${src.label} has no face for it`)
+          continue
+        }
+        const faceRecord = available[0]!
+        const scope = strings(faceRecord.outfitScope).sort()
+        if (scope.some((key) => !KEBAB.test(key))) { problems.push(`${what} ${expression}: invalid face outfit scope`); continue }
+        const faceId = scope.length ? `${character}--${scope[0]}--${expression}` : `${character}-${expression}`
         let face = faces.get(faceId)
         if (!face) {
-          const record = faceRecords.find((f) => f.character === character && f.expression === expression)
-          const found = record ? piece(record.file, output.faceSha256, `${character} ${expression} face`) : null
-          if (!record) problems.push(`${character} ${expression} face: ${src.label} has no face for it`)
+          const found = piece(faceRecord.file, output.faceSha256, `${character} ${expression} face`)
           if (!found) continue
           faceSize ??= { width: found.width, height: found.height }
           if (found.width !== faceSize.width || found.height !== faceSize.height) { problems.push(`${character} ${expression} face: ${found.width}×${found.height}, not ${faceSize.width}×${faceSize.height}`); continue }

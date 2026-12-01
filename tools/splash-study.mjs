@@ -2,12 +2,11 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { prepareBeach, verifyPreparedBeach } from './beach.mjs'
 
-import { platform } from '../paths.mjs'
+import { retiredFarmArt } from '../src/farm-night-art.mjs'
+import { platform, root as repo } from '../paths.mjs'
 
-const repo = fileURLToPath(new URL('../../', import.meta.url))
 const packet = join(platform, 'docs/authoring/farm-life-splash-art')
 const content = join(repo, 'content')
 const studies = join(content, 'authoring/splash-art/farm-life')
@@ -85,10 +84,11 @@ async function verifySelection(dir, scene, approvedOnly) {
 async function check(dir, key, standard, { partial, approvedOnly }) {
   const study = await json(await contained(dir, join(dir, 'study.json')))
   assert(study.version === 1 && study.characterKey === key && keyOf(study.character) === key &&
-    study.sceneSetVersion === standard.version, 'Study identity or scene-set version does not match')
-  assert.deepEqual(study.scenes.map(s => s.id), standard.scenes.map(s => s.id), 'Scene slots must match the standard order')
+    (study.sceneSetVersion === standard.version || study.sceneSetVersion === 1), 'Study identity or scene-set version does not match')
+  const active = study.scenes.filter(scene => !retiredFarmArt('farm-life', { ...scene, kind: 'splash' }))
+  assert.deepEqual(active.map(s => s.id), standard.scenes.map(s => s.id), 'Active scene slots must match the standard order')
   const results = [], errors = []
-  for (const scene of study.scenes) {
+  for (const scene of active) {
     try {
       assert(nonempty(scene.title) && kebab.test(scene.moment) && kebab.test(scene.outfit) && kebab.test(scene.expression), 'Missing title, moment, outfit or expression')
       if (partial && scene.selected === null) results.push({ ...scene, status: 'Not selected' })
@@ -121,7 +121,8 @@ async function main(args) {
       (isBeach ? !/^v\d{3,}$/.test(flag ?? '') : (flag && (command !== 'check' || flag !== '--approved')))) throw new Error(usage)
   const key = isInit ? keyOf(value) : value
   assert(kebab.test(key) && key.length <= 60, 'Expected a lowercase character key (or a name for init)')
-  const standard = await json(join(packet, 'scene-set.json'))
+  const source = await json(join(packet, 'scene-set.json'))
+  const standard = { ...source, version: Math.max(source.version, 2), scenes: source.scenes.filter(scene => !retiredFarmArt('farm-life', { ...scene, kind: 'splash' })) }
   try {
     if (isInit) return await init(value.trim(), key, standard)
     if (isBeach) { console.log(encode(await prepareBeach({ repo, key, revision: flag }))); return }

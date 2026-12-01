@@ -51,7 +51,7 @@ function fakeRemote() {
     uploadFile: (file, path, ifGeneration) => { if (String(files.get(path)?.generation ?? 0) !== ifGeneration) return false; put(path, readFileSync(file)); return true },
     list: (): RemoteFile[] => [...files].map(([path, f]) => ({ path, bytes: f.bytes.byteLength, md5: md5(f.bytes) })),
   }
-  return { remote, files, index: (): UniverseIndex => JSON.parse(files.get(INDEX)!.bytes.toString('utf8')) as UniverseIndex }
+  return { remote, files, put, index: (): UniverseIndex => JSON.parse(files.get(INDEX)!.bytes.toString('utf8')) as UniverseIndex }
 }
 const T1 = '2026-01-03T10:00:00.000Z', T2 = '2026-01-04T10:00:00.000Z', T3 = '2026-01-05T10:00:00.000Z'
 
@@ -74,19 +74,25 @@ describe('the approved collection', () => {
     expect(plan.index.looks).toEqual(active.looks)
   })
 
-  it('publishes Cyberpunk Weapons independently of the crew wardrobe and Combat Sprites', () => {
+  it('publishes Combat Sprites and leaves retired Weapons rows out of current publishing', () => {
     const base = temp()
     const dir = universe(base, 'cyberpunk', [{ id: 'rider-one-street', outfit: 'street' }])
     const bucket = fakeRemote()
     push('cyberpunk', dir, temp(), bucket.remote, T1)
-    const original = bucket.index().looks[0]
+    const index = bucket.index(), original = index.looks[0]!
+    const retired = { ...original, id: 'weapons-rider-one-blade', category: 'weapons', outfit: 'blade' }
+    bucket.put(INDEX, Buffer.from(JSON.stringify({ ...index, looks: [...index.looks, retired] })))
     universe(join(base, 'cyberpunk/categories'), 'weapons', [{ id: 'blade', outfit: 'blade' }])
     universe(join(base, 'cyberpunk/categories'), 'combat-sprites', [{ id: 'idle', outfit: 'armor' }])
-    const result = push('cyberpunk', dir, temp(), bucket.remote, T2, { category: 'weapons' })
-    expect(result.uploaded).toEqual(['weapons-rider-one-blade'])
-    expect(bucket.index().looks.find(({ id }) => id === original!.id)).toEqual(original)
-    expect(bucket.index().looks.find(({ category }) => category === 'weapons')).toMatchObject({ character: 'Rider One' })
-    expect(bucket.index().looks.some(({ category }) => category === 'combat-sprites')).toBe(false)
+    const result = push('cyberpunk', dir, temp(), bucket.remote, T2, { category: 'combat-sprites' })
+    expect(result.uploaded).toEqual(['combat-sprites-rider-one-idle'])
+    expect(bucket.index().looks.find(({ id }) => id === original.id)).toEqual(original)
+    expect(readCollection('cyberpunk', dir).looks.map(({ id }) => id)).not.toContain(retired.id)
+    const scoped = push('cyberpunk', dir, temp(), bucket.remote, T2, { only: ['rider-one'] })
+    expect(scoped.withdrawn).toEqual([])
+    expect(scoped.publication.withdrawable).toEqual([])
+    expect(bucket.index().looks.find(({ id }) => id === retired.id)).toEqual(retired)
+    expect(() => push('cyberpunk', dir, temp(), bucket.remote, T2, { only: [retired.id] })).toThrow(/names no approved or published look/)
     expect(() => push('cyberpunk', dir, temp(), bucket.remote, T2, { category: 'pajama-outfits' })).toThrow(/not supported/)
   })
   it.each(['pajama-outfits', 'character-sprites'] as const)('publishes Farm %s with approval checks and preserves the other collections', (category) => {

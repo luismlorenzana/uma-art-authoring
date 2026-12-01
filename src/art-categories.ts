@@ -10,7 +10,6 @@ export const farmCategories = {
 
 export const cyberpunkCategories = {
   'duo-splash': { label: 'Duo Splash Art', kind: 'splash' },
-  weapons: { label: 'Weapons', kind: 'look' },
   'combat-sprites': { label: 'Combat Sprites', kind: 'look' },
 } as const
 
@@ -26,7 +25,7 @@ export function categoriesFor(universe: string): Partial<typeof artCategories> {
   if (universe === 'high-fantasy') return questCategories
   return {}
 }
-export function supportsCategory(universe: string, category: ArtCategory) {
+export function supportsCategory(universe: string, category: string) {
   return Object.hasOwn(categoriesFor(universe), category)
 }
 export function isArtCategory(value: unknown): value is ArtCategory {

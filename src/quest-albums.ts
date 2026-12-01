@@ -3,6 +3,7 @@ import { dirname, join, relative, sep } from 'node:path'
 import { entries, universes, type Entry, type Mounts } from './gallery-data.js'
 import { pngSize } from './lib.js'
 import { contentDestination, digest, jsonFile, normalSourceFile, row } from './private-art.js'
+import { questLieutenantSpecies } from './quest-authoring.js'
 
 const records = (value: unknown) => Array.isArray(value) ? value.map(row) : []
 const text = (value: unknown) => typeof value === 'string' ? value : ''
@@ -30,6 +31,7 @@ export function prepareQuestAlbums(options: { work: string; dryRun?: boolean; ch
   const universe = universes.find(item => item.slug === 'high-fantasy')!
   const work = realpathSync(options.work), mounts: Mounts = { work, art: '', enemy: '' }, root = join(work, universe.slug)
   const proposed = new Map<string, string>()
+  const lieutenantSpecies = questLieutenantSpecies(root)
   let actors = 0, ready = 0, baseCount = 0
   const put = (file: string, value: unknown, freshOnly = false) => {
     file = contentDestination(root, file)
@@ -41,12 +43,12 @@ export function prepareQuestAlbums(options: { work: string; dryRun?: boolean; ch
     const people = entries(mounts, universe, type)
     if (!people.length) throw new Error('Prepare the three Quest cast sections before preparing albums.')
     const sprites = new Map(entries(mounts, universe, type, 'character-sprites').map(entry => [entry.id, entry]))
-    const role = type === 'characters' ? 'uma' : type === 'bosses' ? 'human' : 'elf'
     const approved = type === 'characters' ? join(root, 'categories/character-sprites/approved')
       : join(root, type === 'bosses' ? 'enemies' : 'enemies/lieutenants', 'categories/character-sprites/approved')
     put(join(approved, 'manifest.json'), { schemaVersion: 1, category: 'character-sprites', album: type, assets: [] }, true)
     for (const entry of people) {
       actors++
+      const role = type === 'characters' ? 'uma' : type === 'bosses' ? 'human' : lieutenantSpecies.get(entry.id) ?? 'elf'
       const identity = row(jsonFile(normalSourceFile(root, join(entry.folder, 'character.json')))), bases = approvedBases(entry)
       if (!['string', 'number'].includes(typeof identity.id) || !String(identity.id)) throw new Error('A Quest actor identity is missing.')
       if (bases.length) ready++

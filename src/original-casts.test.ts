@@ -52,7 +52,7 @@ it('validates the declared rank counts and court-specific serving hierarchy with
   expect(() => originalFolder('/work', 'cyberpunk', '../escape')).toThrow(/path/)
 })
 
-it('prepares original references and five pending album sections while preserving authored files', () => {
+it('prepares original references and four pending album sections while preserving authored files', () => {
   const { collection, folder, put } = fixture()
   expect(() => prepareOriginalCollection(folder, collection, { check: true })).toThrow(/missing/)
   expect(existsSync(join(folder, 'rulers'))).toBe(false)
@@ -63,6 +63,8 @@ it('prepares original references and five pending album sections while preservin
   const identity = JSON.parse(readFileSync(join(own, 'character.json'), 'utf8'))
   expect(identity).toMatchObject({ id: 'original-invented-cast-ruler-one', adult: true, references: [] })
   expect(readdirSync(join(own, 'references'))).toEqual(['README.md'])
+  expect(readdirSync(join(own, 'categories'))).toEqual(['combat-sprites'])
+  expect(Object.keys(originalTabs)).toEqual(['art', 'expressions', 'splash', 'combat-sprites'])
   for (const tab of Object.keys(originalTabs) as (keyof typeof originalTabs)[]) {
     const study = originalStudy(own, tab)
     expect(study.active).toMatchObject({ activeVersion: 'v001', ownerApproved: false })
@@ -98,11 +100,97 @@ it('adds an independent rank/court gallery with no baseline or published-franchi
   expect(list).not.toContain('legacy.webp')
   expect(list).not.toContain('legacy.png')
   const page = galleryPage(mounts, base + '/captains/captain-one', new URLSearchParams())!
-  expect(page).toContain('Serves <a href="' + base + '/rulers/ruler-one">Ruler One</a>')
+  expect(page).toContain('Serves <a href="/character-art/uma-cyberpunk/originals/invented-cast/rulers/ruler-one">Ruler One</a>')
   for (const label of Object.values(originalTabs)) expect(page).toContain(label)
   expect(page).not.toContain('Duo Splash Art')
+  expect(galleryPage(mounts, base + '/captains/captain-one', new URLSearchParams('view=weapons'))).toBe(page)
   expect(page).not.toContain('legacy.webp')
   expect(galleryPage(mounts, base + '/rulers/ruler-one/extra', new URLSearchParams())).toBeNull()
+})
+
+it('replaces a listed album while keeping the original folders and serving links usable', () => {
+  const { mounts, collection, folder, put } = fixture()
+  collection.ranks.push({ id: 'alternates', label: 'Alternates', singular: 'Ruler', expectedCount: 1 })
+  const alternate = { id: 'ruler-two', name: 'Ruler Two', rank: 'alternates', court: 'old' }
+  collection.characters.push(alternate)
+  collection.albumReplacements = { 'ruler-one': alternate.id }
+  put(join(folder, 'collection.json'), collection)
+  prepareOriginalCollection(folder, collection)
+  const own = originalCharacterFolder(folder, alternate)
+  put(join(own, 'v001/body.png'), 'invented alternate body')
+  put(join(own, 'v001/manifest.json'), { fullBodyAssets: [{ image: 'body.png', title: 'Approved alternate', approval: { status: 'approved', by: 'owner' } }] })
+
+  const base = '/gallery/cyberpunk/originals/invented-cast'
+  const canonical = '/character-art/uma-cyberpunk/originals/invented-cast'
+  const page = (route: string) => galleryPage(mounts, base + route, new URLSearchParams())!
+  expect(page('')).not.toContain('href="' + canonical + '/alternates"')
+  expect(page('/rulers')).toContain('href="' + canonical + '/rulers/ruler-two"')
+  expect(page('/rulers')).not.toContain('Ruler One')
+  expect(page('/rulers/ruler-two')).toContain('/alternates/old/ruler-two/v001/body.png')
+  expect(page('/alternates/ruler-two')).toEqual(page('/rulers/ruler-two'))
+  expect(page('/rulers/ruler-one')).toContain('Ruler One')
+  expect(page('/captains/captain-one')).toContain('Serves <a href="' + canonical + '/rulers/ruler-one">Ruler One</a>')
+  expect(() => validateOriginalCollection({ ...collection, albumReplacements: { 'ruler-one': 'missing' } })).toThrow(/album replacements/)
+})
+
+it('uses the active hierarchy while preserving archived albums and earlier artwork paths', () => {
+  const { mounts, collection, folder, put } = fixture()
+  const ruler = collection.characters[0]!
+  ruler.storage = { rank: 'earlier-rank', court: 'earlier-court' }
+  collection.characters.push({ id: 'trial-ruler', name: 'Trial Ruler', rank: 'rulers', court: 'day', archived: true })
+  Object.assign(collection.characters[1]!, { archetype: 'Hunter', animal: 'Lynx', brief: 'Original design brief.' })
+  put(join(folder, 'collection.json'), collection)
+  prepareOriginalCollection(folder, collection)
+  const own = originalCharacterFolder(folder, ruler)
+  put(join(own, 'v001/body.png'), 'invented ruler art')
+  put(join(own, 'v001/manifest.json'), { fullBodyAssets: [{ image: 'body.png', approval: { status: 'approved', by: 'owner' } }] })
+
+  const base = '/gallery/cyberpunk/originals/invented-cast'
+  const canonical = '/character-art/uma-cyberpunk/originals/invented-cast'
+  const page = (route: string) => galleryPage(mounts, base + route, new URLSearchParams())!
+  expect(page('/rulers')).not.toContain('Trial Ruler')
+  expect(page('/rulers/trial-ruler')).toContain('Archive')
+  expect(page('/rulers/ruler-one')).toContain('/earlier-rank/earlier-court/ruler-one/v001/body.png')
+  expect(page('/earlier-rank/ruler-one')).toEqual(page('/rulers/ruler-one'))
+  expect(page('/rulers/ruler-one')).toContain('Captains <a href="' + canonical + '/captains/captain-one">Captain One</a>')
+  expect(page('/captains')).toContain('Hunter · Lynx')
+  expect(page('/captains/captain-one')).toContain('/captains/day/captain-one/brief.md')
+  expect(page('/captains/captain-one')).toContain('Retainers <a href="' + canonical + '/retainers/retainer-one">Retainer One</a>')
+  const broken = structuredClone(collection)
+  broken.characters[0]!.storage!.court = '../outside'
+  expect(() => validateOriginalCollection(broken)).toThrow(/storage/)
+})
+
+it('keeps pending artwork out of approval-only albums even if a pointer selects it', () => {
+  const { mounts, collection, folder, put } = fixture()
+  collection.approvedAlbumsOnly = true
+  put(join(folder, 'collection.json'), collection)
+  prepareOriginalCollection(folder, collection)
+  const own = originalCharacterFolder(folder, collection.characters[0]!)
+  const path = '/gallery/cyberpunk/originals/invented-cast/rulers/ruler-one'
+  const approval = { status: 'approved', by: 'owner' }
+  put(join(own, 'v002/draft.png'), 'pending study')
+  put(join(own, 'v002/manifest.json'), { fullBodyAssets: [{ image: 'draft.png', title: 'Pending study' }] })
+  put(join(own, 'active-study.json'), { activeVersion: 'v002', ownerApproved: true })
+
+  const page = () => galleryPage(mounts, path, new URLSearchParams())!
+  expect(page()).toContain('No approved character art yet.')
+  expect(page()).not.toContain('draft.png')
+  put(join(own, 'v002/base.png'), 'approved base')
+  put(join(own, 'v002/manifest.json'), { fullBodyAssets: [{ image: 'draft.png' }, { image: 'base.png', approval }] })
+  expect(page()).toContain('base.png')
+  expect(page()).not.toContain('draft.png')
+
+  const faces = originalStudy(own, 'expressions').versionDir
+  for (const file of ['draft-set.png', 'approved-set.png', 'draft-expression.png']) put(join(faces, file), file)
+  put(join(faces, 'manifest.json'), { assets: [
+    { base: 'draft-set.png' },
+    { base: 'approved-set.png', approval, outputs: [{ expression: 'Draft', image: 'draft-expression.png', approval: { status: 'pending' } }] },
+  ] })
+  const expressions = galleryPage(mounts, path, new URLSearchParams('view=expressions'))!
+  expect(expressions).toContain('approved-set.png')
+  expect(expressions).not.toContain('draft-set.png')
+  expect(expressions).not.toContain('draft-expression.png')
 })
 
 it('reviews only a character’s own manifest images and composes her original expression recipe', () => {
@@ -126,4 +214,37 @@ it('reviews only a character’s own manifest images and composes her original e
   expect(originalEntry(folder, collection, character).id).toBe('original-invented-cast-ruler-one')
   put(join(mounts.work, 'cyberpunk/approved/manifest.json'), { assets: [] })
   expect(readCollection('cyberpunk', join(mounts.work, 'cyberpunk/approved')).looks).toEqual([])
+})
+
+it('frames the exact approved Character Art asset with both guides', () => {
+  const { mounts, collection, folder, put } = fixture()
+  prepareOriginalCollection(folder, collection)
+  const own = originalCharacterFolder(folder, collection.characters[0]!)
+  const asset = { id: 'body', image: 'body.png', width: 800, height: 1200, sha256: 'a'.repeat(64), approval: { status: 'approved', by: 'owner' } }
+  const framing = { assetId: asset.id, sha256: asset.sha256, eyeY: 200, soleY: 1000, targetEyeY: 225, targetSoleY: 925 }
+  const pointer = join(own, 'active-study.json')
+  const manifest = join(own, 'v001/manifest.json')
+  put(join(own, 'v001/body.png'), 'invented body')
+  put(manifest, { fullBodyAssets: [asset] })
+  put(pointer, { activeVersion: 'v001', framing })
+
+  const work = originalWorks(mounts, own, 'art')[0]!
+  expect(work.frame).toEqual({ width: 800, height: 1200, x: 50, y: 50, scale: 0.875 })
+  const page = galleryPage(mounts, '/gallery/cyberpunk/originals/invented-cast/rulers/ruler-one', new URLSearchParams())!
+  expect(page).toContain(`class="work-image work-image--framed" href="${work.url}"`)
+  expect(page).toContain('viewBox="0 0 800 1200"')
+  expect(page).toContain('transform="translate(50 50) scale(0.875)"')
+
+  for (const override of [{ assetId: 'another-asset' }, { sha256: 'b'.repeat(64) }, { targetSoleY: 1200 }, { soleY: framing.eyeY }]) {
+    put(pointer, { activeVersion: 'v001', framing: { ...framing, ...override } })
+    expect(originalWorks(mounts, own, 'art')[0]!.frame).toBeUndefined()
+  }
+  put(pointer, { activeVersion: 'v001', framing })
+  put(manifest, { fullBodyAssets: [{ ...asset, approval: { status: 'pending' } }] })
+  expect(originalWorks(mounts, own, 'art')[0]!.frame).toBeUndefined()
+  const splash = originalStudy(own, 'splash')
+  put(join(splash.root, 'active-study.json'), { activeVersion: 'v001', framing })
+  put(join(splash.versionDir, 'body.png'), 'invented splash')
+  put(join(splash.versionDir, 'manifest.json'), { assets: [asset] })
+  expect(originalWorks(mounts, own, 'splash')[0]!.frame).toBeUndefined()
 })

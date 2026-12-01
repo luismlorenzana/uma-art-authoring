@@ -1,6 +1,6 @@
 # Quest expressions, splash art and character sprites
 
-Every Uma, Human and Elf album has four tabs: Character Art, Facial Expressions, Splash Art and Character Sprites.
+Every Quest character album has four tabs: Character Art, Facial Expressions, Splash Art and Character Sprites.
 The three additional sections are separate versioned workspaces. They use each actor's approved **Quest** outfit
 base, rather than assuming the imported Cyberpunk identity reference is a finished Quest outfit.
 
@@ -12,8 +12,9 @@ pnpm quest:albums
 pnpm quest:albums --check
 ```
 
-Set `UMA_ART_CONTENT` or `UNIVERSES_DIR` when using another checkout. Preparation covers all three cast sections,
-creates missing files only, and refreshes generated input references. It preserves existing manifests, version
+Set `UMA_ART_CONTENT` or `UNIVERSES_DIR` when using another checkout. Preparation covers Umas, Humans, Elves,
+Tieflings, and Aasimar and uses the current Ranker race for lieutenant inputs. It creates missing files and
+refreshes generated input references. It preserves existing manifests, version
 pointers, native images and owner approvals. It does not draw, copy, crop, approve or publish art.
 
 The command validates approved assets from each actor's selected Character Art study. `inputs.json` in each section
@@ -43,6 +44,22 @@ authored version or changes a selected pointer.
 
 ## Facial Expressions
 
+Read the expressions procedure and approved exemplar studies pinned by the active Quest character authoring standard.
+The locked set covers 16 expressions on the Villager, Graduate, Master and Queen outfits for each race exemplar.
+
+1. Start from the target's own approved Quest Villager art. Crop Neutral directly at native scale. Use the matching
+   exemplar to judge the acting, and review Neutral, Happy and Sad before authoring the rest of the set as a batch.
+2. Use each outfit's own approved Neutral crop. Fit the target's existing straight-alpha face layers by finding one
+   integer placement for that outfit. Preserve the layer pixels and native scale on each reuse.
+3. Inspect the finished combinations at native and dialogue size. Check brows and fringe for doubled lines, eyelids
+   and pupils for drift, skin for specks or seams, the mouth for centering and tone, and the jaw for shape changes.
+   Where a blend fails, make a new outfit-scoped layer and limit edits to the affected features. Match the surrounding
+   skin to that outfit's Neutral. Verify that the render preserves pixels outside the mask.
+4. Save the exact references, crop, face layer, mask, integer placement, native output and checksums. Verify that the
+   review crop comes from the finished portrait. After the owner approves that exact render, register the outfit and
+   expression in a new selected study. Check that the local Facial Expressions album shows the approved result and
+   retains the previous approved sets.
+
 The gallery reads the expression section's own active version, independently of Character Art. Use the existing
 portrait recipe format: `assets` contains an outfit's set, with `outfit`, `base` pointing to its actual neutral PNG,
 and `outputs` containing each `expression` and relative `image`. For example, invented technical values:
@@ -60,8 +77,9 @@ and `outputs` containing each `expression` and relative `image`. For example, in
 ```
 
 This shows the recipe shape only, not approval. Record native dimensions, exact source/output hashes and owner
-verdicts alongside the real study. Existing base/face composition recipes remain supported. Choose Quest's actual
-expression coverage with the owner; preparation does not impose Farm's emotion lists or relationship mechanics.
+verdicts alongside the real study. For composited states, link the exact `face` and `position` from the approved
+recipe. Use `outfitScope` to record the outfits where that layer was approved. Preserve earlier study versions and
+select the new collection through `dialogue-portraits/active-study.json`.
 
 ## Splash Art
 
@@ -86,3 +104,12 @@ Only normal authorized Quest art is used here. Owner-private variants, prompts a
 under `AGENTS.md` and `CLAUDE.md`. All real identities, input records, prompts, images and approvals remain ignored.
 Commit generic source/docs and invented fixtures only. Publishing is separate and requires the owner's instruction;
 preparation does not upload art, update a game release or change the story.
+
+## Publish approved Quest art to Platform
+
+Use `pnpm quest:publish --dry-run` to check the selected normal approvals and the retired archive.
+Run `pnpm quest:publish` on the owner's instruction. The publisher verifies every native PNG and
+reconstructs sparse expressions from their approved layers and placements. It checks the final pixels
+before uploading them under `character-art/uma-quest/<role>/<category>/`. The canonical indexes advance
+after image readback. Run `pnpm quest:publish --verify` to compare the published images and indexes
+against the selected local approvals. The retired Quest archive is verified separately.

@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process'
 
 export interface GamePublishOptions {
   universe: string
-  event: 'looks' | 'portraits' | 'enemies' | 'weapons' | 'combat-sprites'
+  event: 'looks' | 'portraits' | 'enemies' | 'combat-sprites'
   only: readonly string[]
   dryRun: boolean
   release: boolean

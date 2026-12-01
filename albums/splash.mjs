@@ -13,6 +13,7 @@ export async function renderSplashContent({ dir, prefix = '', text = {}, charact
   const selected = selectedCharacter === undefined ? manifest.assets : manifest.assets.filter((a) => (a.character ?? manifest.character) === selectedCharacter)
   const universe = path.resolve(dir).split(path.sep).includes('farm-life') ? 'farm-life' : ''
   const assets = selected.filter(a => !retiredFarmArt(universe, { ...a, kind: 'splash' }))
+    .toSorted((a, b) => (Number.isFinite(a.order) ? a.order : Number.MAX_SAFE_INTEGER) - (Number.isFinite(b.order) ? b.order : Number.MAX_SAFE_INTEGER))
   const moved = Array.isArray(manifest.previousAssets) ? manifest.previousAssets.filter(a =>
     (selectedCharacter === undefined || (a.character ?? manifest.character) === selectedCharacter) &&
     a.albumRemoval?.reason === 'Farm solo night wardrobe scope').length : 0
@@ -25,7 +26,7 @@ export async function renderSplashContent({ dir, prefix = '', text = {}, charact
     '<figure class="splash-card" data-splash-id="' + escape(a.id) + '" data-splash-order="' + a.order + '">',
     '<a class="splash-image" href="' + escape(prefix + a.image) + '" target="_blank" rel="noopener" aria-label="Open ' + escape(a.title) + '">',
     '<img src="' + escape(prefix + a.image) + '" width="' + a.width + '" height="' + a.height + '" alt="' + escape(character + ' · ' + a.title + ' · ' + (a.expressionLabel ?? title(a.expression))) + '" loading="lazy"></a>',
-    '<figcaption class="splash-caption"><div class="splash-title"><strong>' + a.order + '. ' + escape(a.title) + '</strong><span class="badge">Approved</span></div>',
+    '<figcaption class="splash-caption"><div class="splash-title"><strong>' + escape(a.shortId ? a.shortId + ' · ' : a.order + '. ') + escape(a.title) + '</strong><span class="badge">Approved</span></div>',
     '<p class="splash-expression">' + escape(a.expressionLabel ?? title(a.expression)) + '</p><div class="splash-links">',
     '<a href="' + escape(prefix + a.image) + '" target="_blank" rel="noopener">Full image</a>',
     '<a href="' + escape(prefix + a.prompt) + '" target="_blank" rel="noopener">Exact prompt</a>',

@@ -14,11 +14,12 @@ import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { platform, content } from '../paths.mjs'
-import { publishCyberpunkGame } from './game-release.js'
+import { publishCyberpunkGame, type GamePublishOptions } from './game-release.js'
 import { enemiesDir, enemyMirror, enemyPrefix, enemySlice, enemyUniverses, pushEnemies } from './enemies.js'
 import { approvedDir, authoring, bucketRemote, BUCKET, isUniverse, mirror, push, remoteAt, universesIn } from './lib.js'
 import { portraitsDir, portraitUniverses, pushPortraits } from './portraits.js'
 import { isArtCategory, supportsCategory } from './art-categories.js'
+import { unifiedBosses } from './bosses-layout.mjs'
 
 const initial = process.argv.slice(2).filter((a) => a !== '--')
 const categoryAt = initial.findIndex((arg) => arg === '--category' || arg.startsWith('--category='))
@@ -60,7 +61,7 @@ function toMasterData(pushed: readonly string[]): void {
     if (r.status !== 0) { console.error(`art:release ${universe} stopped; Character Art has the art, master data latest doesn't yet. Fix it and run pnpm art:release ${universe}.`); process.exitCode = 1; return }
   }
 }
-function toCyberpunk(pushed: readonly string[], event: 'looks' | 'portraits' | 'enemies' | 'weapons' | 'combat-sprites'): void {
+function toCyberpunk(pushed: readonly string[], event: GamePublishOptions['event']): void {
   // Duo categories have their own participant contract; the game's existing looks event does not consume it.
   if (category === 'duo-splash') return
   for (const universe of pushed) publishCyberpunkGame({ universe, event, only, dryRun, release, platformRoot: platform, contentRoot: content })
@@ -95,8 +96,10 @@ if (enemies) {
     refusedEnemies += r.refused.filter((l) => l.kind === 'damaged').length
     // Each album's own flags: a look both albums hold (P190) counts in each.
     const line = (name: string, c: Record<string, number>) => `${name} ${c.published} published, ${c.changed} changed, ${c.unpublished} not published, ${c.refused} refused`
-    const albums = [['enemy album', null], ['casual album', 'casual'], ['lieutenants\' album', 'lieutenants']] as const
-    const lines = albums.map(([name, c]) => [name, enemySlice(r.publication, c).counts] as const).filter(([name, c]) => name === 'enemy album' || c.published + c.changed + c.unpublished + c.refused)
+    const albums = unifiedBosses(dirname(enemiesDir(universe)))
+      ? [['Bosses album', 'bosses'], ["lieutenants' album", 'lieutenants']] as const
+      : [['enemy album', null], ['casual album', 'casual'], ["lieutenants' album", 'lieutenants']] as const
+    const lines = albums.map(([name, c]) => [name, enemySlice(r.publication, c).counts] as const).filter(([, c], i) => i === 0 || c.published + c.changed + c.unpublished + c.refused)
     console.log(`  Flags: ${lines.map(([name, c]) => line(name, c)).join('; ')}${r.flagged.length ? `; wrote ${r.flagged.join(', ')}` : ''}`)
   }
   synchronizeLibrary()
@@ -121,6 +124,6 @@ for (const universe of universes) {
 synchronizeLibrary()
 if (refused) { process.exitCode = 1; console.log(`\n${refused} look${refused === 1 ? '' : 's'} refused: master data not touched until the push is clean.`) }
 else {
-  toCyberpunk(universes, category === 'weapons' || category === 'combat-sprites' ? category : 'looks')
+  toCyberpunk(universes, category === 'combat-sprites' ? category : 'looks')
   toMasterData(universes)
 }
