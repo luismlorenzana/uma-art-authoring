@@ -45,10 +45,27 @@ it('prepares all three species without touching bases, grants no approvals and d
   expect(f.read(join(sprite, 'v001/manifest.json')).fullBodyAssets).toEqual([])
   const elf = join(f.quest, 'enemies/lieutenants/categories/character-sprites/characters/unit-two')
   expect(f.read(join(elf, 'inputs.json')).status).toBe('awaiting-approved-quest-base')
+  expect(f.read(join(elf, 'inputs.json')).role).toBe('elf')
   expect(f.read(join(elf, 'inputs.json')).bases).toEqual([])
   rmSync(join(sprite, 'inputs.json'))
   expect(() => f.prepare({ check: true })).toThrow(/nothing was written/)
   expect(existsSync(join(sprite, 'inputs.json'))).toBe(false)
+})
+
+it('uses the active Ranker race in all three derived album inputs', () => {
+  const f = fixture(), actor = f.actors[2]
+  f.prepare()
+  const member = { identity: actor.actorId, key: 'shared-name', name: actor.name, tier: 'T1',
+    folder: 'enemies/lieutenants/cast/tier-1/01-pilot-one/shared-name' }
+  f.put(join(f.quest, 'cast/ranker-albums.json'), { schemaVersion: 1, kind: 'ranker-albums', albums: {
+    aasimar: [member], lieutenants: [member],
+  } })
+  expect(f.prepare().changedFiles).toBe(3)
+  for (const file of [join(actor.folder, 'dialogue-portraits/inputs.json'), join(actor.folder, 'splash-art/inputs.json'),
+    join(f.quest, 'enemies/lieutenants/categories/character-sprites/characters', actor.actorId, 'inputs.json')]) {
+    expect(f.read(file)).toMatchObject({ role: 'aasimar', status: 'awaiting-approved-quest-base', bases: [] })
+  }
+  expect(f.prepare({ check: true }).changedFiles).toBe(0)
 })
 
 it('reads selected expression/splash studies and isolates sprites across Umas, Humans and Elves', () => {
@@ -73,7 +90,7 @@ it('reads selected expression/splash studies and isolates sprites across Umas, H
     const splashHTML = galleryPage(f.mounts, baseURL, new URLSearchParams('view=splash'))!
     expect(splashHTML).toContain(actor.type + ' scene')
     const spriteHTML = galleryPage(f.mounts, baseURL, new URLSearchParams('view=character-sprites'))!
-    expect(spriteHTML).toContain('view=character-sprites" aria-current="page"')
+    expect(spriteHTML).toContain('/sprites" aria-current="page"')
     expect(spriteHTML).toContain(actor.type + ' pose')
     expect(spriteHTML).not.toContain('characters/actor-one/')
     if (actor.type !== 'lieutenants') expect(spriteHTML).toContain('Approved Quest base:')

@@ -8,7 +8,10 @@
     "node": ">=22"
   },
   "scripts": {
+    "quest:publish": "node --import tsx tools/publish-quest-art.mjs",
+    "farm:sections": "node --import tsx tools/prepare-farm-sections.ts",
     "quest:albums": "node --import tsx tools/prepare-quest-albums.ts",
+    "ranker:albums": "node --import tsx tools/prepare-ranker-albums.ts",
     "quest:cast": "node --import tsx tools/prepare-quest-cast.ts",
     "private-art": "node --import tsx tools/private-art.ts",
     "private-art:owner": "node --import tsx tools/private-art-owner.ts",
@@ -16,13 +19,14 @@
     "duos": "node --import tsx tools/prepare-duos.ts",
     "gallery": "node --import tsx src/gallery.ts",
     "albums": "node albums/build.mjs",
-    "test": "node --test tools/beach.check.mjs && vitest run",
+    "test": "node --test tools/beach.check.mjs tools/migrate-cyberpunk-bosses.check.mjs && vitest run --exclude \"content/**\"",
     "lint": "tsc --noEmit",
     "publish": "node --import tsx src/push.ts",
     "status": "node --import tsx src/status.ts",
     "cast": "node --import tsx src/cast.ts",
     "study": "node tools/splash-study.mjs",
     "rosters": "node tools/prepare-rosters.mjs",
+    "farm:humans": "node --import tsx tools/prepare-farm-humans.ts",
     "farm:categories": "node --import tsx tools/prepare-farm-categories.ts",
     "farm:expressions": "node --import tsx tools/farm-expressions.mjs",
     "cyberpunk:categories": "node --import tsx tools/prepare-character-categories.ts --universe cyberpunk"

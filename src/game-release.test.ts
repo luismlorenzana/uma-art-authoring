@@ -25,7 +25,7 @@ describe('Cyberpunk publishing hook', () => {
   })
   it('passes selection, portraits/enemy/category events and dry-run directly to the game CLI without a shell', () => {
     const { options, folder } = setup()
-    for (const event of ['looks', 'portraits', 'enemies', 'weapons', 'combat-sprites'] as const) {
+    for (const event of ['looks', 'portraits', 'enemies', 'combat-sprites'] as const) {
       const cmd = cyberpunkPublishCommand({ ...options, event, dryRun: true })!
       expect(cmd.executable).toBe(process.execPath)
       expect(cmd.cwd).toBe(folder)

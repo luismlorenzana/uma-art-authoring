@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
-import { cyberpunkDuoRoster, duoFolder, duoImagePath, farmDuoRoster, prepareDuos, type DuoMember } from './duos.js'
+import { buildDuoRoster, cyberpunkDuoRoster, duoFolder, duoImagePath, farmDuoRoster, prepareDuos, type DuoMember } from './duos.js'
 import { galleryPage } from './gallery-pages.js'
 import { duoLibrary } from './gallery-duos.js'
 import { planPush, publicationOf, readCollection, selectionOf, writeFlags } from './lib.js'
@@ -45,6 +45,37 @@ it('requires exactly one unique Boss Ally per Cyberpunk character', () => {
   const roster = cyberpunkDuoRoster(members.slice(0, 1), [ally])
   expect(roster.pairs[0]!.owner).toBe('9001')
   expect(roster.members[1]!.role).toBe('boss-ally')
+})
+
+it('refreshes Cyberpunk duo assignments from the current Ranker slots and preserves displaced pair art', () => {
+  const { mounts, put } = fixture()
+  const root = join(mounts.work, 'cyberpunk')
+  const crew = [], bosses = []
+  for (let i = 1; i <= 50; i++) {
+    const tier = `T${Math.ceil(i / 10)}`, spot = (i - 1) % 10 + 1
+    const id = String(9000 + i), key = `pilot-${i}`, boss = `boss-${i}`, folder = `characters/${key}`
+    crew.push({ identity: id, key, name: `Pilot ${i}`, folder, tier, spot, links: [{ type: 'bosses', id: boss }] })
+    bosses.push({ identity: boss, key: boss, name: `Boss ${i}`, tier, spot, links: [{ type: 'characters', id: key }] })
+    put(join(root, folder, 'character.json'), { id, characterId: 9000 + i, outfitId: (9000 + i) * 100 + 1 })
+  }
+  put(join(root, 'cast/roster.json'), { characters: [{ id: '9001', name: 'Pilot 1', record: '../characters/pilot-1/character.json' }] })
+  const archived = join(duoFolder(root), 'pairs/cyberpunk-9001-previous-boss/manifest.json')
+  const priorArt = { assets: [{ id: 'archived-art' }] }
+  put(archived, priorArt)
+  const index = join(root, 'cast/ranker-albums.json')
+  put(index, { schemaVersion: 1, kind: 'ranker-albums', albums: {
+    characters: [...crew].reverse(),
+    bosses: [...bosses, { identity: 'previous-boss', key: 'previous-boss', name: 'Previous Boss', tier: 'Unranked' }],
+  } })
+
+  const roster = buildDuoRoster(root, 'cyberpunk', '')
+  expect(roster.sourceSha256).toBe(createHash('sha256').update(readFileSync(index)).digest('hex'))
+  expect(roster.pairs).toHaveLength(50)
+  expect(roster.pairs[0]).toMatchObject({ id: 'cyberpunk-9001-boss-1', members: ['9001', 'ally-boss-1'], owner: '9001' })
+  expect(roster.members.find(member => member.id === '9001')).toMatchObject({ characterId: 9001, outfitId: 900101, order: 1 })
+  prepareDuos(root, roster)
+  expect(prepareDuos(root, roster, { check: true }).changed).toEqual([])
+  expect(JSON.parse(readFileSync(archived, 'utf8'))).toEqual(priorArt)
 })
 
 it('references existing authored profiles and renders the same splash in both participant albums', () => {

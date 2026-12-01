@@ -6,16 +6,17 @@ validates that the saved roster and pairing records match their sources. The com
 existing art manifests.
 
 Farm reads the canonical Story Authoring `content/farm/story/household.json` assignments: 50 characters, three mutual
-partners each, 75 unique pairs. `UMA_FARM_STORY_DIR` overrides the story directory. Cyberpunk reads the existing Boss
-Ally cast records: each of the ranked 50 crew members has one distinct mapped ally. The pair registry records source
-paths and hashes. The Farm pairing register below is the owner-authorized committed exception for pairing names
+partners each, 75 unique pairs. `UMA_FARM_STORY_DIR` overrides the story directory. Cyberpunk uses the 50 current crew
+and Boss pairings in `cast/ranker-albums.json`. Refresh the Ranker album index before refreshing pair metadata when
+assignments change. Older workspaces without a Ranker index use the Boss Ally cast records. The pair registry pins
+its source path and hash. The Farm pairing register below is the owner-authorized committed exception for pairing names
 and cast IDs. Other cast metadata, briefs, approval records, artwork and story text remain private under ignored `content/`.
 
 The Farm universe has a Duos menu with the 50 ranked characters. It references the existing local square profile
 library, then the existing local Platform release's profile files when a mirror file is missing. Set
 `UMA_PROFILE_RELEASE_DIR` to override that release folder. An approved authored look is the fallback when a profile is unavailable; a missing authored image remains
 an empty slot. Character albums in both universes have a Duo Splash Art tab. Cyberpunk shows the pairing only in the
-crew member's album. Existing Boss Ally, Boss Enemy and Lieutenant tabs retain their existing scope.
+crew member's album. The boss participant links to her combined Bosses album.
 
 ## Farm pairing register
 

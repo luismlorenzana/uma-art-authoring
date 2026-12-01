@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
+import { pajamaSlots } from '../src/farm-night-art.mjs'
 import { authoring } from '../paths.mjs'
 import { pajamaSlots } from '../src/farm-night-art.mjs'
 import { categoryFolder, artCategories, categoriesFor, type ArtCategory } from '../src/art-categories.js'
@@ -17,7 +18,7 @@ const available = Object.entries(categoriesFor(universe.slug)).filter(([key]) =>
 if (categoryAt >= 0 && !available.some(([key]) => key === selected)) throw new Error('Choose an additional category supported by this universe.')
 const config = Object.fromEntries(available.filter(([key]) => !selected || key === selected))
 if (!Object.keys(config).length) throw new Error('This universe has no additional character categories.')
-const roles = universe.slug === 'cyberpunk' ? ['characters', 'bosses', 'boss-allies', 'lieutenants'] as const
+const roles = universe.slug === 'cyberpunk' ? ['characters', 'bosses', 'lieutenants'] as const
   : universe.slug === 'high-fantasy' ? ['characters', 'bosses', 'lieutenants'] as const : ['characters'] as const
 let created = 0
 function create(file: string, body: string) {
@@ -31,7 +32,7 @@ function create(file: string, body: string) {
 }
 for (const role of roles) {
   const roster = entries({ work: authoring, art: '', enemy: '' }, universe, role)
-  if (!roster.length || (role === 'characters' && roster.length !== 50)) throw new Error('Prepare the cast before the category folders.')
+  if (!roster.length || (role === 'characters' && roster.filter(entry => entry.tier !== 'Unranked').length !== 50)) throw new Error('Prepare the cast before the category folders.')
   for (const [key, { label, kind }] of Object.entries(config) as [ArtCategory, typeof artCategories[ArtCategory]][]) {
     const folder = join(authoring, universe.slug, ...(role === 'characters' ? [] : artTypes[role].folder), categoryFolder(key))
     create(join(folder, 'approved', 'manifest.json'), JSON.stringify({ collection: label, category: key, album: role, assets: [] }, null, 2) + '\n')

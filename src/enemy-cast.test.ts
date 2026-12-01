@@ -60,6 +60,23 @@ describe('the enemy cast (P200)', () => {
     expect(prepareCast(u, 'neon-city', { ranker: dir }).map((r) => [r.created.length, r.unchanged])).toEqual([[0, 1], [0, 1], [0, 3]])
   })
 
+  it('keeps local display names across syncs without changing IDs, folders, references or another app', () => {
+    const dir = ranker([UMA]), u = temp()
+    prepareCast(u, 'neon-city', { ranker: dir })
+    const root = join(u, 'enemies', 'lieutenants', 'cast')
+    const folder = join(root, 'tier-1', '01-rider-one', 'foe-a')
+    const before = JSON.parse(readFileSync(join(folder, 'character.json'), 'utf8')) as CharacterRecord
+    put(join(root, 'name-overrides.json'), JSON.stringify({ 'foe-a': 'Foe A Northmere' }))
+    prepareCast(u, 'neon-city', { ranker: dir, dryRun: true })
+    expect(JSON.parse(readFileSync(join(folder, 'character.json'), 'utf8')).name).toBe('Foe A')
+    expect(prepareCast(u, 'neon-city', { ranker: dir })[2]!.moved).toEqual([])
+    const after = JSON.parse(readFileSync(join(folder, 'character.json'), 'utf8')) as CharacterRecord
+    expect(after).toEqual({ ...before, name: 'Foe A Northmere' })
+    expect(existsSync(join(root, 'tier-1', '01-rider-one', 'foe-a-northmere'))).toBe(false)
+    expect(JSON.parse(readFileSync(join(u, 'enemies', 'cast', 'tier-1', '01-rider-one', 'foe-boss', 'character.json'), 'utf8')).name).toBe('Foe Boss')
+    expect(prepareCast(u, 'neon-city', { ranker: dir })[2]!.unchanged).toBe(3)
+  })
+
   it('moves a re-cast character with her work, refreshes a changed reference, keeps one no longer cast, and writes nothing on a dry run', () => {
     const dir = ranker([UMA]), u = temp()
     prepareCast(u, 'neon-city', { ranker: dir })

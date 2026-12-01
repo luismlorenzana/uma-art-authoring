@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { crc32, deflateSync } from 'node:zlib'
+import { composePortraitRGBA, decodePortraitPNG } from '../albums/portrait-pixels.mjs'
 
 const specPath = 'docs/authoring/farm-life-splash-art/beach-spec.json'
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -19,6 +21,56 @@ async function contained(parent, file) {
 
 export const renderBeachPrompt = (spec, character) => spec.prompt.replaceAll('{{character}}', () => character)
 
+function encodeRGBA(width, height, rgba) {
+  const chunk = (type, data) => {
+    const bytes = Buffer.concat([Buffer.from(type), data])
+    const output = Buffer.alloc(bytes.length + 8)
+    output.writeUInt32BE(data.length)
+    bytes.copy(output, 4)
+    output.writeUInt32BE(crc32(bytes), output.length - 4)
+    return output
+  }
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width)
+  header.writeUInt32BE(height, 4)
+  header[8] = 8
+  header[9] = 6
+  const stride = width * 4
+  const rows = Buffer.alloc((stride + 1) * height)
+  for (let y = 0; y < height; y++) rows.set(rgba.subarray(y * stride, (y + 1) * stride), y * (stride + 1) + 1)
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', header), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))])
+}
+
+async function compactHappy({ characterDir, base, active, manifest, outfit, happy, key }) {
+  assert(active.dialogue?.approved === true && outfit.neutralOwnerApproved === true, 'Missing approved dialogue base')
+  const approval = await json(await contained(characterDir, resolve(base, manifest.dialogueApproval)))
+  assert(approval.status === 'approved' && approval.by === 'owner' && approval.character === key, 'Dialogue approval differs')
+  const selected = approval.outfits.find(look => look.outfit === 'swimsuit')
+  const state = selected?.states.find(x => x.expression === 'happy')
+  const face = manifest.faces.find(x => x.character === key && x.expression === 'happy')
+  assert(state, 'Missing exact Happy state approval')
+  assert(face?.ownerApproved === true, 'Missing approved Happy layer')
+  assert.equal(selected.baseSha256, outfit.baseSha256)
+  assert.equal(state.rgbaSha256, happy.rgbaSha256)
+  assert.equal(state.faceSha256, face.sha256)
+  assert.equal(state.maskSha256, face.maskSha256)
+  assert.equal(happy.faceSha256, face.sha256)
+  assert.equal(happy.maskSha256, face.maskSha256)
+  assert.deepEqual(happy.position, state.position)
+  assert.deepEqual(happy.position, outfit.position)
+  const png = async (file, expected) => {
+    const bytes = await readFile(await contained(characterDir, resolve(base, file)))
+    assert.equal(sha(bytes), expected, 'Approved portrait piece changed: ' + file)
+    return decodePortraitPNG(bytes)
+  }
+  const neutral = await png(outfit.base, outfit.baseSha256)
+  assert.equal(sha(neutral.data), outfit.rgbaSha256)
+  const layer = await png(face.file, face.sha256)
+  const rgba = composePortraitRGBA(neutral, layer, happy.position)
+  assert.equal(sha(rgba), happy.rgbaSha256, 'Approved Happy state pixels differ')
+  return encodeRGBA(neutral.width, neutral.height, rgba)
+}
+
 export async function prepareBeach({ repo, key, revision }) {
   repo = await realpath(repo)
   assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key), 'Expected a lowercase character key')
@@ -33,17 +85,27 @@ export async function prepareBeach({ repo, key, revision }) {
   assert(/^v\d{3,}$/.test(active.activeVersion ?? ''), 'Missing active version')
   const manifestFile = await contained(characterDir, resolve(characterDir, active.manifest ?? active.activeVersion + '/manifest.json'))
   const manifest = await json(manifestFile), base = dirname(manifestFile)
-  assert(manifest.characterNames?.[key] === study.character && manifest.approval?.status === 'approved' && manifest.approval.by === 'owner', 'Character identity or collection approval differs')
+  assert(manifest.characterNames?.[key] === study.character, 'Character identity differs')
   const body = manifest.fullBodyAssets?.find(a => a.outfit === 'swimsuit' && a.character === study.character)
-  const happy = manifest.assets?.find(a => a.outfit === 'swimsuit' && a.character === key)?.outputs?.find(a => a.expression === 'happy')
+  const outfit = manifest.assets?.find(a => a.outfit === 'swimsuit' && a.character === key)
+  const happy = outfit?.outputs?.find(a => a.expression === 'happy')
   assert(body?.character === study.character && body.approval?.status === 'approved' && body.approval.by === 'owner' && body.approval.imageSha256 === body.sha256, 'Missing exact-image approved swimsuit base')
   assert(happy?.ownerApproved === true, 'Missing owner-approved Happy swimsuit portrait')
-  const references = []
-  for (const [asset, role] of [[body, 'Primary approved full-body swimsuit: own identity, adult proportions, exact outfit and markings'], [happy, 'Same-character approved Happy swimsuit portrait: face and expression']]) {
-    assert(typeof asset.image === 'string', 'Missing reference image')
+  const reference = async (asset, role) => {
     const file = await contained(characterDir, resolve(base, asset.image)), hash = sha(await readFile(file))
     assert.equal(hash, asset.sha256, 'Approved reference hash changed: ' + asset.image)
-    references.push({ role, path: slashes(relative(repo, file)), sha256: hash })
+    return { role, path: slashes(relative(repo, file)), sha256: hash }
+  }
+  const references = [await reference(body, 'Primary approved full-body swimsuit: own identity, adult proportions, exact outfit and markings')]
+  const happyRole = 'Same-character approved Happy swimsuit portrait: face and expression'
+  const folder = join(dir, 'beach', revision)
+  let portrait
+  if (typeof happy.image === 'string') {
+    assert(manifest.approval?.status === 'approved' && manifest.approval.by === 'owner', 'Collection approval differs')
+    references.push(await reference(happy, happyRole))
+  } else {
+    portrait = await compactHappy({ characterDir, base, active, manifest, outfit, happy, key })
+    references.push({ role: happyRole, path: slashes(relative(repo, join(folder, 'happy-swimsuit.png'))), sha256: sha(portrait) })
   }
   const bytes = await readFile(join(repo, specPath)), spec = JSON.parse(bytes)
   const prompt = renderBeachPrompt(spec, study.character)
@@ -54,8 +116,8 @@ export async function prepareBeach({ repo, key, revision }) {
   const sceneDir = join(dir, 'beach')
   await mkdir(sceneDir, { recursive: true })
   await contained(dir, sceneDir)
-  const folder = join(sceneDir, revision)
   await mkdir(folder) // Never overwrite a candidate, approval, or prior attempt.
+  if (portrait) await writeFile(join(folder, 'happy-swimsuit.png'), portrait, { flag: 'wx' })
   await writeFile(join(folder, 'prompt.txt'), prompt, { flag: 'wx' })
   await writeFile(join(folder, 'inputs.json'), encode(inputs), { flag: 'wx' })
   return inputs

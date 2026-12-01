@@ -4,11 +4,26 @@
 import { join } from 'node:path'
 import { prepareCast, rankerDir } from './enemy-cast.js'
 import { authoring, isUniverse } from './lib.js'
+import { writeEnemyRoster } from './gallery-data.js'
 
 const args = process.argv.slice(2).filter((a) => a !== '--')
 const dryRun = args.includes('--dry-run')
+const indexOnly = args.includes('--index-only')
 const universe = args.find((a) => !a.startsWith('--'))
 if (!universe || !isUniverse(universe)) throw new Error('Name the universe whose enemies are cast: pnpm art:cast cyberpunk [--dry-run]')
+if (indexOnly && universe !== 'cyberpunk') throw new Error('--index-only is available for Cyberpunk.')
+
+function updateGalleryRosters() {
+  for (const folder of ['enemies', 'enemies/lieutenants']) {
+    const count = writeEnemyRoster(join(authoring, 'cyberpunk', folder, 'cast'), dryRun)
+    console.log(`  ${folder}: ${count} entries ${dryRun ? 'to index' : 'indexed'} for the gallery.`)
+  }
+}
+
+if (indexOnly) {
+  updateGalleryRosters()
+  process.exit()
+}
 
 console.log(`${dryRun ? 'Would prepare' : 'Preparing'} ${universe}'s enemy cast folders from the Ranker in ${rankerDir}`)
 let problems = 0
@@ -21,3 +36,4 @@ for (const r of prepareCast(join(authoring, universe), universe, { dryRun })) {
   problems += r.missing.length
 }
 if (problems) process.exitCode = 1
+if (!dryRun && universe === 'cyberpunk') updateGalleryRosters()

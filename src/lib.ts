@@ -257,7 +257,7 @@ export function readCollection(universe: string, dir: string): Collection {
 /** A published look: the approved PNG byte for byte, under a name that carries its hash. */
 export interface PublishedLook {
   duo?: DuoAttribution
-  category?: ArtCategory
+  category?: string
   id: string
   character: string
   outfit: string
@@ -333,6 +333,7 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
   const categoryCharacters = new Set([...collection.looks, ...collection.refused].flatMap((look) =>
     look.category && look.character ? [look.category + '/' + keyOf(look.character)] : []))
   const chosen = (look: SelectableLook) => {
+    if (look.category && !supportsCategory(collection.universe, look.category)) return false
     if (look.duo && !heldDuos.has(look.duo.id)) return false
     if (select) return select(look)
     if (retiredFarmArt(collection.universe, look)) return true
@@ -430,7 +431,8 @@ export function publicationOf(collection: Collection, remote: UniverseIndex | nu
     destination: `gs://${bucket}/art/universes/${collection.universe}/`, site: SITE, checkedAt: now,
     publishedAt: remote?.publishedAt ?? null, revision: collection.revision, counts, looks,
     // Only a character held here can lose a look; one whose folder is elsewhere stays as published (P189).
-    withdrawable: [...there.values()].filter((l) => !listed.has(l.id) && !l.duo && held.has(keyOf(l.character))).map((l) => l.id).sort(),
+    withdrawable: [...there.values()].filter((l) => !listed.has(l.id) && !l.duo && held.has(keyOf(l.character)) &&
+      (!l.category || supportsCategory(collection.universe, l.category))).map((l) => l.id).sort(),
   }
 }
 
@@ -603,7 +605,8 @@ export function push(universe: string, dir: string, mirrorDir: string, remote: R
   const only = options.only ?? []
   if (only.length) {
     // A name that matches nothing is a typo: say so before anything moves.
-    const known = [...collection.looks, ...(before?.looks ?? [])].filter((look) => !options.category || look.category === options.category)
+    const known = [...collection.looks, ...(before?.looks ?? [])].filter((look) => options.category
+      ? look.category === options.category : !look.category || supportsCategory(universe, look.category))
     const unknown = only.filter((name) => !known.some((look) => selectionOf([name])!(look)))
     if (unknown.length) throw new Error(`${universe}: --only names no approved or published look: ${unknown.join(', ')}.`)
   }

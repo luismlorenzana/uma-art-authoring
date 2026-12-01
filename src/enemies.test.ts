@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { enemiesDir, enemyStatus, enemyUniverses, planEnemyPush, pushEnemies, readEnemies, type EnemyIndex, type EnemyPublication } from './enemies.js'
 import { FLAG_SCRIPT } from './flag.js'
 import { INDEX, type Remote, type RemoteFile } from './lib.js'
+import { BOSS_LAYOUT } from './bosses-layout.mjs'
 
 // Invented enemies, factions and pictures only (EA1): a PNG signature and header in front of filler, never a real image.
 const png = (width: number, height: number, seed: string): Buffer => {
@@ -104,6 +105,33 @@ function casual(enemyDir: string, foes: Foe[]): string {
 }
 
 describe('pnpm art:push <universe> --enemies (EA1)', () => {
+  it('publishes one boss manifest with the same shared and casual kinds as the legacy collections', () => {
+    const base = temp(), game = 'cyberpunk'
+    const dir = collection(base, game, FOES.slice(0, 2)), bucket = fakeRemote()
+    const old = casual(dir, [FOES[0]!, { id: 'red-one-quarters', character: 'Red One', faction: 'red-guild' }])
+    const before = planEnemyPush(readEnemies(game, dir), null, T1).index
+    const file = join(dir, 'manifest.json')
+    const combat = JSON.parse(readFileSync(file, 'utf8'))
+    const offDuty = JSON.parse(readFileSync(join(old, 'manifest.json'), 'utf8')).assets[1]
+    const image = 'off-duty/' + offDuty.image
+    mkdirSync(dirname(join(dir, image)), { recursive: true })
+    writeFileSync(join(dir, image), readFileSync(join(old, offDuty.image)))
+    writeFileSync(join(dirname(dir), BOSS_LAYOUT), '{}')
+    writeFileSync(join(dir, 'album.json'), JSON.stringify({
+      factions: { 'blue-guild': 'The Blue Guild', 'red-guild': 'The Red Guild', 'green-guild': 'The Green Guild' },
+      looks: { station: 'Station uniform', suit: 'Pilot suit' },
+    }))
+    writeFileSync(file, JSON.stringify({ assets: [
+      { ...combat.assets[0], kind: 'base' }, { ...combat.assets[1], kind: 'combat' }, { ...offDuty, image, kind: 'casual' },
+    ] }))
+    const after = pushEnemies(game, dir, temp(), bucket.remote, T1)
+    expect(after.refused).toEqual([])
+    expect(bucket.index()).toEqual(before)
+    const flags = JSON.parse(readFileSync(join(dir, 'publication.json'), 'utf8'))
+    expect(flags.counts.published).toBe(3)
+    expect(existsSync(join(old, 'publication.json'))).toBe(false)
+  })
+
   it('sends each approved look under its hash name, then the index, its factions in the album’s order, and flags them', () => {
     const base = temp(), dir = collection(base, 'neon-city', FOES), mirror = join(base, '..', `mirror-${Date.now()}`), bucket = fakeRemote()
     folders.push(mirror)

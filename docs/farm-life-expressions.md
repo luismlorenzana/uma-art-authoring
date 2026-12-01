@@ -5,7 +5,9 @@ and [outfit matrix](https://github.com/luismlorenzana/uma-farm/blob/main/docs/de
 The sibling checkout has them at `../uma-farm/docs/design/her-look.md`; numbered portrait keys are in
 `../uma-farm/docs/story-pack.md`, under the household contract. Read those sources again when a scene changes.
 
-The matrix sets the minimum review workload. Existing owner-approved expressions remain approved and available.
+Use the current authoring scope below for the outfit keys and review counts. Playful Pajamas and Wedding Night
+are historical Character Art bases. The first numbered looks now carry their story coverage for new characters.
+Existing owner-approved expressions remain approved and available.
 It does not prescribe clothing, hair, accessories, proportions, pose, expression strength or personality.
 Use the owner's approved appearance and let the actual scene guide the acting. Additional expressions can be reviewed
 when a scene needs their exact beat. Optional work already closed by the owner stays closed until reopened.
@@ -19,14 +21,33 @@ through a solo night visit. The five Anniversary Night slots are AN01 through AN
 
 ## Start from the current selection
 
+For a Human, Elf, Devil, or Angel actor, verify the approved Farm baseline using the
+[outside-character handoff](farm-character-authoring.md#outside-character-intake), then use the approved
+Farm outfit for the expression work below.
+
 Read the private Farm `README.md` and `handoff.md`, then the character's `active-study.json`, exact approvals and
 composition recipe. Earlier versioned studies, pair runners and review boards are history, rather than a work queue.
 For a numbered wardrobe also read `categories/married-life-handoff.md` and the category's active selection.
 
-Generate one neutral base for each selected outfit and one reusable face layer per needed expression. Reuse approved
+Crop one neutral base from the approved full-body art for each selected outfit and save one reusable face layer per needed expression. Reuse approved
 layers when the identity, head angle, hairline, jaw, skin tone and placement agree. A changed appearance can require
 fresh layers. Keep established dimensions, literal native portrait crops, continuous facial masks, opaque old/new
 feature coverage and one integer face placement per outfit. No scaling or rotation during composition.
+
+## Author the face layer from a tile
+
+Extract the character’s native 224 × 224 neutral face tile at the measured face position in her approved 525 × 700
+portrait. Send it to ImageGen as the edit target, followed by a matching approved neutral and expression tile from
+the same reference character. Use the reference pair for acting. Keep the subject’s facial anatomy, colors, head
+angle and square crop fixed. Ask for a square expression edit every time. The approved full-body art supplies the
+neutral crop and remains available for checking identity and outfit fit.
+
+Archive the exact prompt, ordered tile hashes and original square output. Register the edit using unchanged
+landmarks and record the transform. Resample the square output once to the native tile size when needed, before
+applying the mask. Save the straight-alpha face PNG and matching mask, then composite them at the existing integer
+position on the approved neutral base. Check that the mask fully covers the old and new features and that the nose,
+chin, opaque fringe and all pixels outside the mask stay unchanged. Visually review the finished composite at
+dialogue size and inspect the brow, fringe and mouth joins at native size.
 
 ## Plan the reviews
 
@@ -82,6 +103,11 @@ accepted expressions beyond the minimum. Do not reopen rejected optional work th
 
 ## Review and approve
 
+Prepare each character’s required expressions as one review batch. Use the existing Dialogue Portraits viewer
+for character and expression dropdowns, side-by-side comparison with the approved neutral, and a mask toggle.
+Show the whole expression set and its review status together so the owner can approve the batch or flag specific
+states for revision. Carry accepted states forward from prior reviews by their exact hashes.
+
 1. Review the new neutral bases and reuse the existing approved faces. Author only the required missing faces.
 2. Preview the planned base/expression combinations. Compare Happy/Tender/Loving, Shy/Flustered and Sad/Worried
    wherever those expressions are used. Keep intensity character-specific.
@@ -110,9 +136,8 @@ the formal look on a birthday/anniversary; a visiting spouse uses pajamas. Use t
 An authored beat can choose another approved expression. One look does not imply four new splash images.
 
 Publish on the owner's instruction, using the [selected-character publishing runbook](farm-life-publishing.md).
-Derive the expected reviewed state count from the selected manifest and approval records. A legacy 192-state set
-and a scene-based set are both valid. Category publication alone does not prove game delivery: read the numbered
-portrait and illustration mappings back through the game, including replay.
+Derive the expected reviewed state count from the selected manifest and approval records. Read the numbered
+portrait and illustration mappings back through the game, including replay, after releasing them through master data.
 
 ## Local cleanup
 

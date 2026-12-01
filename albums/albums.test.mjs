@@ -64,6 +64,26 @@ function universe() {
 }
 
 describe('the universe albums', () => {
+
+  it('uses scene order and short IDs for splash cards while preserving technical IDs and approvals', async () => {
+    const { u } = universe(), file = join(u, 'splash-art/manifest.json')
+    const manifest = JSON.parse(readFileSync(file, 'utf8'))
+    const meeting = { ...manifest.assets[0], id: 'arrival-neutral', shortId: 'S01', order: 1, title: 'Arrival' }
+    const tender = { ...meeting, id: 'room-tender', shortId: 'S03', order: 3, title: 'Room', expressionLabel: 'Tender' }
+    const neutral = { ...meeting, id: 'room-neutral', shortId: 'S02', order: 2, title: 'Room', expressionLabel: 'Neutral' }
+    put(file, { assets: [tender, meeting, neutral] })
+    put(join(u, 'splash-art/album.json'), { expectedCount: 3 })
+    const pages = await renderUniverseAlbums(u)
+    for (const page of [pages[0], pages[2]]) {
+      expect([...page.html.matchAll(/data-splash-id="([^"]+)"/g)].map(match => match[1])).toEqual(['arrival-neutral', 'room-neutral', 'room-tender'])
+      expect(page.html).toContain('<strong>S01 · Arrival</strong>')
+      expect(page.html).toContain('<strong>S02 · Room</strong>')
+      expect(page.html).toContain('<strong>S03 · Room</strong>')
+      expect(page.html).toContain('<span class="badge">Approved</span>')
+    }
+  })
+
+
   it('builds the approved album from its manifest and album.json, with the portraits and the scenes as tabs', async () => {
     const { u } = universe()
     const pages = await renderUniverseAlbums(u)
@@ -97,6 +117,17 @@ describe('the universe albums', () => {
     expect(scenes.html).toContain('<a href="../approved/review.html#splash">← Back</a><h1>Sky City · Scenes</h1>')
   })
 
+  it('counts recorded base reviews instead of all expressions times all outfits', async () => {
+    const { u } = universe(), file = join(u, 'dialogue-portraits/manifest.json')
+    const manifest = JSON.parse(readFileSync(file, 'utf8'))
+    manifest.assets[0].outputs = []
+    manifest.expressions.push('tender')
+    put(file, manifest)
+    const pages = await renderUniverseAlbums(u)
+    expect(pages[1].html).toContain('<strong>3 states</strong> · 2 outfits')
+    for (const [, script] of pages[1].html.matchAll(/<script>([\s\S]*?)<\/script>/g)) expect(() => new Script(script)).not.toThrow()
+  })
+
   it('refuses a scene count album.json doesn’t expect', async () => {
     const { u } = universe()
     put(join(u, 'splash-art/album.json'), { expectedCount: 3 })
@@ -116,6 +147,20 @@ describe('the universe albums', () => {
 })
 
 describe('a character’s own album', () => {
+  it('keeps wardrobe looks visible when only some have dialogue portraits', async () => {
+    const { v } = universe()
+    const manifest = JSON.parse(readFileSync(join(v, 'manifest.json'), 'utf8'))
+    manifest.assets = manifest.assets.filter(asset => asset.outfit === 'gala')
+    put(join(v, 'manifest.json'), manifest)
+    const config = JSON.parse(readFileSync(join(v, 'album.json'), 'utf8'))
+    put(join(v, 'album.json'), { ...config, defaults: { outfit: 'street', reference: 'street' }, referenceOutfit: 'street' })
+    const { html } = await renderCharacterAlbum(v)
+    expect(html).toContain('id="look-street"')
+    expect(html).not.toContain('data-outfit="street"')
+    expect(html).toContain('<select id="outfit"><option value="gala" selected>Gala</option></select>')
+    expect(html).toContain("el('reference').value='gala'")
+  })
+
   it('adds only her approved scenes from a shared collection, with working legacy record paths and hash navigation', async () => {
     const { u, v } = universe()
     const config = JSON.parse(readFileSync(join(v, 'album.json'), 'utf8'))
@@ -302,6 +347,41 @@ describe('a cast album (P200)', () => {
     expect(led.html).toContain('data-id="foe-b" data-state="empty"><a class="ref" href="tier-1/02-rider-2/foe-b/references/art.webp"')
   })
 
+  it('can restrict an enemy cast album to approved art without showing drafts or reference fallbacks', async () => {
+    const { app } = castApp()
+    const folder = join(app, 'cast', 'tier-1', '01-rider-1', 'foe-a')
+    put(join(folder, 'v001', 'images', 'old.png'), 'an old iteration')
+    put(join(folder, 'v002', 'images', 'draft.png'), 'a draft')
+    put(join(app, 'approved', 'manifest.json'), { assets: [{ id: 'foe-a-current', unitId: 'foe-a', look: 'station', image: 'f/foe-a/current.png', approval: { status: 'approved', by: 'owner' } }] })
+    const words = JSON.parse(readFileSync(join(app, 'cast', 'album.json'), 'utf8'))
+    put(join(app, 'cast', 'album.json'), { ...words, approvedOnly: true, leadLook: 'station' })
+    const { html } = await renderCastAlbum(app)
+    expect([...html.matchAll(/<img /g)]).toHaveLength(1)
+    expect(html).toContain('<img src="../approved/f/foe-a/current.png"')
+    expect(html).toContain('No approved looks yet')
+    expect(html).not.toContain('v001/images/old.png')
+    expect(html).not.toContain('v002/images/draft.png')
+    expect(html).not.toContain('her Ranker reference')
+    expect(html).not.toContain('class="thumbs"')
+  })
+
+  it('omits retired work only for its character and keeps the source image intact', async () => {
+    const { app } = castApp()
+    const first = join(app, 'cast', 'tier-1', '01-rider-1', 'foe-a')
+    const second = join(app, 'cast', 'tier-1', '02-rider-2', 'foe-b')
+    const record = JSON.parse(readFileSync(join(first, 'character.json'), 'utf8'))
+    record.retiredWork = ['v001/images/old.png']
+    put(join(first, 'character.json'), record)
+    put(join(first, 'v001/images/old.png'), 'retained historical image')
+    put(join(first, 'v002/images/current.png'), 'current image')
+    put(join(second, 'v001/images/old.png'), 'another character image')
+    const { html } = await renderCastAlbum(app)
+    expect(html).not.toContain('tier-1/01-rider-1/foe-a/v001/images/old.png')
+    expect(html).toContain('tier-1/01-rider-1/foe-a/v002/images/current.png')
+    expect(html).toContain('tier-1/02-rider-2/foe-b/v001/images/old.png')
+    expect(readFileSync(join(first, 'v001/images/old.png'), 'utf8')).toBe('retained historical image')
+  })
+
   it('is found in its app folder, and the command builds it with the rest', async () => {
     const { base, u, app } = castApp()
     expect(await castApps(u)).toEqual([app])
@@ -309,7 +389,7 @@ describe('a cast album (P200)', () => {
     expect(out).toContain('enemies/lieutenants/cast/review.html')
   })
 
-  it('shows crew references, versioned studies and owner-approved looks in Ranker order', async () => {
+  it('links crew references and displays only approved looks in Ranker order', async () => {
     const { u } = universe()
     const add = (key, name, id, order) => {
       const folder = join(u, 'characters', key)
@@ -332,8 +412,10 @@ describe('a cast album (P200)', () => {
     expect(html.indexOf('data-id="702"')).toBeLessThan(html.indexOf('data-id="701"'))
     expect(html).toContain('data-id="702" data-state="approved" data-lead="look"')
     expect(html).toContain('../characters/rider-two/references/art.webp')
-    expect(html).toContain('../characters/rider-two/v002/images/new.png')
-    expect(html).toContain('1 new picture · 2 approved')
+    expect(html).not.toContain('<img src="../characters/rider-one/references/art.webp"')
+    expect(html).not.toContain('../characters/rider-two/v002/images/new.png')
+    expect(html).toContain('2 approved')
+    expect(html).toContain('No approved looks yet')
     expect(html).not.toContain('<span class="tag pub">Published</span>')
   })
 })

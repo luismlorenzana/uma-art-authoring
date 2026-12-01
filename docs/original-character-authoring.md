@@ -14,6 +14,12 @@ The collection root is `content/authoring/character-universes/<universe>/origina
 - `ranks`: safe `id`, `label`, `singular`, optional `expectedCount`, `parentRank`, `membersPerParent` and description.
 - `courts`: safe `id`, `title`, optional description, design brief and ancestral marker.
 - `characters`: safe `id`, `name`, `rank`, `court`, optional title, adult marker, private brief and `serves` parent ID.
+  Optional `archetype`, `animal` and `variant` describe the design in the album. Set `archived: true` to keep a
+  character’s direct album available outside the active rank list and hierarchy counts. An optional `storage`
+  object with safe `rank` and `court` folder keys preserves an existing physical album when the active rank or
+  court changes. The album can still open through the old storage rank URL.
+- `albumReplacements`: optional map from a listed character ID to a replacement character ID. The gallery lists the replacement in that rank and uses the replacement's own album files. Both original character routes and serving relationships remain valid.
+- `approvedAlbumsOnly`: optional boolean for collections whose albums contain only owner-approved art. Share pending work through pre-review and keep the active album pointer on an approved version or the empty starter.
 - `handoff.md`, `bibles/race.md`, `bibles/casting.md` and `bibles/courts/<court-key>.md`: owner decisions and design context.
 - `source/`: the supplied brief and other private source evidence, when present.
 
@@ -42,13 +48,16 @@ Each character lives under `<rank-key>/<court-key>/<character-key>/` and has:
 - `brief.md`: links to the collection handoff and race/court bibles, plus her private character brief.
 - `references/README.md`: the reference policy. Approved original references can be added later.
 - `active-study.json` and `v001/manifest.json`: the Character Art starter selection.
-- The same versioned structure under `dialogue-portraits/`, `splash-art/`, `categories/weapons/` and
-  `categories/combat-sprites/` for the remaining four album tabs.
+- The same versioned structure under `dialogue-portraits/`, `splash-art/` and `categories/combat-sprites/`
+  for the remaining three album tabs.
 
 Starter pointers select `v001` with `ownerApproved: false`; starter manifests contain no art or approval. Character
-Art, Weapons and Combat Sprites use `fullBodyAssets`; Splash Art uses `assets`. Facial Expressions can use the existing
-base/face composition recipe in `assets` and `faces`, or declared standalone `image` entries. Combat Sprites can also
-use the existing versioned bundle player, with the original actor ID rather than a ranked or franchise identity.
+Art uses `fullBodyAssets`, and Splash Art uses `assets`. Facial Expressions can use the existing base/face
+composition recipe in `assets` and `faces`, or declared standalone `image` entries. Combat Sprites use the
+[complete-sprite bundle and approval workflow](cyberpunk-combat-sprites.md), with the original actor ID rather than
+a ranked or franchise identity. The primary album is the approved animation or four-quarter static-pose player.
+Do not register source paintings, per-cel enlargements and contact sheets as the main sprite album. Existing
+`fullBodyAssets` are retained as collapsed source links; new playable animation manifests leave that array empty.
 
 ## Review
 
@@ -62,9 +71,23 @@ appropriate manifest. Images stay inside their original character's folder. Set 
 `approval: { status: "approved", by: "owner", on: "YYYY-MM-DD" }` only after the exact verdict. Keep the active approved
 selection while developing a correction; version pointers do not replace per-image approval evidence.
 
+For Combat Sprites, the complete-bundle workflow takes precedence over that still-image registration pattern.
+Animated exports are registered with an exact bundle approval and `active-bundle.json`, not a card for every source
+or cel. Static-pose manifests retain explicit approved native-cel records for the pose viewer. An older
+`active-study.json` can remain selected for the source archive while the approved animation pointer selects the
+playable revision; the archive's version does not override the approved animation player.
+
+When a collection defines shared full-body guides, measure the approved PNG in native pixels with the origin at
+its top left. In the Character Art `active-study.json`, set `framing` with the approved `assetId` and `sha256`,
+the measured `eyeY` and `soleY`, and the collection's `targetEyeY` and `targetSoleY`. Use integer pixel rows
+on the registered canvas. The album centers the original horizontally and applies a uniform scale and vertical
+offset to meet both guides. Open the framed view and check the full silhouette, including ears, feet, wings and
+tail. The album link opens the original PNG. Re-measure the landmarks when switching to a new approved asset.
+
 Gallery navigation is `/gallery/<universe>/originals/<collection-key>/<rank-key>/<character-key>`, with the same
-`?view=expressions`, `?view=splash`, `?view=weapons` and `?view=combat-sprites` controls as other albums. Lists and collection
-tiles prefer approved original artwork; individual albums can show declared draft images with their actual status.
+`?view=expressions`, `?view=splash` and `?view=combat-sprites` controls as other albums. Lists and collection
+tiles prefer approved original artwork. Individual albums show the declared status of the artwork they include.
+Collections with `approvedAlbumsOnly` show owner-approved artwork and use pre-review pages for drafts.
 
 This bootstrap prepares local authoring and review. The existing character/enemy publishing commands do not pick up
 original collections. A later explicit publishing integration must retain the namespaced original identity and its

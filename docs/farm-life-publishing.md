@@ -20,7 +20,7 @@ pnpm run publish farm-life "--only=$keys" --no-release
 pnpm run publish farm-life "--only=$keys" --portraits --no-release
 ```
 
-Save the live `art/universes/farm-life/index.json` and `art/universes/farm-life/portraits/index.json` from the Character Art bucket before the upload. Run the passes in order and stop on a nonzero exit. Each checks the uploaded bytes and updates its index last. Read both indexes back and verify the selected entries against their approved SHA-256 values and expected counts. Compare the unselected entries with the saved indexes.
+Save the live `art/universes/farm-life/index.json` and `art/universes/farm-life/portraits/index.json` from the Character Art bucket before the upload. Run the passes in order and stop on a nonzero exit. Run the authorized category passes without `--dry-run`, with wardrobe before matching splashes. Each pass checks the uploaded bytes and updates its index last. Read both indexes back and verify the selected entries against their approved SHA-256 values and expected counts. Compare the unselected entries with the saved indexes.
 
 Keep `--no-release` on both passes for a selected-character release. `--only` scopes the Character Art upload. The automatic Farm master-data release repacks the full published roster, which can produce different profile encodings even when the original PNG and crop are unchanged.
 
@@ -181,7 +181,11 @@ await writeLocalManifest(stage, {
 
 Use a new staging directory for a fresh run. Inspect its art index for the intended IDs in both maps. Keep the full packed release separate.
 
+To pack only the selected characters from the start, create a private mirror with the two read-back Character Art indexes. Filter the looks by character and the portrait `characters`, `bases`, `faces` and `states` by key. Preserve the index dimensions, ordering and blend settings. Copy the selected splash PNGs and portrait pieces into their indexed paths and verify their hashes. Seed a fresh release directory with the current `latest` set metadata and a hash-verified copy of its `characters` set. Point `ART_DIR` at the scoped mirror and run both packers with `--no-fetch --release-dir <stage>`. Inspect both resulting family maps before publishing the candidate.
+
 ## Check the candidate and promote
+
+If another release is using the shared `candidate` channel, choose a unique `$candidateChannel` for this run. Use that channel for publishing the candidate, reading it back, and running `release:check`. Immediately before promoting to `latest`, confirm that `latest` still points to the release the candidate was built on. If it has moved, rebuild on the new `latest` and check again.
 
 Read `latest` before publishing the candidate. The scope check below verifies that the candidate has every existing unselected family path and exactly the intended selected paths. The paths include content hashes, so this also catches a changed thumbnail inside a previously published portrait manifest.
 
@@ -197,19 +201,21 @@ function Read-FarmArt($Pointer) {
   Read-FarmReleaseJson "files/$($manifest.art)"
 }
 
+$candidateChannel = 'candidate'
+$candidatePath = "channels/v1/$candidateChannel.json"
 $before = Read-FarmReleaseJson 'channels/v1/latest.json'
 $previous = Read-FarmArt $before
 $stagedManifest = Get-Content -Raw -LiteralPath (Join-Path $stage 'manifest.json') | ConvertFrom-Json -AsHashtable
 $selected = Get-Content -Raw -LiteralPath (Join-Path $stage $stagedManifest.art) | ConvertFrom-Json -AsHashtable
 
-pnpm --dir $platform release:publish -- --portraits-only --illustrations-only --channel candidate --release-dir $stage |
+pnpm --dir $platform release:publish -- --portraits-only --illustrations-only --channel $candidateChannel --release-dir $stage |
   Tee-Object -Variable publishedOutput
 if ($LASTEXITCODE -ne 0) { throw 'Candidate publish failed' }
 
 $versionLines = @($publishedOutput | Select-String '^Version: ([a-f0-9]+)$')
 if ($versionLines.Count -ne 1) { throw 'Candidate publish did not report one version' }
 $version = $versionLines[0].Matches[0].Groups[1].Value
-$candidate = Read-FarmReleaseJson 'channels/v1/candidate.json'
+$candidate = Read-FarmReleaseJson $candidatePath
 if ($candidate.version -ne $version) { throw 'Candidate moved' }
 $proposed = Read-FarmArt $candidate
 foreach ($family in 'dialoguePortraits', 'illustrations') {
@@ -230,19 +236,21 @@ foreach ($family in 'dialoguePortraits', 'illustrations') {
   }
 }
 
-pnpm --dir $platform release:check -- --channel candidate --against latest
+pnpm --dir $platform release:check -- --channel $candidateChannel --against latest
 if ($LASTEXITCODE -ne 0) { throw 'Candidate readback failed' }
 
 if ((Read-FarmReleaseJson 'channels/v1/latest.json').version -ne $before.version -or
-    (Read-FarmReleaseJson 'channels/v1/candidate.json').version -ne $version) {
+    (Read-FarmReleaseJson $candidatePath).version -ne $version) {
   throw 'A release pointer moved. Rebuild the candidate on the current latest and check again.'
 }
 
-pnpm --dir $platform release:publish -- --promote $version
+pnpm --dir $platform release:publish -- --channel latest --promote $version
 if ($LASTEXITCODE -ne 0) { throw 'Promotion failed' }
 
 pnpm --dir $platform profiles:push farm-life
 if ($LASTEXITCODE -ne 0) { throw 'Profile publication failed' }
 ```
 
-The game-client readback downloads and validates the release's images and can take several minutes. After promotion, read `latest` again and verify each selected character's dialogue manifest, nine splash moments, and profile thumbnails. The profiles command rebuilds the Character Art profile index from the promoted release, so the other characters keep their existing thumbnail hashes. Record the new and previous release versions and the selected character IDs in the private handoff.
+The game-client readback downloads and validates the release's images and can take several minutes. To speed it up, download the exact candidate objects from the release bucket in batches with `gcloud storage cp --read-paths-from-stdin`. Put them at their bucket-relative paths under a private directory. Pass that directory as `--local` to `release:check` and leave the channel pointers live so the checker reads the actual candidate and latest versions.
+
+After promotion, read `latest` again and verify each selected character's dialogue manifest, eight standard splash moments, any numbered wardrobe scenes in scope, and profile thumbnails. Check the earlier night scenes and their Library replays with the first numbered looks. The profiles command builds the full Character Art profile index from that release. For a selected-only thumbnail upload, use the existing Platform `buildProfilesIndex` helper with the selected characters' dialogue manifests from the promoted release. Verify the thumbnail bytes against that release and merge the selected rows into the live profile index. Verify the uploaded objects before updating the index with its generation precondition, then read the index back. Record the new and previous release versions and the selected character IDs in the private handoff.

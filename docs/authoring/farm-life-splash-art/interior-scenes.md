@@ -43,7 +43,7 @@ The current v004 prompt leads with these relationships and uses the first soft b
 | Dual armchairs | Shared conversation with two characters | Two seated characters on separate chairs, with readable faces mainly toward the viewer; duo selection remains an owner/story decision |
 | Bedroom | Quiet bedside/resting and waking-up beats | Pillow-supported rest or a bed-edge seated shot when requested; maintain the familiar furniture and credible mattress support |
 
-The existing approved set already mixes poses: pajama-by-window references stand, bed-edge scenes sit, and bed-rest scenes recline. There is no permanent per-character sitting or standing rule. Choose acting for the story beat and adjust framing around the approved character while keeping the selected room recognizable.
+Solo pajama splashes use a bed recline. Earlier window and sofa studies are historical. Bed-edge and recline remain available for the wedding-night sequence. There is no permanent per-character sitting or standing rule. Choose acting for the story beat and adjust framing around the approved character while keeping the selected room recognizable.
 
 ## Map a selected scene to a character study
 
@@ -59,7 +59,7 @@ The common room design leaves character outfits, personal details, expression an
 
 ## Married-life slots and delivery
 
-Use the existing `pajama-outfits`, `wedding-anniversary-outfits`, `pajama-splash` and `wedding-anniversary-splash` categories. Keep each character's numeric ID, collection, look number, outfit asset ID, matching splash asset ID and intended illustration scene ID together in the private handoff. Pajamas has ten looks including its baseline; anniversary has five. The scene style does not change their established unlock schedule.
+Use the existing `pajama-outfits`, `wedding-anniversary-outfits`, `pajama-splash` and `wedding-anniversary-splash` categories. Keep each character's numeric ID, collection, look number, outfit asset ID, matching splash asset ID and intended illustration scene ID together in the private handoff. Pajamas uses PJM01, PJM02, PJM05, PJM09 and PJM10, with one bed recline each. Anniversary has five looks. Use the existing unlock thresholds for each retained slot.
 
 The sitting beat can use the solo or dual armchair setting; bedside and morning beats can use the bedroom. A numbered story slot currently names one illustration scene ID, so these settings do not imply a separate required image for every dialogue beat. The wedding-day scene remains its own event. Numbered portrait resolution and category illustration delivery still require their planned game-integration mapping; no runtime or gallery wiring is introduced by these studies.
 

@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto'
 import { readFileSync, realpathSync, statSync } from 'node:fs'
 import { isAbsolute, relative, sep } from 'node:path'
 import { fileFor } from './gallery-lib.js'
+import { cachedGalleryFile, galleryDocument } from './gallery-documents.js'
+import { completeSpriteAlbum, type CompleteSpriteBundle } from './complete-combat-sprites.js'
+import { spriteAlbumFiles } from './sprite-album-files.js'
 
 export const FACINGS = ['S', 'W', 'N', 'E'] as const
 export const RIG_SLOTS = {
@@ -16,7 +19,7 @@ type Point = [number, number]
 type Rect = [number, number, number, number]
 type Row = Record<string, unknown>
 type Page = { file: string; sha256: string; bytes: number; width: number; height: number }
-type Layer = { page: string; rect: Rect; at: Point; when?: { slot: Slot; part: string } }
+type Layer = { page: string; rect: Rect; at: Point; when?: { slot: Slot; part: string }; limb?: 'leftArm' | 'rightArm' | 'legs'; effect?: true }
 type Frame = { layers: Layer[]; anchors: Record<string, Point> }
 type Clip = { frames: { frame: string; ms: number }[]; loop: boolean; events: { frame: number; cue: string }[] }
 type Track = { frames: Record<string, Frame>; clips: Record<string, Clip> }
@@ -39,6 +42,7 @@ export interface SpriteBundle {
   pages: Record<string, Page>
   motions: Record<string, Record<Facing, Track>>
   fittings: Fitting[]
+  composition?: { body: string; rifle: string; blade: string }
 }
 
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -112,7 +116,7 @@ function whenOf(value: unknown, field: string): NonNullable<Layer['when']> {
 /** The checked wire format shared by the gallery, bundle check command, and future release reader. */
 export function parseSpriteBundle(value: unknown): SpriteBundle {
   const root = object(value, 'bundle', ['schemaVersion', 'kind', 'universe', 'character', 'outfit', 'look', 'version', 'status',
-    'cell', 'foot', 'figureHeight', 'reviewHeight', 'sources', 'pages', 'motions', 'fittings'])
+    'cell', 'foot', 'figureHeight', 'reviewHeight', 'sources', 'pages', 'motions', 'fittings', 'composition'])
   if (root.schemaVersion !== 1 || root.kind !== 'combat-sprite-bundle' || root.universe !== 'cyberpunk' || root.look !== 'armor-helmet') invalid('bundle identity')
   if (root.status !== 'draft' && root.status !== 'approved') invalid('status')
   const cell = point(root.cell, 'cell', 1024, 1024)
@@ -136,13 +140,17 @@ export function parseSpriteBundle(value: unknown): SpriteBundle {
   if (new Set(Object.values(pages).map(page => page.file)).size !== Object.keys(pages).length) invalid('pages: duplicate files')
 
   function readLayer(value: unknown, field: string): Layer {
-    const row = object(value, field, ['page', 'rect', 'at', 'when'])
+    const row = object(value, field, ['page', 'rect', 'at', 'when', 'limb', 'effect'])
     const key = string(row.page, field + '.page', slug), page = pages[key]
     if (!page || !Object.hasOwn(pages, key)) invalid(field + '.page')
     const [x, y, w, h] = list(row.rect, field + '.rect', 4, 4, v => number(v, field + '.rect', 0, 2048))
     if (x === undefined || y === undefined || !w || !h || x + w > page.width || y + h > page.height || w > width || h > height) invalid(field + '.rect')
     const at = point(row.at, field + '.at', width - w, height - h)
-    return { page: key, rect: [x, y, w, h], at, ...(row.when === undefined ? {} : { when: whenOf(row.when, field + '.when') }) }
+    const limb = row.limb
+    if (limb !== undefined && limb !== 'leftArm' && limb !== 'rightArm' && limb !== 'legs') invalid(field + '.limb')
+    if (row.effect !== undefined && (row.effect !== true || row.when === undefined)) invalid(field + '.effect')
+    return { page: key, rect: [x, y, w, h], at, ...(row.when === undefined ? {} : { when: whenOf(row.when, field + '.when') }),
+      ...(limb ? { limb } : {}), ...(row.effect ? { effect: true } : {}) }
   }
 
   function readTrack(value: unknown, field: string): Track {
@@ -203,52 +211,117 @@ export function parseSpriteBundle(value: unknown): SpriteBundle {
   }
   if (usedPages.size !== Object.keys(pages).length) invalid('pages: unreferenced texture')
   const outfit = typeof root.outfit === 'string' ? string(root.outfit, 'outfit', slug) : number(root.outfit, 'outfit', 1, Number.MAX_SAFE_INTEGER)
+  const composition = root.composition === undefined ? undefined : (() => {
+    const row = object(root.composition, 'composition', ['body', 'rifle', 'blade'])
+    const motion = (key: string) => {
+      const id = string(row[key], 'composition.' + key, slug)
+      if (!Object.hasOwn(motions, id)) invalid('composition.' + key)
+      return id
+    }
+    const body = motion('body')
+    for (const facing of FACINGS) {
+      const track = motions[body]![facing]
+      for (const name of ['attack-left', 'attack-right', 'attack-back']) if (!track.clips[name]) invalid('composition.' + name)
+      for (const frame of Object.values(track.frames)) {
+        if (!frame.anchors['left-grip'] || !frame.anchors['right-grip'] || !frame.anchors['back-mount']) invalid('composition: grip and mount anchors')
+      }
+    }
+    return { body, rifle: motion('rifle'), blade: motion('blade') }
+  })()
   return {
     schemaVersion: 1, kind: root.kind, universe: root.universe, look: root.look, status: root.status,
     character: string(root.character, 'character', slug), outfit, version: string(root.version, 'version', version),
-    cell, foot, figureHeight, reviewHeight, sources, pages, motions, fittings,
+    cell, foot, figureHeight, reviewHeight, sources, pages, motions, fittings, ...(composition ? { composition } : {}),
   }
 }
 
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+const fileHash = (file: string) => cachedGalleryFile(file, 'sha256', path =>
+  createHash('sha256').update(readFileSync(path)).digest('hex'))
+
+function verifiedTextures(folder: string, bundle: SpriteBundle) {
+  return Object.entries(bundle.pages).map(([key, page]) => {
+    const texture = fileFor(folder, '/' + page.file)
+    if (!texture || statSync(texture).size !== page.bytes) throw new Error('Missing or changed texture: ' + page.file)
+    const facts = cachedGalleryFile(texture, 'sprite-png', path => {
+      const bytes = readFileSync(path)
+      if (bytes.length < 24 || !bytes.subarray(0, 8).equals(pngSignature) || bytes.toString('ascii', 12, 16) !== 'IHDR') return null
+      return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), sha256: createHash('sha256').update(bytes).digest('hex') }
+    })
+    if (!facts || facts.width !== page.width || facts.height !== page.height || facts.sha256 !== page.sha256) {
+      throw new Error('Texture dimensions or hash mismatch: ' + page.file)
+    }
+    return [key, texture] as const
+  })
+}
 
 export function readSpriteBundle(folder: string): SpriteBundle {
   const file = fileFor(folder, '/bundle.json')
   if (!file) throw new Error('Missing bundle.json')
   if (statSync(file).size > 8 * 1024 * 1024) throw new Error('Sprite bundle manifest exceeds 8 MiB')
-  const bundle = parseSpriteBundle(JSON.parse(readFileSync(file, 'utf8')))
-  for (const page of Object.values(bundle.pages)) {
-    const texture = fileFor(folder, '/' + page.file)
-    if (!texture || statSync(texture).size !== page.bytes) throw new Error('Missing or changed texture: ' + page.file)
-    const bytes = readFileSync(texture)
-    if (!bytes.subarray(0, 8).equals(pngSignature) || bytes.toString('ascii', 12, 16) !== 'IHDR' ||
-      bytes.readUInt32BE(16) !== page.width || bytes.readUInt32BE(20) !== page.height ||
-      createHash('sha256').update(bytes).digest('hex') !== page.sha256) {
-      throw new Error('Texture dimensions or hash mismatch: ' + page.file)
-    }
-  }
+  const bundle = parseSpriteBundle(galleryDocument(file))
+  verifiedTextures(folder, bundle)
   return bundle
 }
 
-export function spriteAlbum(work: string, folder: string, character: string) {
+function hasExactAlbumApproval(folder: string, manifest: Row, character: string, selected: string): boolean {
+  const file = fileFor(folder, '/approval.json')
+  if (!file) return false
+  try {
+    const approval = object(galleryDocument(file), 'sprite approval')
+    if (approval.schemaVersion !== 1 || approval.status !== 'approved' || approval.scope !== 'sprite-art-and-album' ||
+      approval.character !== character || approval.version !== selected || approval.outfit !== manifest.outfit) return false
+    const hashes = object(approval.hashes, 'sprite approval hashes')
+    const pages = Object.values(object(manifest.pages, 'pages')).map(value => object(value, 'page'))
+    const metadata = ['bundle.json', 'asset-placements.json']
+    const files = [...metadata, ...pages.map(page => string(page.file, 'page file', path))]
+    if (Object.keys(hashes).length !== files.length || new Set(files).size !== files.length) return false
+    // The full texture hash is checked before the player gets a URL. Match each approval pin here
+    // so the same PNG does not need to be opened and hashed twice.
+    if (!pages.every(page => typeof page.sha256 === 'string' && hash.test(page.sha256) && hashes[String(page.file)] === page.sha256)) return false
+    return metadata.every(relativePath => {
+      const pin = hashes[relativePath]
+      const asset = fileFor(folder, '/' + relativePath)
+      return typeof pin === 'string' && hash.test(pin) && !!asset &&
+        fileHash(asset) === pin
+    })
+  } catch { return false }
+}
+
+export function spriteAlbum(work: string, folder: string, character: string, alreadyVerified?: SpriteBundle | CompleteSpriteBundle) {
   const pointer = fileFor(folder, '/active-bundle.json')
   if (!pointer) return null
   let selected: string
   try {
-    const row = object(JSON.parse(readFileSync(pointer, 'utf8')), 'active-bundle', ['schemaVersion', 'version'])
+    const row = object(galleryDocument(pointer), 'active-bundle', ['schemaVersion', 'version'])
     if (row.schemaVersion !== 1) invalid('active-bundle schemaVersion')
     selected = string(row.version, 'active-bundle version', version)
   } catch { throw new Error('Invalid active-bundle.json') }
   const manifest = fileFor(folder, '/' + selected + '/bundle.json')
   if (!manifest) throw new Error('Selected bundle.json is missing')
-  const bundle = readSpriteBundle(folder + sep + selected)
+  if (statSync(manifest).size > 8 * 1024 * 1024) throw new Error('Sprite bundle manifest exceeds 8 MiB')
+  // Character albums contain completed approvals only. Drafts remain available in
+  // their standalone authoring/review player, regardless of an old album pointer.
+  const selectedRecord = object(galleryDocument(manifest), 'selected bundle')
+  const selectedFolder = folder + sep + selected
+  if (selectedRecord.schemaVersion === 2 && selectedRecord.kind === 'complete-character-animation-bundle') {
+    const data = completeSpriteAlbum(work, selectedFolder, character, selected, selectedRecord)
+    return data && alreadyVerified && JSON.stringify(data.bundle) === JSON.stringify(alreadyVerified) ? null : data
+  }
+  const exactApproval = hasExactAlbumApproval(selectedFolder, selectedRecord, character, selected)
+  if (selectedRecord.status !== 'approved' && !exactApproval) return null
+  const frozenBundle = parseSpriteBundle(selectedRecord)
+  // Approval is a sidecar so approving a reviewed draft need not rewrite its exact exports.
+  const bundle: SpriteBundle = exactApproval ? { ...frozenBundle, status: 'approved' } : frozenBundle
   if (bundle.character !== character || bundle.version !== selected) throw new Error('Bundle belongs to a different character or revision')
-  const urls = Object.fromEntries(Object.entries(bundle.pages).map(([key, page]) => {
-    const file = fileFor(folder, '/' + selected + '/' + page.file)!
-    const relativePath = relative(realpathSync(work), file)
+  // A promoted mirror of the same pinned package uses the already verified player and texture URLs.
+  if (alreadyVerified && JSON.stringify(bundle) === JSON.stringify(alreadyVerified)) return null
+  const workRoot = realpathSync(work)
+  const urls = Object.fromEntries(verifiedTextures(selectedFolder, bundle).map(([key, file]) => {
+    const relativePath = relative(workRoot, file)
     if (!relativePath || isAbsolute(relativePath) || relativePath.split(sep).includes('..')) throw new Error('Texture is outside the Art workspace')
     const parts = relativePath.split(sep).map(encodeURIComponent)
     return [key, '/_gallery/media/work/' + parts.join('/')]
   }))
-  return { bundle, urls }
+  return { bundle, urls, documents: spriteAlbumFiles(work, selectedFolder) }
 }

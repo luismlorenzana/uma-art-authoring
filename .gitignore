@@ -31,3 +31,17 @@ private-art-outbox/
 !assets/farm-life/scene-studies/v002/solo-armchair.png
 !assets/farm-life/scene-studies/v002/dual-armchairs.png
 !assets/farm-life/scene-studies/v003/bedroom.png
+
+owner-private/
+
+owner-only/
+
+private-variants/
+
+private-art-outbox/
+
+*.private.*
+
+*.key
+
+*.pem

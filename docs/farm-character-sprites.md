@@ -25,6 +25,9 @@ Keep the active approved selection while developing a correction and preserve ea
 
 ## Author and review
 
+For a Human, Elf, Devil, or Angel actor, resolve the owner-approved Farm design through the
+[outside-character handoff](farm-character-authoring.md#outside-character-intake) and work in that role's sprite section.
+
 Use the character's existing owner-approved Farm designs as references. Record the intended pose, direction, native
 canvas size, transparency and any frame-grid layout before authoring. This category does not establish a particular
 sprite style, animation list, direction count or frame size. The album reviews native PNG images and sheets; it does

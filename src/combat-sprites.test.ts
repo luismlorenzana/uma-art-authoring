@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
@@ -50,10 +50,11 @@ it('keeps exact fitted IDs and authored depth order, rejecting invalid bounds, u
   expect(() => parseSpriteBundle(repeatedRig)).toThrow(/duplicate IDs or rigs/)
 })
 
-it('plays the selected bundle in its Cyberpunk album and surfaces a damaged page without loading it', () => {
+it('plays an approved selected bundle in its Cyberpunk album and surfaces a damaged page without loading it', () => {
   const work = mkdtempSync(join(tmpdir(), 'combat-sprite-gallery-'))
   folders.push(work)
   const bundle = bundleFixture()
+  bundle.status = 'approved'
   function put(path: string, value: Buffer | object) {
     const file = join(work, 'cyberpunk', path)
     mkdirSync(dirname(file), { recursive: true })
@@ -73,5 +74,88 @@ it('plays the selected bundle in its Cyberpunk album and surfaces a damaged page
   corrupt[corrupt.length - 1] = corrupt[corrupt.length - 1]! ^ 1
   put(root + '/v001/pages/pack.png', corrupt)
   expect(album()).toContain('Texture dimensions or hash mismatch')
+  expect(album()).not.toContain('id="combat-sprite-data"')
+})
+
+it('keeps draft bundles and loose draft frames out of the character album', () => {
+  const work = mkdtempSync(join(tmpdir(), 'combat-sprite-draft-gallery-'))
+  folders.push(work)
+  const root = 'categories/combat-sprites/characters/synthetic-actor'
+  function put(path: string, value: Buffer | object) {
+    const file = join(work, 'cyberpunk', path)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, Buffer.isBuffer(value) ? value : JSON.stringify(value))
+  }
+  put('cast/roster.json', { characters: [{ name: 'Synthetic Actor', tier: 'T1', record: '../characters/synthetic-actor/character.json' }] })
+  put(root + '/active-bundle.json', { schemaVersion: 1, version: 'v001' })
+  put(root + '/v001/bundle.json', bundleFixture())
+  put(root + '/v001/preview.png', png)
+  put(root + '/v001/manifest.json', { fullBodyAssets: [{ id: 'draft-preview', image: 'preview.png', ownerApproved: false }] })
+  const result = galleryPage({ work, art: work, enemy: work }, '/gallery/cyberpunk/characters/synthetic-actor',
+    new URLSearchParams('view=combat-sprites&draft=true'))
+  expect(result).not.toContain('data-sprite-version')
+  expect(result).not.toContain('id="combat-sprite-data"')
+  expect(result).not.toContain('/preview.png')
+})
+
+it('retains campaign composition metadata and rejects unsafe damage/effect bindings', () => {
+  const source = bundleFixture() as any
+  source.composition = { body: 'rifle', rifle: 'rifle', blade: 'rifle' }
+  for (const track of Object.values(source.motions.rifle) as any[]) {
+    Object.assign(track.clips, { 'attack-left': track.clips.attack, 'attack-right': track.clips.attack, 'attack-back': track.clips.attack })
+    Object.assign(track.frames.carry.anchors, { 'left-grip': [4, 4], 'right-grip': [4, 4], 'back-mount': [4, 4] })
+    track.frames.carry.layers[0].limb = 'leftArm'
+    track.frames.carry.layers[1].effect = true
+  }
+  const parsed = parseSpriteBundle(source)
+  expect(parsed.composition?.body).toBe('rifle')
+  expect(parsed.motions.rifle?.S.frames.carry?.layers[0]?.limb).toBe('leftArm')
+  expect(parsed.motions.rifle?.S.frames.carry?.layers[1]?.effect).toBe(true)
+  const invalid = structuredClone(source)
+  invalid.motions.rifle.S.frames.carry.layers[0].effect = true
+  expect(() => parseSpriteBundle(invalid)).toThrow(/effect/)
+  delete invalid.motions.rifle.S.frames.carry.layers[0].effect
+  invalid.motions.rifle.S.frames.carry.layers[0].limb = 'head'
+  expect(() => parseSpriteBundle(invalid)).toThrow(/limb/)
+  delete invalid.motions.rifle.S.frames.carry.layers[0].limb
+  delete invalid.motions.rifle.S.frames.carry.anchors['back-mount']
+  expect(() => parseSpriteBundle(invalid)).toThrow(/grip and mount/)
+})
+
+it('accepts exact owner approval without rewriting exports and hides any mismatched approval', () => {
+  const work = mkdtempSync(join(tmpdir(), 'combat-sprite-exact-approval-'))
+  folders.push(work)
+  const root = 'categories/combat-sprites/characters/synthetic-actor'
+  const versionRoot = root + '/v001'
+  const bundle = bundleFixture(), manifest = Buffer.from(JSON.stringify(bundle)), placements = Buffer.from('{}')
+  const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
+  function put(path: string, value: Buffer | object) {
+    const file = join(work, 'cyberpunk', path)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, Buffer.isBuffer(value) ? value : JSON.stringify(value))
+  }
+  put('cast/roster.json', { characters: [{ name: 'Synthetic Actor', tier: 'T1', record: '../characters/synthetic-actor/character.json' }] })
+  put(root + '/active-bundle.json', { schemaVersion: 1, version: 'v001' })
+  put(versionRoot + '/bundle.json', manifest)
+  put(versionRoot + '/asset-placements.json', placements)
+  put(versionRoot + '/pages/base.png', png)
+  put(versionRoot + '/pages/pack.png', png)
+  const approval = { schemaVersion: 1, status: 'approved', scope: 'sprite-art-and-album',
+    character: bundle.character, outfit: bundle.outfit, version: bundle.version,
+    hashes: { 'bundle.json': digest(manifest), 'asset-placements.json': digest(placements),
+      'pages/base.png': sha256, 'pages/pack.png': sha256 } }
+  const album = () => galleryPage({ work, art: work, enemy: work }, '/gallery/cyberpunk/characters/synthetic-actor', new URLSearchParams('view=combat-sprites'))
+  expect(album()).not.toContain('id="combat-sprite-data"')
+  put(versionRoot + '/approval.json', approval)
+  expect(album()).toContain('Approved bundle · v001')
+  expect(readFileSync(join(work, 'cyberpunk', versionRoot, 'bundle.json'))).toEqual(manifest)
+  for (const key of Object.keys(approval.hashes)) {
+    put(versionRoot + '/approval.json', { ...approval, hashes: { ...approval.hashes, [key]: '0'.repeat(64) } })
+    expect(album()).not.toContain('id="combat-sprite-data"')
+  }
+  put(versionRoot + '/approval.json', { ...approval, version: 'v002' })
+  expect(album()).not.toContain('id="combat-sprite-data"')
+  put(versionRoot + '/approval.json', approval)
+  put(versionRoot + '/asset-placements.json', Buffer.from('{"changed":true}'))
   expect(album()).not.toContain('id="combat-sprite-data"')
 })

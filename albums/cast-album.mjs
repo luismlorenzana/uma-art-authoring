@@ -8,12 +8,13 @@
 // that key shows it as her card's picture, her Ranker reference one link away. The page's words come from cast/album.json
 // beside it (title, header, footer, noun, plural, empty, leadLook;
 // {characters}, {umas}, {withWork}, {approved}, {published}, {revision}); names come from each character.json. Nothing
-// here names a character, faction or franchise. A playable-cast-album reads characters/<key>/ instead.
+// here names a character, faction or franchise. A playable-cast-album reads characters/<key>/ and shows approved art only.
 import { createHash } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { escape, fill, pageResult, readJson, readText } from './lib.mjs'
 import { ALBUM_CSS } from './styles.mjs'
+import { unifiedBosses } from '../src/bosses-layout.mjs'
 
 const IMAGE = /\.(png|webp|jpe?g)$/i
 const CAST_CSS = '.tier{margin-top:30px}.umas{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--block,240px),1fr));gap:16px}'
@@ -90,6 +91,7 @@ export async function renderCastAlbum(appDir) {
   const castDir = path.join(appDir, 'cast'), file = path.join(castDir, 'review.html')
   const text = await readJson(path.join(castDir, 'album.json'))
   const playable = text.kind === 'playable-cast-album'
+  const approvedOnly = playable || text.approvedOnly === true
   const manifestText = await readText(path.join(appDir, 'approved', 'manifest.json'))
   const approvedAssets = manifestText ? (JSON.parse(manifestText).assets ?? []).filter(ownerApproved) : []
   const recordText = await readText(path.join(appDir, 'approved', 'publication.json'))
@@ -105,8 +107,11 @@ export async function renderCastAlbum(appDir) {
       .map((a) => ({ ...a, src: `../approved/${a.image}` }))
     if (playable) approved.push(...await studyLooks(folder, castDir))
     const approvedHashes = new Set(approved.map((a) => a.sha256))
+    const retiredWork = new Set((Array.isArray(record.retiredWork) ? record.retiredWork : [])
+      .filter((file) => typeof file === 'string').map((file) => path.resolve(folder, file)))
     const work = []
-    for (const w of await workOf(folder)) {
+    for (const w of approvedOnly ? [] : await workOf(folder)) {
+      if (retiredWork.has(w.file)) continue
       // A work picture identical to an approved one shows once, as the approved one.
       if (approved.length && approvedHashes.has(await sha256Of(w.file, w.stat))) continue
       work.push(path.relative(castDir, w.file).split(path.sep).join('/'))
@@ -137,11 +142,12 @@ export async function renderCastAlbum(appDir) {
   const most = Math.max(1, ...tiers.flatMap((t) => t.umas.map((u) => u.cards.length)))
   const card = (c) => {
     const r = c.record, art = r.references.find((x) => x.kind === 'art') ?? r.references[0]
-    const status = c.state === 'empty' ? 'No pictures yet' : [c.work ? plural(c.work, 'new picture', 'new pictures') : null, c.approved ? `${c.approved} approved` : null, c.published ? `${c.published} published` : null].filter(Boolean).join(' · ')
+    const emptyStatus = approvedOnly ? 'No approved looks yet' : 'No pictures yet'
+    const status = c.state === 'empty' ? emptyStatus : [c.work ? plural(c.work, 'new picture', 'new pictures') : null, c.approved ? `${c.approved} approved` : null, c.published ? `${c.published} published` : null].filter(Boolean).join(' · ')
     const thumbs = c.shown.length ? `<div class="thumbs">${c.shown.map((s) => `<a href="${href(s.src)}" target="_blank" rel="noopener" title="${escape(s.title)}"><img src="${href(s.src)}" alt="${escape(r.name)}: ${escape(s.title)}" loading="lazy"><span class="${s.cls}">${s.tag}</span></a>`).join('')}</div>` : ''
     return `<figure class="char" data-id="${escape(r.id)}" data-state="${c.state}"${c.lead ? ' data-lead="look"' : ''}>`
       + (c.lead ? `<a class="ref" href="${href(c.lead.src)}" target="_blank" rel="noopener"><img src="${href(c.lead.src)}" alt="${escape(r.name)}: ${escape(c.lead.title)}" loading="lazy"><span class="${c.lead.cls}">${c.lead.tag}</span></a>`
-        : art ? `<a class="ref" href="${href(`${c.rel}/${art.file}`)}" target="_blank" rel="noopener"><img src="${href(`${c.rel}/${art.file}`)}" alt="${escape(r.name)}, her Ranker reference" loading="lazy"></a>` : '')
+        : !approvedOnly && art ? `<a class="ref" href="${href(`${c.rel}/${art.file}`)}" target="_blank" rel="noopener"><img src="${href(`${c.rel}/${art.file}`)}" alt="${escape(r.name)}, her Ranker reference" loading="lazy"></a>` : '')
       + `<figcaption><strong>${escape(r.name)}</strong><span class="meta">${escape([r.franchise, r.rankerTier, r.id].filter(Boolean).join(' · '))}</span>`
       + `<span class="refs">${r.references.map((x) => `<a href="${href(`${c.rel}/${x.file}`)}" target="_blank" rel="noopener">${escape(x.kind)}</a>`).join('')}<a href="${href(`${c.rel}/character.json`)}" target="_blank" rel="noopener">record</a></span>`
       + `<span class="state">${escape(status)}</span></figcaption>${thumbs}</figure>`
@@ -166,7 +172,9 @@ export async function castApps(universeDir) {
   const walk = async (dir, depth) => {
     if (depth > 3) return
     if (await readText(path.join(dir, 'cast', 'album.json')) !== null) out.push(dir)
+    const unified = unifiedBosses(dir)
     for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
+      if (unified && ['casual', 'off-duty'].includes(e.name)) continue
       if (e.isDirectory() && !e.name.startsWith('.') && !['cast', 'approved', 'references', 'images', 'prompts'].includes(e.name)) await walk(path.join(dir, e.name), depth + 1)
     }
   }
