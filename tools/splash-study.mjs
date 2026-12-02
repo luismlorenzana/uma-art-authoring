@@ -84,7 +84,7 @@ async function verifySelection(dir, scene, approvedOnly) {
 async function check(dir, key, standard, { partial, approvedOnly }) {
   const study = await json(await contained(dir, join(dir, 'study.json')))
   assert(study.version === 1 && study.characterKey === key && keyOf(study.character) === key &&
-    (study.sceneSetVersion === standard.version || study.sceneSetVersion === 1), 'Study identity or scene-set version does not match')
+    (Number.isInteger(study.sceneSetVersion) && study.sceneSetVersion >= 1 && study.sceneSetVersion <= standard.version), 'Study identity or scene-set version does not match')
   const active = study.scenes.filter(scene => !retiredFarmArt('farm-life', { ...scene, kind: 'splash' }))
   assert.deepEqual(active.map(s => s.id), standard.scenes.map(s => s.id), 'Active scene slots must match the standard order')
   const results = [], errors = []

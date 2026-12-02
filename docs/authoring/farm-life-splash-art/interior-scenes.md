@@ -43,7 +43,7 @@ The current v004 prompt leads with these relationships and uses the first soft b
 | Dual armchairs | Shared conversation with two characters | Two seated characters on separate chairs, with readable faces mainly toward the viewer; duo selection remains an owner/story decision |
 | Bedroom | Quiet bedside/resting and waking-up beats | Pillow-supported rest or a bed-edge seated shot when requested; maintain the familiar furniture and credible mattress support |
 
-Solo pajama splashes use a bed recline. Earlier window and sofa studies are historical. Bed-edge and recline remain available for the wedding-night sequence. There is no permanent per-character sitting or standing rule. Choose acting for the story beat and adjust framing around the approved character while keeping the selected room recognizable.
+Solo pajama splashes use a bed recline. Earlier window and sofa studies are historical. Wedding Night uses the AN01 bedside splash throughout. A Quiet Evening In and the companion morning use PJM01. There is no permanent per-character sitting or standing rule. Choose acting for the story beat and adjust framing around the approved character while keeping the selected room recognizable.
 
 ## Map a selected scene to a character study
 
