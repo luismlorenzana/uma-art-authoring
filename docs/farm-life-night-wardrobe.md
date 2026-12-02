@@ -9,7 +9,7 @@ The active Pajama Outfits are **PJM01, PJM02, PJM05, PJM09 and PJM10**. Keep tho
 Author all five formal looks in Wedding Anniversary Outfits when the full wardrobe is in scope. Slot 1 in each category supplies the outfit
 for the earlier night-in and wedding-night story scenes respectively. Publish the corresponding portrait bases as
 `pajamas-1` and `wedding-anniversary-1` and use the [expression plan](farm-life-expressions.md#plan-the-reviews)
-for their additional story coverage.
+for their additional story coverage. Reuse the PJM01 bedside splash for A Quiet Evening In and the companion morning. Reuse the AN01 bedside splash throughout Wedding Night.
 
 Character identity, adult proportions, palette, personal motifs and acting remain
 individual. Free-form outfit design remains available under the owner's direction.

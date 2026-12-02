@@ -20,6 +20,7 @@ export function retiredFarmArt(universe, look) {
     return look.category === 'pajama-splash' && keys.some(key => /(?:^|-)(?:window|couch|sofa)(?:-|$)/.test(key))
   }
   if (look.category || look.kind !== 'splash') return false
-  return keys.some(key => /(?:^|-)(?:pajamas?-(?:by-the-)?window|pajamas?-(?:couch|sofa)|standing-near-(?:the-)?window|sitting-(?:down-)?(?:on-|in-)?(?:the-)?sofa)(?:-|$)/.test(key)) ||
+  return keys.slice(0, 3).some(key => /(?:^|-splash-)(?:wedding-night-seated|wedding-night-bedside-flustered|wedding-night-recline|wedding-night-cropped-recline-wide-loving|quiet-evening-loving|pajamas-recline|pajamas-cropped-recline-wide-loving)$/.test(key)) ||
+    keys.some(key => /(?:^|-)(?:pajamas?-(?:by-the-)?window|pajamas?-(?:couch|sofa)|standing-near-(?:the-)?window|sitting-(?:down-)?(?:on-|in-)?(?:the-)?sofa)(?:-|$)/.test(key)) ||
     (/^pajamas(?:-|$)/i.test(String(look.outfit)) && keys.some(key => /(?:^|-)(?:window|couch|sofa)(?:-|$)/.test(key)))
 }
