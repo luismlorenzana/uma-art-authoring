@@ -2,6 +2,14 @@
 
 Run from `uma-art-authoring` with the sibling `uma-platform` checkout and the existing scoped Google Cloud CLI configuration. Keep plans, staged releases, and readback evidence under ignored `content/`. Replace the example character keys and numeric master-data IDs with the approved selections.
 
+## Reconcile a ranked release batch
+
+Start with the release's pinned Ranker revision and map each Ranker identity to its Farm actor ID. Check the standard scene and walking sprite review batches as well as the active character albums. Draft albums can still display an empty earlier selection after their finished files land in a batch. Record whether each required set has verified files, an exact owner approval, an active selection, a published catalog entry, and a game bundle.
+
+For the five standard scenes, match the selected scene key, revision and PNG hash to both its study and the batch approval. For walking sprites, match the chosen version to the batch receipt, the actor's approval record and the active album pointer. Verify the exact PNG hashes and sheet dimensions. Check Spring, Farm Work, and Pajamas. Each has a standing sheet and four direction strips. Copy approved batches into a staging input that the normal publisher reads, preserving the original hashes and actor bindings. Read the selected hashes back from the Farm gallery after publication.
+
+For a five-town tier, deliver the approved assets to the tier-scoped Uma Farm packer. Check thumbnails, full-size replays, and all three runtime walking wardrobes under the Farm actor IDs. The shared master release command below is for the existing shared channel. The five-town edition has its own scoped release and production pointer.
+
 ## Publish to Character Art
 
 Check each character's `active-study.json`, wardrobe approval hashes, dialogue recipe and approval record, and splash study before pushing. The active portrait manifest needs collection-level `approval.status: approved` and `approval.by: owner`, even when `ownerApproved` and every state flag are already true. Set this metadata from the recorded owner approval and link the existing approval record. Keep all approved PNG, face, and crop hashes intact.
@@ -14,6 +22,15 @@ pnpm run publish farm-life "--only=$keys" --portraits --no-release --dry-run
 ```
 
 Review both plans. The first matches the normalized Character Art character name or look ID and includes outfits and splash PNGs. The portrait pass matches the character IDs in the portrait recipe, normally the local character folder keys. Verify the keys in each plan if their spellings differ. The current wardrobe and its numbered categories are listed in the expression workflow. Use the [expression workflow](farm-life-expressions.md) and `pnpm farm:expressions check --manifest <selected-manifest> --approved` to check the selected reviews. The ten standard looks have a minimum of 110 reviews. All 20 current looks use 150 reviews and up to 15 shared non-neutral faces. Existing complete 192-state approvals remain intact. Numbered looks add their own bases and scene requirements. Derive expected state counts from the selected manifest and approval records rather than requiring sixteen approved combinations for every new base. Keep exact hash/pixel verification and investigate missing or refused assets before publishing.
+
+Dry-run new numbered wardrobe and bedside selections by category before packing the game release. Wedding Night uses the AN01 bedside splash throughout. A Quiet Evening In and the companion morning use PJM01.
+
+```powershell
+pnpm run publish farm-life --category pajama-outfits "--only=$keys" --dry-run
+pnpm run publish farm-life --category wedding-anniversary-outfits "--only=$keys" --dry-run
+pnpm run publish farm-life --category pajama-splash "--only=$keys" --dry-run
+pnpm run publish farm-life --category wedding-anniversary-splash "--only=$keys" --dry-run
+```
 
 ```powershell
 pnpm run publish farm-life "--only=$keys" --no-release
