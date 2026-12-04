@@ -1,17 +1,30 @@
 # Farm character authoring
 
-Open the actor in [Farm Character Art](http://127.0.0.1:4323/character-art/uma-farm). Resolve the existing actor ID
-and folder through the role's ranker index. Keep art, character records, prompts, and approvals under ignored
-`content/`. Follow the repository's owner-private boundary for every reference and review.
+For five-town work, start with the accepted Farm roster annex and the Ranker revision it pins. Select the tier and
+franchise tag from `rankerCanon.franchiseRankings`. The first edition selects ten T1 actors per tag, for 50 total.
+Use the reviewed `rankerId` → `storyId` mapping to locate the actor's existing art and preserve their asset IDs.
+A crossover's source franchise can differ from the board where it is ranked. Use board placement for the batch
+and the actor's own source references for design. [Farm tier release packet](https://github.com/luismlorenzana/uma-farm/blob/feat/farm-tier-release/docs/handoff/tasks/farm-tier-releases.md)
+
+| Franchise tag | Town | Farm |
+| --- | --- | --- |
+| UMA | Willowmere | Summerfield |
+| GEN | Rookhaven | Oakfield |
+| HSR | Heronsford | Reedfield |
+| WUWA | Emberwick | Amberfield |
+| ZZZ | Larkcliff | Highfield |
+
+Use [Farm Character Art](http://127.0.0.1:4323/character-art/uma-farm) to find selected studies. The older role
+albums and folder keys are lookup paths for existing assets. Keep art, character records, prompts, and approvals
+under ignored `content/` and follow the repository's owner-private boundary for every reference and review.
 
 ## Choose the base workflow
 
-- **Uma** follows the current Farm `README.md`, `handoff.md`, and `approved/style-guide.md` under the Farm universe.
-  Use the established identity, horse ears, tail, ornaments, proportions, and approved selections for the direct
-  Farm translation. Continue using the regular Uma cast, manifests, and approval records.
-- **Human, Elf, Devil, and Angel** use the outside-character intake below when the actor has no approved Farm
-  baseline. The lane identifies the source cast. Keep the actor's lane, ID, folder, and rank when designing the
-  Farm Uma version. The shared Farm art workflow starts as soon as the exact baseline is approved.
+- **Existing Farm designs** follow the current Farm `README.md`, `handoff.md`, and `approved/style-guide.md`.
+  Carry forward the established identity, proportions, styling, and selected assets.
+- **New Farm designs** start from the actor's own approved references. For imported characters, use the
+  outside-character intake below to establish the Spring baseline. The shared Farm art workflow starts as soon
+  as the exact baseline is approved.
 
 ## Outside-character intake
 
@@ -54,12 +67,14 @@ changes. Update the set when the owner selects a new reference.
      the attachment naturally in a frontal pose. Show a single arc emerging from behind the skirt or trousers,
      with clear separation from long hair, hands, and footwear.
 
-   | Source lane | Details to translate |
+   Choose these translations from the actor's source design and approved references.
+
+   | Source design cue | Details to translate |
    | --- | --- |
-   | Human | Keep the face and hair identity. Carry the characteristic ornament cue into the Farm palette and materials. |
-   | Elf | Echo the pointed silhouette in the tapered horse ears and carry over recognizable hair, palette, or botanical details. |
-   | Devil | Carry over distinctive horn or tail motifs through hardware, embroidery, or other clothing details within the Farm Uma silhouette. |
-   | Angel | Carry over halo, feather, or light motifs through ornament shape, fabrics, or trim within the Farm Uma silhouette. |
+   | Face, hair, and ornaments | Carry the recognizable features into the Farm palette and materials. |
+   | Pointed ears | Echo the silhouette in the tapered horse ears and carry over recognizable hair, palette, or botanical details. |
+   | Horns or a distinctive tail | Carry the motif through hardware, embroidery, or other clothing details. |
+   | Halo, feathers, or light motifs | Translate the motif through ornament shape, fabric, or trim. |
 
    Use the Farm studio standard for the baseline. Draw an adult front-facing figure with level shoulders and
    hips, relaxed visible hands, a warm ivory ground, soft daylight, a faint contact shadow, and full ear-to-sole
@@ -84,11 +99,11 @@ changes. Update the set when the owner selects a new reference.
    and `ownerApproved: true`. Keep intake references and earlier studies on disk for provenance. Base Art displays
    the approved image in place of the intake references, and downstream tabs link to that checksum-verified PNG.
 
-Confirm the handoff for one actor with `pnpm farm:sections --baseline <human|elf|devil|angel> <actor-id>`.
-This reads the current selection and reports its path, version, dimensions, and SHA-256 when approved. It reports
-awaiting approval for an unselected base, and errors when a selected baseline has an invalid approval or changed
-bytes. Resolve that state before starting a downstream pass. Carry the approved baseline entry forward when
-selecting a later wardrobe manifest, so its stable ID and exact PNG stay available.
+To verify a baseline stored in an older role album, run
+`pnpm farm:sections --baseline <human|elf|devil|angel> <actor-id>`. Use the existing album key to locate the
+versioned study. The command reports the approved path, version, dimensions, and SHA-256, or reports that
+approval is missing or invalid. Carry the approved baseline entry into later wardrobe selections so its stable
+ID and exact PNG stay available.
 
 ## Shared Farm art after the base
 
@@ -105,6 +120,6 @@ in its normal section and separate its verdict from the base approval.
 | Sprites | Follow the [Farm Character Sprites workflow](farm-character-sprites.md) using the approved Farm design and the requested outfit. |
 
 Use the translated actor's own folder for Base Art, `dialogue-portraits/`, and `splash-art/`. Solo category
-studies use `categories/<category>/characters/<actor-id>/` under the album's existing role root (`enemies/`
-for Human, `enemies/lieutenants/` for Elf, Devil, and Angel). Keep source-lane authoring local. Game bindings
-and publishing follow their own owner request.
+studies use `categories/<category>/characters/<actor-id>/` under the actor's existing album root. For older
+role albums, that root is `enemies/` or `enemies/lieutenants/`. Game bindings and publishing follow their own
+owner request.

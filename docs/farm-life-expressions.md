@@ -21,9 +21,9 @@ through a solo night visit. The five Anniversary Night slots are AN01 through AN
 
 ## Start from the current selection
 
-For a Human, Elf, Devil, or Angel actor, verify the approved Farm baseline using the
-[outside-character handoff](farm-character-authoring.md#outside-character-intake), then use the approved
-Farm outfit for the expression work below.
+For a five-town batch, [resolve each actor by tier and franchise tag](farm-character-authoring.md). For an
+imported actor, verify the approved Farm baseline through the [outside-character handoff](farm-character-authoring.md#outside-character-intake).
+Use the actor's approved Farm outfit for expression work.
 
 Read the private Farm `README.md` and `handoff.md`, then the character's `active-study.json`, exact approvals and
 composition recipe. Earlier versioned studies, pair runners and review boards are history, rather than a work queue.

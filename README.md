@@ -26,29 +26,18 @@ Ranker or franchise baselines. Read the [original character workflow](docs/origi
 Prepare a private registry with `pnpm originals --universe cyberpunk --collection <collection-key>`; add `--check`
 to validate its hierarchy and starter files without writing or overwriting authoring work.
 
-## Farm Character Sprites
+## Farm character authoring
 
-Farm character albums have a Character Sprites tab. Prepare all 50 private starter studies with
-`pnpm farm:categories --category character-sprites`, then validate with the same command plus `--check`.
-Read the [Character Sprites authoring and publishing guide](docs/farm-character-sprites.md) before starting.
+Select five-town art batches from the accepted Farm roster annex by tier and franchise tag **UMA, GEN, HSR,
+WUWA, or ZZZ**. The [Farm character authoring workflow](docs/farm-character-authoring.md) explains how to
+match Ranker identities to Farm actors, resolve existing art, and establish an approved Spring baseline.
+Continue through wardrobe, [expressions](docs/farm-life-expressions.md), splash art, and
+[walking sprites](docs/farm-character-sprites.md) for the scenes in the selected edition.
 
-## Farm Human Umas
-
-Open [Human Umas](http://127.0.0.1:4323/gallery/farm-life/human-umas) in the local Farm gallery.
-The Human rank order comes from Cyberpunk's ranked Boss album. Each entry links its approved pilot suit and original
-reference. Put experimental Farm artwork in the actor's own versioned study under the ignored Farm cast.
-Select the approved baseline study with `active-study.json` and mark its asset `baseline: true` in `fullBodyAssets`.
-Character Art hides the source cards when the approved baseline appears. Keep the source links in `character.json`.
-Run `pnpm farm:humans` to prepare or refresh the album and `pnpm farm:humans --check` to verify it.
-
-## Farm role albums
-
-[Open Farm Character Art](http://127.0.0.1:4323/character-art/uma-farm) to choose Uma, Human, Elf,
-Devil, or Angel. Start with the [Farm character authoring workflow](docs/farm-character-authoring.md).
-Uma base work follows the existing Farm workflow. The four outside roles establish an approved Farm Spring
-translation first, then use the shared Farm wardrobe, Expressions, Splash Art and Sprites workflows.
-Run `pnpm farm:sections` to refresh source links and prepare missing versioned studies. Use
-`pnpm farm:sections --check` to verify the bootstrap. Existing Farm studies retain their selected versions.
+[Farm Character Art](http://127.0.0.1:4323/character-art/uma-farm) still opens existing studies through the
+older role albums. Use `pnpm farm:sections` to refresh those source links or prepare missing local studies.
+Use `--check` to verify preparation. See the [ranked release runbook](docs/farm-life-publishing.md) for the
+separate Character Art and five-town game delivery steps.
 
 ## Duo Splash Art
 
@@ -56,7 +45,8 @@ Run `pnpm duos --all` to prepare Farm's 75 shared pairs and Cyberpunk's 50 crew/
 private metadata. `pnpm duos --all --check` validates the preparation. The Farm Duos menu and character album tabs
 reference the existing authored profiles and save each pair's splash once. Cyberpunk's Duo Splash Art tab belongs
 to the crew character. Read the [authoring and publishing workflow](docs/duo-splash-authoring.md) before starting.
-Farm art sessions must follow the committed [Farm pairing register](docs/duo-splash-authoring.md#farm-pairing-register).
+Use the committed [Farm pairing register](docs/duo-splash-authoring.md#farm-pairing-register) for the established
+single-town batch and the accepted story edition's household assignments for a five-town release.
 
 Run `pnpm install` and `pnpm gallery` for the [Local Art Gallery](http://127.0.0.1:4323).
 Choose Uma Quest, Uma Farm, or Uma Cyberpunk, then choose an art type and open an album.
@@ -95,9 +85,8 @@ Legacy `fullBodyAssets` remain source references. Curated still-image selections
 `categories/combat-sprites/approved/manifest.json` under the same role, matched by `unitId`.
 The folder command prepares each role from its existing cast records.
 
-Every Farm character album has four additional tabs, Pajama Outfits, Wedding Anniversary Outfits,
-Pajama Splash, and Wedding Anniversary Splash. Run `pnpm farm:categories` once to prepare
-their 50 character folders. `--dry-run` previews missing files.
+Farm character albums have Pajama Outfits, Wedding Anniversary Outfits, Pajama Splash, and Wedding Anniversary
+Splash tabs. `pnpm farm:categories --dry-run` previews folder preparation for the existing Uma roster.
 
 The [current Farm wardrobe](docs/farm-life-expressions.md#current-numbered-wardrobe) uses **PJM01, PJM02, PJM05,
 PJM09 and PJM10**, with one bed-recline splash per slot. Existing study files can keep earlier briefs and approvals.
@@ -119,7 +108,7 @@ Use `pajama-outfits`, `wedding-anniversary-outfits`, `pajama-splash`, or
 `wedding-anniversary-splash`. Remove `--dry-run` on the owner's publishing instruction.
 The index carries the category to Character Art, where it has its own heading on the
 character's page. These extra collections have their own approval and publication records.
-Category publishing updates Character Art. The Farm master release uses the selected standard and numbered night splashes.
+Category publishing updates Character Art. The game release packs the selected standard and numbered night splashes.
 
 `pnpm rosters --dry-run` checks the three rosters and their full-body baselines against the existing
 ranked baseline library. `pnpm rosters` fills missing character folders, references, and briefs,
@@ -297,9 +286,9 @@ approvals. Continue running the saved-piece pixel/mask verifier and recording th
 
 ## Farm Life publishing
 
-Use the [selected-character publishing runbook](docs/farm-life-publishing.md) to publish approved outfits,
-splash art, and dialogue portraits, then verify and promote the scoped Farm master-data release. The runbook
-includes the Windows launcher workaround.
+Use the [selected-character publishing runbook](docs/farm-life-publishing.md) to publish approved assets to
+Character Art. Follow the Farm tier release packet for the five-town edition's scoped master, approved art receipt,
+and candidate checks. The shared master-data runbook continues to serve the single-town channel.
 
 Commit source code, generic workflow guidance and synthetic fixtures only. Keep cast names, original art, drafts, exact prompts and approvals, manifests, references and generated files under the ignored `content/`. CI validates the Git index.
 

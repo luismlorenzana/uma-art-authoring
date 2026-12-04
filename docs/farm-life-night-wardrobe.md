@@ -19,8 +19,9 @@ face, anatomy or colors, and this guide does not prescribe one wardrobe for the 
 
 ## Prepare each look from its own reference
 
-For a Human, Elf, Devil, or Angel actor, verify the approved Farm baseline through the
-[outside-character handoff](farm-character-authoring.md#outside-character-intake) before choosing garment references.
+For a five-town batch, [resolve each actor by tier and franchise tag](farm-character-authoring.md). For an
+imported actor, verify the approved Farm baseline through the [outside-character handoff](farm-character-authoring.md#outside-character-intake)
+before choosing garment references.
 
 Resolve numbered slots from the current selected manifests and published labels.
 Keep the numbered label, original technical ID, selected version and image hash

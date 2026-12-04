@@ -59,9 +59,14 @@ The common room design leaves character outfits, personal details, expression an
 
 ## Married-life slots and delivery
 
-Use the existing `pajama-outfits`, `wedding-anniversary-outfits`, `pajama-splash` and `wedding-anniversary-splash` categories. Keep each character's numeric ID, collection, look number, outfit asset ID, matching splash asset ID and intended illustration scene ID together in the private handoff. Pajamas uses PJM01, PJM02, PJM05, PJM09 and PJM10, with one bed recline each. Anniversary has five looks. Use the existing unlock thresholds for each retained slot.
+Use the existing `pajama-outfits`, `wedding-anniversary-outfits`, `pajama-splash` and `wedding-anniversary-splash`
+categories. Keep the Farm `storyId`, collection, look number, outfit asset ID, splash asset ID, and illustration
+scene ID together in the private handoff. See the [numbered wardrobe guide](../../farm-life-night-wardrobe.md)
+for the active slots, portraits, and matching bedside scenes.
 
-The sitting beat can use the solo or dual armchair setting; bedside and morning beats can use the bedroom. A numbered story slot currently names one illustration scene ID, so these settings do not imply a separate required image for every dialogue beat. The wedding-day scene remains its own event. Numbered portrait resolution and category illustration delivery still require their planned game-integration mapping; no runtime or gallery wiring is introduced by these studies.
+The armchair plates can support separately authored conversation scenes. A numbered solo look uses one bedside
+splash across its beats. The wedding-day illustration has its own scene. Verify the numbered scene and portrait
+bindings in the target game release and replay using the [publishing runbook](../../farm-life-publishing.md).
 
 ## Complete prompt and provenance handoff
 

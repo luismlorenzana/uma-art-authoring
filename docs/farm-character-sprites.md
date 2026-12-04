@@ -1,8 +1,8 @@
 # Farm Character Sprites
 
-Character Sprites is a separate tab inside each Farm character album. It follows the existing ranked 50-character
-cast and references each character's existing identity and approved Farm art. Preparation creates metadata only;
-it does not copy baseline images, generate sprites or grant approval.
+Character Sprites is a separate tab inside each Farm character album. Use the [accepted tier roster and franchise
+tags](farm-character-authoring.md) to select a five-town batch. For each actor, resolve the existing identity and
+approved Farm art before authoring a sprite.
 
 ## Prepare and check
 
@@ -19,14 +19,15 @@ The private workspace is `content/authoring/character-universes/farm-life/catego
 - `characters/<key>/active-study.json` starts on `v001` with `ownerApproved: false`.
 - `characters/<key>/v001/manifest.json` starts with the character-name mapping and an empty `fullBodyAssets` list.
 
-Preparation requires all 50 cast entries and preserves every existing brief, active pointer and manifest. `--check`
-reports missing preparation files without writing them. New attempts use `v002/`, `v003/` and subsequent versions.
+The folder command prepares metadata for the existing 50-character Uma gallery roster and preserves every brief,
+active pointer and manifest. `--check` reports missing preparation files without writing them. New attempts use
+`v002/`, `v003/` and subsequent versions.
 Keep the active approved selection while developing a correction and preserve earlier studies and approval evidence.
 
 ## Author and review
 
-For a Human, Elf, Devil, or Angel actor, resolve the owner-approved Farm design through the
-[outside-character handoff](farm-character-authoring.md#outside-character-intake) and work in that role's sprite section.
+For an imported actor, resolve the owner-approved Farm design through the
+[outside-character handoff](farm-character-authoring.md#outside-character-intake) and work in that actor's sprite section.
 
 Use the character's existing owner-approved Farm designs as references. Record the intended pose, direction, native
 canvas size, transparency and any frame-grid layout before authoring. This category does not establish a particular
@@ -66,6 +67,7 @@ images under a separate **Character Sprites** section on the matching character/
 and alternate outfit identities keep their existing identity matching. Empty categories do not create a Platform
 section until an approved image has been published.
 
-The category command stops at Platform Character Art. It does not run Farm's automatic master-data release hook,
-replace the existing master sprite families or change the game's renderer. Gameplay animation packing and release
-bindings can be added when their format is established.
+The category command stops at Platform Character Art. For five-town game delivery, pack Spring, Farm Work,
+and Pajamas for each selected actor. Each runtime wardrobe uses 64 × 88 cells with standing and four-direction
+walking art. Bind the exported sheets and packed bundle to the Farm `storyId` and verify the result in town, on
+the farm, and indoors. See the [ranked release runbook](farm-life-publishing.md#reconcile-a-ranked-release-batch).

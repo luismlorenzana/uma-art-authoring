@@ -4,11 +4,17 @@ Run from `uma-art-authoring` with the sibling `uma-platform` checkout and the ex
 
 ## Reconcile a ranked release batch
 
-Start with the release's pinned Ranker revision and map each Ranker identity to its Farm actor ID. Check the standard scene and walking sprite review batches as well as the active character albums. Draft albums can still display an empty earlier selection after their finished files land in a batch. Record whether each required set has verified files, an exact owner approval, an active selection, a published catalog entry, and a game bundle.
+For a five-town release, use the [accepted Farm roster and franchise tags](farm-character-authoring.md). Map
+each selected Ranker identity to its Farm `storyId`. Check the standard scene and walking sprite review batches
+alongside the active albums. Draft albums can still display an empty earlier selection after finished files land
+in a batch. Record which required sets have verified files, exact owner approval, an active selection,
+a published catalog entry, and a game bundle.
 
 For the five standard scenes, match the selected scene key, revision and PNG hash to both its study and the batch approval. For walking sprites, match the chosen version to the batch receipt, the actor's approval record and the active album pointer. Verify the exact PNG hashes and sheet dimensions. Check Spring, Farm Work, and Pajamas. Each has a standing sheet and four direction strips. Copy approved batches into a staging input that the normal publisher reads, preserving the original hashes and actor bindings. Read the selected hashes back from the Farm gallery after publication.
 
-For a five-town tier, deliver the approved assets to the tier-scoped Uma Farm packer. Check thumbnails, full-size replays, and all three runtime walking wardrobes under the Farm actor IDs. The shared master release command below is for the existing shared channel. The five-town edition has its own scoped release and production pointer.
+For a five-town tier, hand the approved assets and exact hash receipt to the Farm tier packer. Check the scoped
+master, thumbnails, full-size replays, and all three runtime walking wardrobes under the Farm `storyId` values.
+Use the edition's candidate checks and production pointer. [Farm tier release packet](https://github.com/luismlorenzana/uma-farm/blob/feat/farm-tier-release/docs/handoff/tasks/farm-tier-releases.md)
 
 ## Publish to Character Art
 
@@ -41,7 +47,9 @@ Save the live `art/universes/farm-life/index.json` and `art/universes/farm-life/
 
 Keep `--no-release` on both passes for a selected-character release. `--only` scopes the Character Art upload. The automatic Farm master-data release repacks the full published roster, which can produce different profile encodings even when the original PNG and crop are unchanged.
 
-## Windows launcher for Platform commands
+## Windows launcher for the shared master-data release
+
+Use the steps below for the existing single-town Farm channel. Follow the tier release packet for five-town editions.
 
 The art repo's publisher already launches `gcloud.cmd` on Windows. If the sibling release tools call `execFile('gcloud', …)` and report `ENOENT`, use a per-session Node preload until those tools support Windows directly. A second Windows issue is `cmd.exe`'s command-line limit on large multi-file copies. The preload below batches the Platform tools' `storage cp` calls to a directory and keeps conditional writes and single-object copies intact.
 
