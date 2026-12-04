@@ -43,6 +43,11 @@ After approval, set the exact version's active pointer to `ownerApproved: true`.
 replace each asset's approval and hash checks. Existing unapproved or damaged assets cannot become published by
 moving them into this folder.
 
+When the owner approves a ranked batch, retain the batch receipt and its exact version and sheet hashes. Record the
+matching approval and active pointer in each album. Use the pinned Ranker identity to locate the sprite study, including
+the `character-sprites/` folder inside newly registered franchise albums. The batch review and its exported sheets can
+exist before those albums have a selected version. See [ranked release reconciliation](farm-life-publishing.md#reconcile-a-ranked-release-batch).
+
 ## Publish into Uma Platform
 
 ```text
