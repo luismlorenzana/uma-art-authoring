@@ -293,3 +293,15 @@ if ($LASTEXITCODE -ne 0) { throw 'Profile publication failed' }
 The game-client readback downloads and validates the release's images and can take several minutes. To speed it up, download the exact candidate objects from the release bucket in batches with `gcloud storage cp --read-paths-from-stdin`. Put them at their bucket-relative paths under a private directory. Pass that directory as `--local` to `release:check` and leave the channel pointers live so the checker reads the actual candidate and latest versions.
 
 After promotion, read `latest` again and verify each selected character's dialogue manifest, expected approved outfit-date slots, any numbered wardrobe scenes in scope, and profile thumbnails. Check the earlier night scenes and their Library replays with the first numbered looks. The profiles command builds the full Character Art profile index from that release. For a selected-only thumbnail upload, use the existing Platform `buildProfilesIndex` helper with the selected characters' dialogue manifests from the promoted release. Verify the thumbnail bytes against that release and merge the selected rows into the live profile index. Verify the uploaded objects before updating the index with its generation precondition, then read the index back. Record the new and previous release versions and the selected character IDs in the private handoff.
+
+## Stage a standard Farm wardrobe
+
+Use the actor's stable Ranker ID and the existing `BASE01` through `BASE10` order. For each approved selection,
+record the source PNG, dimensions, exact SHA-256 and approval date. A splash references her exact current base,
+the PNG used during rendering, and the checked provenance record. Record an approved derived fitting as a fitting.
+Keep the illustrated outfit scope in the local selection.
+
+Run `pnpm farm:wardrobe <selection.json> <new ignored content directory>` with Uma Platform available through
+`UMA_PLATFORM_ROOT` or the sibling checkout. The command verifies PNGs and writes an ordered index and review page.
+Use `--complete` to require a painting in every specified illustrated slot. A staged selection may be reviewed
+while other paintings are still awaiting approval.

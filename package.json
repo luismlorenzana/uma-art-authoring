@@ -29,7 +29,8 @@
     "farm:humans": "node --import tsx tools/prepare-farm-humans.ts",
     "farm:categories": "node --import tsx tools/prepare-farm-categories.ts",
     "farm:expressions": "node --import tsx tools/farm-expressions.mjs",
-    "cyberpunk:categories": "node --import tsx tools/prepare-character-categories.ts --universe cyberpunk"
+    "cyberpunk:categories": "node --import tsx tools/prepare-character-categories.ts --universe cyberpunk",
+    "farm:wardrobe": "node tools/farm-wardrobe.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
