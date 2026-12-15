@@ -140,14 +140,18 @@ it('retains exact published IDs and unpainted roster identities across standard 
     f.put(join(root, 'cast/roster.json'), { characters: [{ name: 'Pilot One', record: '../characters/pilot-one/character.json' }, { name: 'Pilot Two', record: '../characters/pilot-two/character.json' }] })
     f.put(join(root, 'characters/pilot-one/character.json'), { id: 101 })
     f.put(join(root, 'characters/pilot-two/character.json'), { id: '102' })
-    const entry = { id: 'look-one', character: 'Pilot One', outfit: 'street', image: 'normal.png', sha256: digest(png()), width: 20, height: 30, approval: { status: 'approved', by: 'owner' } }
+    const farm = universe === 'farm-life'
+    const hash = digest(png())
+    const scene = farm ? 'date-look-spring' : 'scene-one'
+    const entry = { id: 'look-one', character: 'Pilot One', outfit: farm ? 'spring' : 'street', image: 'normal.png', sha256: hash, width: 20, height: 30,
+      approval: { status: 'approved', by: 'owner', imageSha256: hash }, ...(farm ? { wardrobeRevision: 'farm-outfit-dates-v1' } : {}) }
     f.put(join(root, 'approved/manifest.json'), { assets: [entry] })
     f.put(join(root, 'approved/normal.png'), png())
-    f.put(join(root, 'splash-art/manifest.json'), { assets: [{ ...entry, id: 'scene-one' }] })
+    f.put(join(root, 'splash-art/manifest.json'), { assets: [{ ...entry, id: scene, sourceBaseSha256: hash }] })
     f.put(join(root, 'splash-art/normal.png'), png())
     const plan = preparePrivatePlan(f.normal, universe)
     expect(plan.actors).toEqual(['101', '102'])
-    expect(plan.assets.map(a => [a.id, a.actorId, a.kind])).toEqual([['look-one', '101', 'base'], ['pilot-one-splash-scene-one', '101', 'splash']])
+    expect(plan.assets.map(a => [a.id, a.actorId, a.kind])).toEqual([['look-one', '101', 'base'], [`pilot-one-splash-${scene}`, '101', 'splash']])
   }
 })
 

@@ -2,6 +2,20 @@
 
 Run from `uma-art-authoring` with the sibling `uma-platform` checkout and the existing scoped Google Cloud CLI configuration. Keep plans, staged releases, and readback evidence under ignored `content/`. Replace the example character keys and numeric master-data IDs with the approved selections.
 
+## Standard outfit-date splashes
+
+The active standard set has one slot per regular outfit. Use the Platform
+[outfit-date packet](https://github.com/luismlorenzana/uma-platform/tree/main/docs/authoring/farm-life-splash-art).
+Use `date-look-<outfit>` as the local ID and the same outfit key as the approved base. Mark the exact fresh
+full-body base row with `wardrobeRevision: "farm-outfit-dates-v1"` after owner approval. Give the splash row
+`sourceBaseSha256` from that approved base PNG and record the source reference in the generation record
+with role `fresh-outfit-base`. The splash must have its own exact-image approval. Publish the matching base
+and splash together so Platform can verify the pairing.
+
+The Kimono slot can serve both confession beats. Meeting uses the dialogue portrait. Previously approved event
+paintings are historical. Keep their files and receipts available to retained editions. Numbered pajama and
+anniversary bedside art and duo splashes use their own collections.
+
 ## Reconcile a ranked release batch
 
 For a five-town release, use the [accepted Farm roster and franchise tags](farm-character-authoring.md). Map

@@ -2,14 +2,12 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { lstat, mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { prepareBeach, verifyPreparedBeach } from './beach.mjs'
-
-import { retiredFarmArt } from '../src/farm-night-art.mjs'
-import { platform, root as repo } from '../paths.mjs'
+import { farmWardrobeRevision, pinnedFarmOutfitSplash } from '../src/farm-outfit-splashes.mjs'
+import { ownerPrivatePath } from '../src/owner-private-boundary.ts'
+import { content, platform } from '../paths.mjs'
 
 const packet = join(platform, 'docs/authoring/farm-life-splash-art')
-const content = join(repo, 'content')
-const studies = join(content, 'authoring/splash-art/farm-life')
+const studies = join(content, 'uma-farm/work/splash-art')
 const kebab = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const digest = /^[a-f0-9]{64}$/
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -18,11 +16,13 @@ const escape = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', 
 const encode = value => JSON.stringify(value, null, 2) + '\n'
 const nonempty = value => typeof value === 'string' && Boolean(value.trim())
 const keyOf = name => name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-const usage = 'Usage: node tools/splash-study.mjs init "<Character Name>" | prepare-beach <character-key> <vNNN> | check <character-key> [--approved] | review <character-key>'
+const usage = 'Usage: pnpm study init "<Character Name>" | check <character-key> [--approved] | review <character-key>'
 
 // Resolve links as well as the spelling: provenance stays inside private content.
 async function contained(parent, child) {
+  assert(!ownerPrivatePath(child), 'Choose a standard Farm art path')
   const base = await realpath(parent), file = await realpath(child)
+  assert(!ownerPrivatePath(file), 'Choose a standard Farm art path')
   const rel = relative(base, file)
   assert(rel && !isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep), 'Path leaves ' + base + ': ' + child)
   return file
@@ -32,8 +32,11 @@ async function init(name, key, standard) {
   const brief = await readFile(join(packet, 'templates/brief.md'), 'utf8')
   const handoff = await readFile(join(packet, 'templates/handoff.md'), 'utf8')
   await mkdir(studies, { recursive: true })
-  await contained(repo, studies)
-  const dir = join(studies, key)
+  await contained(content, studies)
+  const character = join(studies, key)
+  await mkdir(character, { recursive: true })
+  await contained(studies, character)
+  const dir = join(character, farmWardrobeRevision)
   await mkdir(dir) // EEXIST is deliberate: never reset an active or legacy study.
   const scenes = standard.scenes.map(scene => ({ ...scene, selected: null }))
   const study = { version: 1, sceneSetVersion: standard.version, character: name, characterKey: key, scenes }
@@ -49,6 +52,7 @@ async function verifySelection(dir, scene, approvedOnly) {
   const selected = scene.selected
   assert(/^v\d{3,}$/.test(selected?.revision ?? ''), 'Expected a version such as v001')
   assert(digest.test(selected.sha256), 'Missing selected image SHA-256')
+  assert(pinnedFarmOutfitSplash({ ...scene, sourceBaseSha256: selected.sourceBaseSha256 }), 'Pin the exact fresh outfit base SHA-256')
   const folder = join(dir, scene.id, selected.revision)
   const file = name => contained(dir, join(folder, name))
   const image = await readFile(await file('image.png'))
@@ -64,15 +68,16 @@ async function verifySelection(dir, scene, approvedOnly) {
   assert(nonempty(record.tool), 'Missing generation tool')
   assert.equal(record.outputSha256, selected.sha256, 'Generation record does not match the selected PNG')
   assert(Array.isArray(record.references) && record.references.length > 0, 'List the references actually used')
+  const source = record.references.filter(ref => ref.role === 'fresh-outfit-base')
+  assert(source.length === 1 && source[0].sha256 === selected.sourceBaseSha256, 'The generation must use the pinned fresh outfit base')
   for (const ref of record.references) {
     assert(nonempty(ref.role) && digest.test(ref.sha256), 'Each reference needs a role and SHA-256')
     assert(typeof ref.path === 'string' && ref.path.startsWith('content/') &&
       !/[\\:]/.test(ref.path) && !ref.path.split('/').some(part => !part || part === '.' || part === '..'),
     'Reference paths must be repository-relative under content/')
-    const target = await contained(content, resolve(repo, ref.path))
+    const target = await contained(content, resolve(content, ref.path.slice('content/'.length)))
     assert.equal(sha(await readFile(target)), ref.sha256, 'Reference hash changed: ' + ref.path)
   }
-  if (scene.id === 'beach') await verifyPreparedBeach({ repo, folder, record, prompt })
   const approval = selected.approval
   if (approval != null || approvedOnly) {
     assert(approval?.status === 'approved' && approval.by === 'owner' && /^\d{4}-\d{2}-\d{2}$/.test(approval.on) &&
@@ -84,13 +89,14 @@ async function verifySelection(dir, scene, approvedOnly) {
 async function check(dir, key, standard, { partial, approvedOnly }) {
   const study = await json(await contained(dir, join(dir, 'study.json')))
   assert(study.version === 1 && study.characterKey === key && keyOf(study.character) === key &&
-    (Number.isInteger(study.sceneSetVersion) && study.sceneSetVersion >= 1 && study.sceneSetVersion <= standard.version), 'Study identity or scene-set version does not match')
-  const active = study.scenes.filter(scene => !retiredFarmArt('farm-life', { ...scene, kind: 'splash' }))
+    study.sceneSetVersion === standard.version, 'Study identity or scene-set version does not match')
+  const active = study.scenes
   assert.deepEqual(active.map(s => s.id), standard.scenes.map(s => s.id), 'Active scene slots must match the standard order')
   const results = [], errors = []
   for (const scene of active) {
     try {
-      assert(nonempty(scene.title) && kebab.test(scene.moment) && kebab.test(scene.outfit) && kebab.test(scene.expression), 'Missing title, moment, outfit or expression')
+      assert(nonempty(scene.title) && scene.moment === scene.id && scene.id === 'date-look-' + scene.outfit &&
+        kebab.test(scene.expression), 'Expected the canonical outfit-date scene and an expression')
       if (partial && scene.selected === null) results.push({ ...scene, status: 'Not selected' })
       else results.push(await verifySelection(dir, scene, approvedOnly))
     } catch (error) { errors.push(scene.id + ': ' + error.message) }
@@ -116,18 +122,17 @@ function render({ character, results }) {
 async function main(args) {
   if (!args.length || args[0] === '--help') { console.log(usage); return }
   const [command, value = '', flag, ...rest] = args
-  const isInit = command === 'init', isReview = command === 'review', isBeach = command === 'prepare-beach'
-  if ((!isInit && !isReview && !isBeach && command !== 'check') || rest.length ||
-      (isBeach ? !/^v\d{3,}$/.test(flag ?? '') : (flag && (command !== 'check' || flag !== '--approved')))) throw new Error(usage)
+  const isInit = command === 'init', isReview = command === 'review'
+  if ((!isInit && !isReview && command !== 'check') || rest.length ||
+      (flag && (command !== 'check' || flag !== '--approved'))) throw new Error(usage)
   const key = isInit ? keyOf(value) : value
   assert(kebab.test(key) && key.length <= 60, 'Expected a lowercase character key (or a name for init)')
-  const source = await json(join(packet, 'scene-set.json'))
-  const standard = { ...source, version: Math.max(source.version, 2), scenes: source.scenes.filter(scene => !retiredFarmArt('farm-life', { ...scene, kind: 'splash' })) }
+  const standard = await json(join(packet, 'scene-set.json'))
+  assert(standard.wardrobeRevision === farmWardrobeRevision && standard.scenes.length === 10, 'Use the current Platform outfit-date packet')
   try {
     if (isInit) return await init(value.trim(), key, standard)
-    if (isBeach) { console.log(encode(await prepareBeach({ repo, key, revision: flag }))); return }
-    const dir = await contained(studies, join(studies, key))
-    await contained(repo, dir)
+    const dir = await contained(studies, join(studies, key, farmWardrobeRevision))
+    await contained(content, dir)
     const data = await check(dir, key, standard, { partial: isReview, approvedOnly: flag === '--approved' })
     if (isReview) {
       // A normal rebuild may overwrite the derived review; never follow a link to a different file.
@@ -141,7 +146,7 @@ async function main(args) {
       console.log('Verified ' + data.results.length + ' selected scenes for ' + data.character + ' (' + approved + ' owner approved).')
     }
   } catch (error) {
-    if (isInit && error.code === 'EEXIST') throw new Error('Study folder already exists; resume it without reinitializing: ' + join(studies, key))
+    if (isInit && error.code === 'EEXIST') throw new Error('Study folder already exists; resume it without reinitializing: ' + join(studies, key, farmWardrobeRevision))
     throw error
   }
 }

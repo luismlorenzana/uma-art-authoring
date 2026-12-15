@@ -56,6 +56,35 @@ function fakeRemote() {
 const T1 = '2026-01-03T10:00:00.000Z', T2 = '2026-01-04T10:00:00.000Z', T3 = '2026-01-05T10:00:00.000Z'
 
 describe('the approved collection', () => {
+  it('publishes one splash pinned to a fresh Farm base, preserving the older published edition', () => {
+    const dir = universe(temp(), 'farm-life', [{ id: 'rider-one-spring', outfit: 'spring' }])
+    const baseFile = join(dir, 'manifest.json')
+    const bases = JSON.parse(readFileSync(baseFile, 'utf8'))
+    const base = bases.assets[0]
+    base.wardrobeRevision = 'farm-outfit-dates-v1'
+    base.approval.imageSha256 = base.sha256
+    writeFileSync(baseFile, JSON.stringify(bases))
+    const splash = join(dir, '..', 'splash-art')
+    mkdirSync(splash)
+    const bytes = png(160, 90, 'invented date'), hash = sha(bytes)
+    writeFileSync(join(splash, 'date.png'), bytes)
+    const row = { id: 'date-look-spring', character: 'Rider One', outfit: 'spring', image: 'date.png',
+      width: 160, height: 90, sha256: hash, approval: { ...APPROVED, imageSha256: hash }, sourceBaseSha256: base.sha256 }
+    const select = (sourceBaseSha256: string) => {
+      writeFileSync(join(splash, 'manifest.json'), JSON.stringify({ assets: [
+        { ...row, id: 'greeting' }, { ...row, sourceBaseSha256 },
+      ] }))
+      return readCollection('farm-life', dir)
+    }
+    const current = planPush(select(base.sha256), null, T1)
+    expect(current.index.looks.map(look => look.id)).toEqual(['rider-one-spring', 'rider-one-splash-date-look-spring'])
+    expect(current.index.looks[1]?.sourceBaseSha256).toBe(base.sha256)
+    const older = { ...current.index.looks[1]!, id: 'rider-one-splash-greeting' }
+    const stale = select('f'.repeat(64))
+    expect(stale.refused[0]?.why).toContain('selected fresh outfit base')
+    expect(planPush(stale, { ...current.index, looks: [older] }, T2).index.looks).toContainEqual(older)
+  })
+
   it('leaves retired Farm pajamas in their manifests and excludes them from publication plans', () => {
     const base = temp()
     const dir = universe(base, 'farm-life', [{ id: 'rider-one-street', outfit: 'street' }])
