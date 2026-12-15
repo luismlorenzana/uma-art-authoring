@@ -304,4 +304,4 @@ Keep the illustrated outfit scope in the local selection.
 Run `pnpm farm:wardrobe <selection.json> <new ignored content directory>` with Uma Platform available through
 `UMA_PLATFORM_ROOT` or the sibling checkout. The command verifies PNGs and writes an ordered index and review page.
 Use `--complete` to require a painting in every specified illustrated slot. A staged selection may be reviewed
-while other paintings are still awaiting approval.
+while other paintings are still awaiting approval. Use --resume to continue the same interrupted staging directory before its catalog has been written.

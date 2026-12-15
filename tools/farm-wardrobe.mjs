@@ -3,9 +3,9 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { content, platform } from '../paths.mjs'
 
-const [input, output, mode] = process.argv.slice(2)
-if (!input || !output || (mode && mode !== '--complete')) {
-  throw new Error('Use pnpm farm:wardrobe <selection.json> <new directory under content> [--complete].')
+const [input, output, ...flags] = process.argv.slice(2)
+if (!input || !output || flags.some(flag => !['--complete', '--resume'].includes(flag))) {
+  throw new Error('Use pnpm farm:wardrobe <selection.json> <new directory under content> [--complete] [--resume].')
 }
 const file = await realpath(input)
 if (/(?:^|[\\/.])(?:private|owner-private|owner-only|private-variants|private-art-outbox|art-private|secrets)(?:[\\/.]|$)/i.test(file)) {
@@ -14,7 +14,7 @@ if (/(?:^|[\\/.])(?:private|owner-private|owner-only|private-variants|private-ar
 const source = JSON.parse(await readFile(file, 'utf8'))
 const module = pathToFileURL(resolve(platform, 'scripts/farm-wardrobe.mjs'))
 const { stageFarmWardrobe } = await import(module.href)
-const result = await stageFarmWardrobe({ selection: source, content, output, complete: mode === '--complete' })
+const result = await stageFarmWardrobe({ selection: source, content, output, complete: flags.includes('--complete'), resume: flags.includes('--resume') })
 const document = await readFile(resolve(output, 'wardrobe.json'), 'utf8')
 const data = document.replaceAll('<','\\u003c')
 const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
