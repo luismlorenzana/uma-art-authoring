@@ -16,6 +16,10 @@ export async function renderSplashContent({ dir, prefix = '', text = {}, charact
   const assets = selected.filter(a => !retiredFarmArt(universe, { ...a, kind: 'splash' }) &&
     (universe !== 'farm-life' || pinnedFarmOutfitSplash(a, a.character ?? manifest.character)))
     .toSorted((a, b) => (Number.isFinite(a.order) ? a.order : Number.MAX_SAFE_INTEGER) - (Number.isFinite(b.order) ? b.order : Number.MAX_SAFE_INTEGER))
+  if (universe === 'farm-life') {
+    const slots = new Set(assets.map(a => JSON.stringify([a.character ?? manifest.character, a.outfit])))
+    assert.equal(slots.size, assets.length, 'Select one standard Farm splash per character and outfit')
+  }
   if (text.expectedCount !== undefined && universe !== 'farm-life') {
     assert.equal(assets.length, text.expectedCount, `album.json expects ${text.expectedCount} scenes`)
   }
