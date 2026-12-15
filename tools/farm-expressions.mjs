@@ -2,8 +2,9 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { root, content } from '../paths.mjs'
-import { additionalFarmLooks, planFarmExpressions, readReviewManifest, readSceneRequirements, standardExpressionReviews } from '../src/farm-expression-plan.ts'
-const usage = 'pnpm farm:expressions plan|check [--manifest <file> | --outfits <keys> | --all-looks] [--requirements <file>] [--approved] [--out <new-content-file>]'
+import { additionalFarmLooks, planFarmExpressions, readActorExpressionExceptions, readReviewManifest, readSceneRequirements, standardExpressionReviews } from '../src/farm-expression-plan.ts'
+import { ownerPrivatePath } from '../src/owner-private-boundary.ts'
+const usage = 'pnpm farm:expressions plan|check [--manifest <file> | --outfits <keys> | --all-looks] [--actor <id> --exceptions <file>] [--requirements <file>] [--approved] [--out <new-content-file>]'
 try {
   const [command, ...args] = process.argv.slice(2)
   if (!command || command === '--help') { console.log(usage); process.exit(0) }
@@ -13,19 +14,28 @@ try {
     const flag = args[i]
     if (flags.has(flag)) throw Error('Repeated flag: ' + flag)
     if (['--all-looks', '--approved'].includes(flag)) flags.set(flag, true)
-    else if (['--manifest', '--outfits', '--requirements', '--out'].includes(flag) && args[i + 1] && !args[i + 1].startsWith('--')) flags.set(flag, args[++i])
+    else if (['--manifest', '--outfits', '--actor', '--exceptions', '--requirements', '--out'].includes(flag) && args[i + 1] && !args[i + 1].startsWith('--')) flags.set(flag, args[++i])
     else throw Error(usage)
   }
   if (['--manifest', '--outfits', '--all-looks'].filter(k => flags.has(k)).length > 1) throw Error('Choose one manifest or outfit selection')
   if (command === 'check' && !flags.has('--manifest')) throw Error('check requires --manifest')
   if (flags.has('--approved') && command !== 'check') throw Error('--approved belongs to check')
-  const json = async f => JSON.parse(await fs.readFile(path.resolve(f), 'utf8'))
+  if (flags.has('--actor') !== flags.has('--exceptions')) throw Error('Pass --actor and --exceptions together')
+  const json = async file => {
+    const filename = path.resolve(file)
+    if (ownerPrivatePath(filename)) throw Error('Choose a standard authoring input')
+    const actual = await fs.realpath(filename)
+    if (ownerPrivatePath(actual)) throw Error('Choose a standard authoring input')
+    return JSON.parse(await fs.readFile(actual, 'utf8'))
+  }
   const manifest = flags.has('--manifest') ? readReviewManifest(await json(flags.get('--manifest'))) : readReviewManifest({ outfits: flags.has('--outfits') ? flags.get('--outfits').split(',') : [...Object.keys(standardExpressionReviews), ...(flags.has('--all-looks') ? additionalFarmLooks : [])] })
   const scenes = flags.has('--requirements') ? readSceneRequirements(await json(flags.get('--requirements'))) : {}
-  const plan = planFarmExpressions(manifest, scenes)
+  const audited = flags.has('--exceptions') ? readActorExpressionExceptions(await json(flags.get('--exceptions')), flags.get('--actor')) : undefined
+  const plan = planFarmExpressions(manifest, scenes, audited)
   const problems = command === 'check' ? plan.rows.flatMap(row => [
     ...row.missingCompositions.map(e => row.outfit + '/' + e + ': missing composition'),
-    ...row.missingSharedFaces.map(e => row.outfit + '/' + e + ': missing shared face'),
+    ...row.missingSharedFaces.map(e => row.outfit + '/' + e + ': missing compatible face'),
+    ...row.ambiguousFaces.map(e => row.outfit + '/' + e + ': multiple eligible faces'),
     ...(flags.has('--approved') ? row.pendingOwnerApproval.map(e => row.outfit + '/' + e + ': owner approval pending') : []),
   ]) : []
   const report = { ...plan, ...(command === 'check' ? { passed: problems.length === 0, problems } : {}) }
