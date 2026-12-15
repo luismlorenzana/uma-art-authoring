@@ -1,9 +1,9 @@
 # Farm facial-expression workflow
 
-Use the game's [expression packet](https://github.com/luismlorenzana/uma-farm/blob/main/docs/design/her-look.md#approved-expression-authoring-packet)
-and [outfit matrix](https://github.com/luismlorenzana/uma-farm/blob/main/docs/design/her-look.md#minimum-facial-expressions-by-outfit).
-The sibling checkout has them at `../uma-farm/docs/design/her-look.md`; numbered portrait keys are in
-`../uma-farm/docs/story-pack.md`, under the household contract. Read those sources again when a scene changes.
+Use the checklist below for Farm portrait batches. It reflects the W112 story and standard portrait audit.
+The game's [expression packet](https://github.com/luismlorenzana/uma-farm/blob/main/docs/design/her-look.md#approved-expression-authoring-packet)
+describes runtime expressions. Numbered portrait keys are in the household contract in `../uma-farm/docs/story-pack.md`.
+When a scene changes, use its new cues to update the authoring requirements.
 
 Use the current authoring scope below for the outfit keys and review counts. Playful Pajamas and Wedding Night
 are historical Character Art bases. The first numbered looks now carry their story coverage for new characters.
@@ -29,9 +29,9 @@ Read the private Farm `README.md` and `handoff.md`, then the character's `active
 composition recipe. Earlier versioned studies, pair runners and review boards are history, rather than a work queue.
 For a numbered wardrobe also read `categories/married-life-handoff.md` and the category's active selection.
 
-Crop one neutral base from the approved full-body art for each selected outfit and save one reusable face layer per needed expression. Reuse approved
-layers when the identity, head angle, hairline, jaw, skin tone and placement agree. A changed appearance can require
-fresh layers. Keep established dimensions, literal native portrait crops, continuous facial masks, opaque old/new
+Crop one Neutral base from approved full-body art for each selected outfit. Reuse an approved face layer when the
+outfit binding, identity, head angle, hairline, jaw, skin tone and placement agree. One expression can have distinct
+face layers for different outfits using `faces[].outfitScope`. Keep established dimensions, literal native portrait crops, continuous facial masks, opaque old/new
 feature coverage and one integer face placement per outfit. No scaling or rotation during composition.
 
 ## Author the face layer from a tile
@@ -61,31 +61,51 @@ pnpm farm:expressions plan --all-looks
 # A new night-look batch, using the game's actual portrait keys. Quote commas in PowerShell.
 pnpm farm:expressions plan --outfits 'pajamas-2,pajamas-5,wedding-anniversary-1'
 
-# An existing character: carry every declared approval forward.
-pnpm farm:expressions plan --manifest content/authoring/character-universes/farm-life/characters/orchard-runner/v002/manifest.json
+# An existing character: add her audited scene exceptions and carry every declared approval forward.
+pnpm farm:expressions plan --manifest content/authoring/character-universes/farm-life/characters/orchard-runner/v002/manifest.json --actor 9900001 --exceptions content/uma-farm/work/expression-requirements/w112-9527bd85.json
 
 # Save a new private plan without overwriting an earlier one.
 pnpm farm:expressions plan --all-looks --out content/authoring/review-plans/farm/v001/plan.json
 ```
 
-The invented character path illustrates the shape; select the real active version locally. The plan distinguishes
-missing compositions, missing shared faces and reviews awaiting owner approval. Existing-approval counts report
-manifest declarations; the saved-piece verifier and publication checks still validate the hashes. Planning grants
-no approval and performs no pixel verification.
+Use the stable Farm story actor ID and the current selected standard portrait manifest in place of the invented
+example. Obtain the versioned exceptions JSON with the art handoff and keep it under ignored `content/`.
+Pass the same `--actor` and `--exceptions` options to `check --approved`. The command rejects actors missing
+from the audit. An audited actor can have zero exceptions. For a new actor or unaudited scene, review its story cues
+and pass the needed states with `--requirements`.
 
-| Review scope | Minimum, including Neutral | Existing complete approvals |
+| Review scope | Count per outfit | Expression checklist |
 |---|---:|---|
-| Four seasonal outfits | 15 per outfit | Keep all 16 if already approved |
-| Farm work, garden party and kimono | 10 per outfit | Keep accepted additions |
-| Dinner | 9 | Keep accepted additions |
-| Wedding | 6 | Keep accepted additions |
-| Swimsuit | 5 | Keep accepted additions |
-| Pajamas 1 | 10, including night-in and morning scenes | Carries the Playful Pajamas expression list |
-| Anniversary Night 1 | 6 when it covers the wedding-night story | Carries the Wedding Night expression list |
-| Pajamas 2, 5, 9 and 10 and Anniversary Night 2–5 | Neutral, Tender, Loving | Keep accepted additions |
+| Spring, Summer, Fall, Winter | 15 | Neutral, Happy, Laughing, Surprised, Thinking, Sad, Angry, Worried, Determined, Pouting, Shy, Tender, Flustered, Loving, Tearful Joy |
+| Farm work | 12 | Neutral, Happy, Laughing, Surprised, Thinking, Sad, Worried, Determined, Shy, Tender, Loving, Tearful Joy |
+| Garden party, Dinner, Swimsuit | 7 | Neutral, Happy, Laughing, Thinking, Shy, Tender, Loving |
+| Kimono | 8 | Neutral, Happy, Laughing, Thinking, Shy, Tender, Loving, Tearful Joy |
+| Wedding | 5 | Neutral, Happy, Tender, Loving, Tearful Joy |
+| Pajamas 1 | 10 | Neutral, Happy, Laughing, Surprised, Thinking, Sad, Tender, Loving, Tearful Joy, Sleepy |
+| Anniversary Night 1 | 6 | Neutral, Shy, Flustered, Tender, Loving, Sleepy |
+| Pajamas 2, 5, 9 and 10 and Anniversary Night 2–5 | 3 | Neutral, Tender, Loving |
 
-The ten standard looks need **110 reviews**. The ten numbered looks add **40 reviews**, for **150 reviews across
-20 looks** and **15 shared non-neutral faces**. The planner in `src/farm-expression-plan.ts` defines the expression IDs.
+The ten standard looks need **106 reviews**, including ten Neutrals. The numbered wardrobe adds **40**, for **146
+across 20 looks** before per-Uma requirements and existing approvals. Each count is an outfit/expression review.
+Reuse can reduce the number of face layers to author.
+
+### Keep, reuse or skip
+
+- **Keep** every state in `minimumExpressions` and every exact approval in `declaredApproved`. Each `exceptions`
+  row names the authored cue, the shipped face to preserve, the baseline fallback, the cue counts and the scene IDs.
+  For `review: same-mood`, compare the shipped face and suggested fallback in those scenes before asking the owner
+  to accept a substitute. On milestone beats, preserve the shipped acting.
+- **Reuse** a face in `reusableFaceCandidates` when the approved Neutral, binding, position and finished pixels
+  match the reviewed state. The planner prefers an outfit-scoped face and then an unscoped shared face.
+  Resolve `ambiguousFaces` before packing. When the Neutral changes, review the resulting portrait against the new base.
+- **Skip** new work listed in `skipForNewArt` after loading that Uma's audited requirements. Preserve source art
+  and existing approvals. Author the remaining required states after checking compatible faces. As new dates
+  are written, run the plan with their explicit scene needs before reusing the skip list.
+
+The standard audit found zero use of Crying, Teasing, Smug, Embarrassed, Startled and Dreamy. It also found zero
+use of Sad for Garden Party, Sad/Angry/Pouting/Sleepy for Wedding, and Sad/Angry for Swimsuit. These are the first
+states to skip for new work. Keep the game's expression IDs and fallback behavior available for later scenes.
+Planning reports manifest declarations. The saved-piece verifier and publication checks validate hashes and pixels.
 
 Use `pajamas-1`, `pajamas-2`, `pajamas-5`, `pajamas-9`, `pajamas-10` and `wedding-anniversary-1` through
 `wedding-anniversary-5` as the portrait base keys for new work. Birthday and anniversary dialogue share each formal
@@ -124,8 +144,9 @@ states for revision. Carry accepted states forward from prior reviews by their e
    pnpm farm:expressions check --manifest content/authoring/character-universes/farm-life/characters/orchard-runner/v002/manifest.json --approved
    ```
 
-   `check` checks coverage and shared-face presence; `--approved` also checks declared approval for each planned
-   review. Neither substitutes for hash/pixel verification or the owner's verdict.
+   Add the actor and exceptions options when checking an audited Uma. `check` checks composition coverage and
+   compatible face bindings. `--approved` checks each planned review's declared approval. Verify hashes and pixels
+   and record the owner's verdict as separate steps.
 6. Rebuild selected albums. Selectors show recorded states for that base; an absent expression must not appear as
    an approved neutral portrait with the wrong label. The runtime can still reuse shared layers when a scene
    requests them, with the game's documented fallbacks.

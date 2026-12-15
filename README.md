@@ -275,14 +275,15 @@ Preserve existing approvals and use new version paths for revisions. Publishing 
 
 ## Farm Life facial expressions
 
-Use the [Farm expression workflow](docs/farm-life-expressions.md) and the game's scene-based approval matrix.
-Run `pnpm farm:expressions plan` before a new expression pass, or use `--all-looks` to include numbered pajamas
-and formal anniversary looks. The first numbered looks also cover the earlier story scenes. The other numbered
-looks start with Neutral, Tender and Loving, with additional reviews for specific story beats. Existing approved
-sets carry forward. The private Farm `README.md` and `handoff.md` identify current work.
+Use the [Farm expression workflow](docs/farm-life-expressions.md) for the 106-state standard checklist.
+Run `pnpm farm:expressions plan` for the baseline. Use `--all-looks` to include numbered pajamas and anniversary
+looks in a blank plan. For character work, pass `--actor <farm-story-id> --exceptions <local-report>` to add the
+Uma's audited scene needs. Existing approved sets carry forward from the selected manifest. The private Farm
+`README.md` and `handoff.md` identify current work.
 
-`pnpm farm:expressions check --manifest <selected-manifest> --approved` checks planned review coverage and declared
-approvals. Continue running the saved-piece pixel/mask verifier and recording the owner's exact-image verdict.
+Pass the same exception report and ID to `pnpm farm:expressions check --manifest <selected-manifest> --approved`
+to check planned review coverage and declared approvals. Run the saved-piece pixel and mask verifier and record the
+owner's exact-image verdict.
 
 ## Farm Life publishing
 
