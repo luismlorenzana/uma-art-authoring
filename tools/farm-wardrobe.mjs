@@ -36,7 +36,7 @@ function show(){
     const section=element('section'),media=element('div');media.className='media'
     section.append(element('h2',look.slot+' · '+look.outfit),media)
     for(const [label,item] of [['Base',look.base],['Splash',look.splash]]){
-      if(!item){media.append(element('p',catalog.illustratedOutfits.includes(look.outfit)?'Splash awaiting approval':'Portrait scene'));continue}
+      if(!item){media.append(element('p',catalog.illustratedOutfits.includes(look.outfit)?'Splash pending verification':'Portrait scene'));continue}
       const figure=element('figure'),anchor=element('a'),img=element('img')
       anchor.href=item.path;img.src=item.path;img.loading='lazy';img.alt=label+' · '+look.outfit
       anchor.append(img);figure.append(anchor,element('figcaption',label));media.append(figure)
