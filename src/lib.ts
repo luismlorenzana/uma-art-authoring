@@ -51,6 +51,8 @@ export function pngSize(bytes: Uint8Array): { width: number; height: number } | 
 
 /** A look the owner approved, whose file is still the one approved. */
 export interface ApprovedLook {
+  wardrobeRevision?: typeof farmWardrobeRevision
+  sourceBaseSha256?: string
   duo?: DuoAttribution
   category?: ArtCategory
   id: string
@@ -220,6 +222,8 @@ export function readCollection(universe: string, dir: string): Collection {
   }
   for (const { asset, collection, kind, category, id: named, locate } of sources) {
     if (!object(asset) || retiredFarmArt(universe, { ...asset, id: named ?? asset.id, kind, category })) continue
+    const standardFarmSplash = universe === 'farm-life' && kind === 'splash' && !category
+    if (standardFarmSplash && !farmOutfitSplashSlot({ ...asset, id: named ?? asset.id })) continue
     const id = named ?? text(asset.id) ?? '(no id)', given = text(asset.image), image = locate(given), who = text(asset.character)
     const duo = category === DUO_CATEGORY ? asset.duo as DuoAttribution : undefined
     const refuse = (kind: RefusedLook['kind'], why: string) => { refused.push({ id, image: image ?? given, kind, why, ...(collection ? { collection } : {}), ...(who ? { character: who } : {}), ...(category ? { category } : {}), ...(duo ? { duo } : {}) }) }
@@ -232,6 +236,9 @@ export function readCollection(universe: string, dir: string): Collection {
     if (duo && !/^\d{4}-\d{2}-\d{2}$/.test(text(approval.on) ?? text(approval.date) ?? '')) { refuse('damaged', 'a duo splash needs dated owner approval'); continue }
     const character = text(asset.character), outfit = text(asset.outfit), hash = text(asset.sha256)
     if (!character || !outfit || !hash || !/^[a-f0-9]{64}$/.test(hash)) { refuse('damaged', 'its entry has no character, outfit or SHA-256'); continue }
+    if (standardFarmSplash && (!pinnedFarmOutfitSplash({ ...asset, id, outfit, character }) || approval.imageSha256 !== hash)) {
+      refuse('unapproved', 'the outfit splash needs its source-base hash and exact image approval'); continue
+    }
     if (!image) { refuse('damaged', kind ? 'its image isn’t a PNG inside the splash art folder' : collection ? 'its image isn’t a PNG inside her folder' : 'its image isn’t a PNG inside the approved folder'); continue }
     const path = join(dir, image)
     if (!existsSync(path)) { refuse('damaged', 'its PNG is missing'); continue }
@@ -244,11 +251,18 @@ export function readCollection(universe: string, dir: string): Collection {
       id, character, outfit, title: text(asset.title) ?? words(outfit), image, bytes: bytes.byteLength, sha256: hash,
       width: size.width, height: size.height, approvedOn: text(approval.on) ?? text(approval.date), ...(collection ? { collection } : {}), ...(kind ? { kind } : {}), ...(category ? { category } : {}),
       ...(duo ? { duo } : {}),
+      ...(standardFarmSplash ? { sourceBaseSha256: text(asset.sourceBaseSha256)! } : {}),
+      ...(!kind && !category && universe === 'farm-life' && asset.wardrobeRevision === farmWardrobeRevision && approval.imageSha256 === hash
+        ? { wardrobeRevision: farmWardrobeRevision } : {}),
     })
   }
   return {
     universe, title: words(universe), style: text(manifest.style), revision: typeof manifest.revision === 'number' ? manifest.revision : null,
-    looks, refused, order,
+    looks: looks.filter(look => {
+      if (!look.sourceBaseSha256 || matchesFarmOutfitBase(look, looks.filter(base => keyOf(base.character) === keyOf(look.character)))) return true
+      refused.push({ id: look.id, image: look.image, character: look.character, collection: SPLASH, kind: 'unapproved', why: 'the splash does not match the selected fresh outfit base' })
+      return false
+    }), refused, order,
   }
 }
 
@@ -256,6 +270,8 @@ export function readCollection(universe: string, dir: string): Collection {
 
 /** A published look: the approved PNG byte for byte, under a name that carries its hash. */
 export interface PublishedLook {
+  wardrobeRevision?: typeof farmWardrobeRevision
+  sourceBaseSha256?: string
   duo?: DuoAttribution
   category?: string
   id: string
@@ -335,6 +351,8 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
   const chosen = (look: SelectableLook) => {
     if (look.category && !supportsCategory(collection.universe, look.category)) return false
     if (look.duo && !heldDuos.has(look.duo.id)) return false
+    // Frozen standard paintings remain available to the current edition until its separate cutover.
+    if (collection.universe === 'farm-life' && look.kind === 'splash' && !look.category && !farmOutfitSplashSlot(look)) return false
     if (select) return select(look)
     if (retiredFarmArt(collection.universe, look)) return true
     return look.category ? categoryCharacters.has(look.category + '/' + keyOf(look.character)) : held.has(keyOf(look.character))
@@ -350,6 +368,8 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
       ...{ id: look.id, character: look.character, outfit: look.outfit, title: look.title, path: publishedPath(look), bytes: look.bytes, sha256: look.sha256 }, ...(look.kind ? { kind: look.kind } : {}), ...(look.category ? { category: look.category } : {}),
       width: look.width, height: look.height, approvedOn: look.approvedOn, publishedAt: same ? old!.publishedAt : now,
       ...(look.duo ? { duo: look.duo } : {}),
+      ...(look.wardrobeRevision ? { wardrobeRevision: look.wardrobeRevision } : {}),
+      ...(look.sourceBaseSha256 ? { sourceBaseSha256: look.sourceBaseSha256 } : {}),
     })
   }
   const here = new Set(collection.looks.map((l) => l.id))
@@ -735,3 +755,4 @@ export function remoteAt(prefix: string): Remote {
     },
   }
 }
+import { farmOutfitSplashSlot, farmWardrobeRevision, matchesFarmOutfitBase, pinnedFarmOutfitSplash } from './farm-outfit-splashes.mjs'

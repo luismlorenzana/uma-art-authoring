@@ -1,4 +1,5 @@
 import { retiredFarmArt, retiredPajamaOutfit } from './farm-night-art.mjs'
+import { farmOutfitSplashSlot, matchesFarmOutfitBase } from './farm-outfit-splashes.mjs'
 import { artRoleOf } from './art-layout.js'
 import { readdirSync, realpathSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -349,17 +350,33 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
     const same = characterArt
       ? (look: Row) => match(look, entry)
       : (look: Row) => look.unitId === entry.id
+    const standardFarmSplash = universe.slug === 'farm-life' && splash && !category && characterArt
+    const localBases = standardFarmSplash ? [
+      ...approvedSources().flatMap(({ manifest }) => rows(manifest.assets).filter(same)),
+      ...rows(study(entry.folder).manifest.fullBodyAssets),
+    ].filter(base => row(base.approval).status === 'approved' && row(base.approval).by === 'owner')
+      .map(base => row(base.approval).imageSha256 === base.sha256 ? base : { ...base, wardrobeRevision: undefined }) : []
     const groupFor = (look: Row, offDuty: boolean): Work['group'] => !bosses || splash ? undefined
       : look.kind === 'base' || look.look === 'combat-station' ? 'Shared'
         : look.kind === 'casual' || offDuty ? 'Off duty' : 'Combat'
     const keyFor = (slot: string, group: Work['group']) => slot && (group ? `${group}/${slot}` : slot)
     const add = (look: Row, location: Location, status: Work['status'], offDuty = false) => {
       if (picked.size >= limit || retiredFarmArt(universe.slug, { ...look, category, kind: splash ? 'splash' : look.kind })) return
-      const slot = str(splash ? look.scene || look.id : look.outfit || look.look || look.id)
+      const character = str(look.character) || entry.name
+      const standardSlot = standardFarmSplash ? farmOutfitSplashSlot(look, character) : null
+      if (standardFarmSplash) {
+        const selected = localBases.filter(base => base.outfit === look.outfit)
+        const bases = selected.length ? selected : liveLooks().filter(base => same(base) && base.approvedOn)
+        if (!standardSlot || status === 'In progress' ||
+            (status === 'Approved' && (row(look.approval).by !== 'owner' || row(look.approval).imageSha256 !== look.sha256)) ||
+            !matchesFarmOutfitBase(look, bases, character)) return
+      }
+      const slot = standardSlot ?? str(splash ? look.scene || look.id : look.outfit || look.look || look.id)
       const group = groupFor(look, offDuty)
       const slotKey = keyFor(category ? str(look.id) : slot, group)
-      const existing = verify ? picked.get(slotKey) : undefined
-      if (!slotKey || (existing && !deferMedia)) return
+      const keepBySlot = verify || standardFarmSplash
+      const existing = keepBySlot ? picked.get(slotKey) : undefined
+      if (!slotKey || (existing && (!deferMedia || standardFarmSplash))) return
       const hash = str(look.sha256)
       if (removedHashes.has(hash)) return
       if ((splash || category) && hash && seenHashes.has(hash)) return
@@ -372,7 +389,7 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
         return
       }
       const label = str(look.title) || title(slot)
-      picked.set(verify ? slotKey : url, {
+      picked.set(keepBySlot ? slotKey : url, {
         label: splash && str(look.shortId) ? str(look.shortId) + ' · ' + label : label,
         url, status, ...(group ? { group } : {}), ...(look.baseline === true ? { baseline: true } : {}),
       })

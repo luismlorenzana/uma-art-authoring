@@ -202,15 +202,20 @@ it('uses one album route for outfits, layered facial expressions, and splash art
   const { mounts, put } = fixture()
   const path = '/gallery/farm-life/characters/zoe-vale'
   put('work/farm-life/approved/look.png')
-  put('work/farm-life/approved/manifest.json', { assets: [{ character: 'Zoe & Vale', outfit: 'spring', image: 'look.png', approval: { status: 'approved' } }] })
+  const sourceBaseSha256 = 'a'.repeat(64), painting = 'b'.repeat(64)
+  const base = { character: 'Zoe & Vale', outfit: 'spring', image: 'look.png', sha256: sourceBaseSha256,
+    wardrobeRevision: 'farm-outfit-dates-v1', approval: { status: 'approved', by: 'owner', imageSha256: sourceBaseSha256 } }
+  put('work/farm-life/approved/manifest.json', { assets: [base] })
   put('work/farm-life/dialogue-portraits/base.png')
   put('work/farm-life/dialogue-portraits/face.png')
   put('work/farm-life/dialogue-portraits/manifest.json', { assets: [{ character: 'zoe-vale', outfit: 'spring', base: 'base.png', position: { x: 2, y: 3 }, outputs: [{ expression: 'happy', face: 'face.png' }] }] })
-  put('work/farm-life/splash-art/manifest.json', { assets: [{ scene: 'first-meeting', character: 'Zoe & Vale', image: 'local.png', sha256: 'same-bytes' }] })
+  const current = { id: 'date-look-spring', outfit: 'spring', character: 'Zoe & Vale', image: 'local.png',
+    sha256: painting, sourceBaseSha256, approval: { status: 'approved', by: 'owner', imageSha256: painting } }
+  put('work/farm-life/splash-art/manifest.json', { assets: [current] })
   put('work/farm-life/splash-art/local.png')
   put('art/universes/farm-life/index.json', { looks: [
-    { kind: 'splash', id: 'duplicate', character: 'Zoe & Vale', path: 'images/copy.png', sha256: 'same-bytes' },
-    { kind: 'splash', id: 'scene', character: 'Zoe & Vale', path: 'images/scene.png' },
+    { ...current, kind: 'splash', id: 'zoe-vale-splash-date-look-spring', path: 'images/copy.png' },
+    { ...current, kind: 'splash', id: 'zoe-vale-splash-greeting', path: 'images/scene.png' },
   ] })
   put('art/universes/farm-life/images/copy.png')
   put('art/universes/farm-life/images/scene.png')
@@ -224,10 +229,12 @@ it('uses one album route for outfits, layered facial expressions, and splash art
   expect(portraits).toContain('"label":"Happy","image":"","face"')
   expect(portraits).toContain('"at":{"x":2,"y":3}')
   const splash = galleryPage(mounts, path, new URLSearchParams('view=splash'))!
-  expect(splash).toContain('images/scene.png')
+  expect(splash).not.toContain('images/scene.png')
   expect(splash).toContain('splash-art/local.png')
   expect(splash).not.toContain('images/copy.png')
   expect(splash).not.toContain('approved/look.png')
+  put('work/farm-life/approved/manifest.json', { assets: [{ ...base, sha256: 'c'.repeat(64) }] })
+  expect(galleryPage(mounts, path, new URLSearchParams('view=splash'))).not.toContain('local.png')
 })
 
 it('prefers approved boss portrait sets and resolves the face for the selected outfit', () => {
@@ -508,15 +515,21 @@ it('combines the boss splash catalogs while preserving shared and lieutenant sce
 it('honors local splash removals when published copies remain and permits reselection', () => {
   const { mounts, put } = fixture()
   const manifest = 'work/farm-life/splash-art/manifest.json'
-  const retired = { character: 'Zoe & Vale', scene: 'retired', sha256: 'retired-bytes', albumRemoval: { status: 'removed-from-album' } }
+  const hash = 'a'.repeat(64)
+  const retired = { character: 'Zoe & Vale', id: 'date-look-spring', outfit: 'spring', sourceBaseSha256: hash,
+    sha256: 'retired-bytes', albumRemoval: { status: 'removed-from-album' } }
+  const art = (outfit: string, name: string, sha256: string, character = 'Zoe & Vale') => ({
+    kind: 'splash', id: 'date-look-' + outfit, path: 'images/' + name + '.png', character, outfit, sha256, sourceBaseSha256: hash,
+  })
+  const base = (outfit: string, character = 'Zoe & Vale') => ({
+    outfit, character, path: 'images/outfit.png', sha256: hash, approvedOn: '2026-01-02', wardrobeRevision: 'farm-outfit-dates-v1',
+  })
   const previousAssets = [retired, { character: 'Zoe & Vale', sha256: 'history-only' }]
   put(manifest, { assets: [], previousAssets })
   put('art/universes/farm-life/index.json', { looks: [
-    { kind: 'splash', id: 'retired-copy', character: 'Zoe & Vale', path: 'images/retired.png', sha256: 'retired-bytes' },
-    { kind: 'splash', id: 'other-scene', character: 'Zoe & Vale', path: 'images/other.png', sha256: 'other-bytes' },
-    { kind: 'splash', id: 'history-scene', character: 'Zoe & Vale', path: 'images/history.png', sha256: 'history-only' },
-    { kind: 'splash', id: 'other-character', character: 'Amber Reed', path: 'images/amber.png', sha256: 'retired-bytes' },
-    { outfit: 'spring', character: 'Zoe & Vale', path: 'images/outfit.png', sha256: 'retired-bytes' },
+    art('spring', 'retired', 'retired-bytes'), art('summer', 'other', 'other-bytes'), art('fall', 'history', 'history-only'),
+    art('spring', 'amber', 'retired-bytes', 'Amber Reed'),
+    base('spring'), base('summer'), base('fall'), base('spring', 'Amber Reed'),
   ] })
   for (const name of ['retired', 'other', 'history', 'amber', 'outfit']) put('art/universes/farm-life/images/' + name + '.png')
   const route = '/gallery/farm-life/characters/zoe-vale'
@@ -528,7 +541,7 @@ it('honors local splash removals when published copies remain and permits resele
   expect(galleryPage(mounts, route, blank)).toContain('images/outfit.png')
 
   put('work/farm-life/splash-art/restored.png')
-  put(manifest, { assets: [{ character: 'Zoe & Vale', scene: 'restored', image: 'restored.png', sha256: 'retired-bytes', approval: { status: 'approved' } }], previousAssets })
+  put(manifest, { assets: [{ ...retired, image: 'restored.png', approval: { status: 'approved', by: 'owner', imageSha256: retired.sha256 } }], previousAssets })
   const restored = galleryPage(mounts, route, new URLSearchParams('view=splash'))!
   expect(restored).toContain('splash-art/restored.png')
   expect(restored).not.toContain('images/retired.png')
@@ -554,23 +567,28 @@ it('honors a wardrobe removal when an earlier approved study still supplies the 
 
 
 
-it('shows splash short IDs in recorded scene order without merging expression variants', () => {
+it('shows Farm date splashes in recorded order with one entry per fresh outfit', () => {
   const { mounts, put } = fixture()
   const root = 'work/farm-life/splash-art'
-  const scenes = [
-    { id: 'warm-room', scene: 'room-tender', title: 'Room', expression: 'tender', shortId: 'S04', order: 4, image: 'tender.png' },
-    { id: 'arrival', scene: 'arrival', title: 'Meeting', shortId: 'S01', order: 1, image: 'meeting.png' },
-    { id: 'plain-room', scene: 'room-neutral', title: 'Room', expression: 'neutral', shortId: 'S03', order: 3, image: 'neutral.png' },
-    { id: 'station', scene: 'station', title: 'Station', shortId: 'S02', order: 2, image: 'station.png' },
-    { id: 'legacy', scene: 'legacy', title: 'Older scene', image: 'legacy.png' },
-  ]
-  put(root + '/manifest.json', { assets: scenes.map(scene => ({ ...scene, character: 'Zoe & Vale', approval: { status: 'approved' } })) })
+  const sourceBaseSha256 = 'a'.repeat(64)
+  const approval = (imageSha256: string) => ({ by: 'owner', status: 'approved', imageSha256 })
+  const outfits = ['winter', 'spring', 'fall', 'summer']
+  const scenes = outfits.map((outfit, index) => {
+    const order = [4, 1, 3, 2][index]
+    const sha256 = outfit
+    return { id: 'date-look-' + outfit, outfit, shortId: 'S0' + order, order, image: outfit + '.png',
+      title: outfit, character: 'Zoe & Vale', sourceBaseSha256, sha256, approval: approval(sha256) }
+  })
+  put('work/farm-life/approved/manifest.json', { assets: outfits.map(outfit => ({
+    outfit, character: 'Zoe & Vale', sha256: sourceBaseSha256, wardrobeRevision: 'farm-outfit-dates-v1', approval: approval(sourceBaseSha256),
+  })) })
+  put(root + '/manifest.json', { assets: [...scenes, { ...scenes[0], id: 'greeting' }] })
   for (const scene of scenes) put(root + '/' + scene.image)
   const entry = entries(mounts, universes[1], 'characters')[0]!
   const files = library(mounts, universes[1], 'characters').files(entry, true)
-  expect(files.map(file => file.label)).toEqual(['S01 · Meeting', 'S02 · Station', 'S03 · Room', 'S04 · Room', 'Older scene'])
-  expect(files.map(file => file.url.split('/').at(-1))).toEqual(['meeting.png', 'station.png', 'neutral.png', 'tender.png', 'legacy.png'])
+  expect(files.map(file => file.label)).toEqual(['S01 · spring', 'S02 · summer', 'S03 · fall', 'S04 · winter'])
+  expect(files.map(file => file.url.split('/').at(-1))).toEqual(['spring.png', 'summer.png', 'fall.png', 'winter.png'])
   const page = galleryPage(mounts, '/gallery/farm-life/characters/zoe-vale', new URLSearchParams('view=splash'))!
-  expect(page.indexOf('S01 · Meeting')).toBeLessThan(page.indexOf('S04 · Room'))
-  expect(page.match(/<figure class="work"/g)).toHaveLength(5)
+  expect(page.indexOf('S01 · spring')).toBeLessThan(page.indexOf('S04 · winter'))
+  expect(page.match(/<figure class="work"/g)).toHaveLength(4)
 })

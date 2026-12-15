@@ -55,20 +55,22 @@ function fakeRemote() {
 }
 
 describe('the splash art', () => {
-  it('shows the active standard Farm splash on an older album and preserves its source entries', async () => {
+  it('shows a pinned outfit-date splash and keeps earlier art in the source manifest', async () => {
     const dir = join(temp(), 'farm-life', 'splash-art')
     const character = 'Fixture Rider'
     const art = (id: string, title: string, order: number) => ({ id, title, order, character, outfit: 'pajamas-1',
       width: 160, height: 90, image: id + '.png', expression: 'loving', sha256: 'invented',
       approval: { status: 'approved', imageSha256: 'invented' } })
-    const older = { character, assets: [art('bedside', 'Bedside', 1), art('window', 'Standing near the window', 2),
-      art('sofa', 'Sitting down in sofa', 3)] }
+    const older = { character, assets: [
+      { ...art('date-look-spring', 'Blossom walk', 1), outfit: 'spring', sourceBaseSha256: 'a'.repeat(64) },
+      art('greeting', 'Greeting', 2), art('sofa', 'Sitting down in sofa', 3),
+    ] }
     const manifest = join(dir, 'manifest.json')
     put(manifest, JSON.stringify(older))
     const view = await renderSplashContent({ dir, character, text: { expectedCount: 3 } })
     expect(view.count).toBe(1)
-    expect(view.markup).toContain('data-splash-id="bedside"')
-    expect(view.markup).not.toContain('data-splash-id="window"')
+    expect(view.markup).toContain('data-splash-id="date-look-spring"')
+    expect(view.markup).not.toContain('data-splash-id="greeting"')
     expect(view.markup).not.toContain('data-splash-id="sofa"')
     expect(JSON.parse(readFileSync(manifest, 'utf8'))).toEqual(older)
   })

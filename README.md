@@ -31,7 +31,7 @@ to validate its hierarchy and starter files without writing or overwriting autho
 Select five-town art batches from the accepted Farm roster annex by tier and franchise tag **UMA, GEN, HSR,
 WUWA, or ZZZ**. The [Farm character authoring workflow](docs/farm-character-authoring.md) explains how to
 match Ranker identities to Farm actors, resolve existing art, and establish an approved Spring baseline.
-Continue through wardrobe, [expressions](docs/farm-life-expressions.md), splash art, and
+Continue through wardrobe, [expressions](docs/farm-life-expressions.md), [outfit-date splash art](docs/farm-life-publishing.md#standard-outfit-date-splashes), and
 [walking sprites](docs/farm-character-sprites.md) for the scenes in the selected edition.
 
 [Farm Character Art](http://127.0.0.1:4323/character-art/uma-farm) still opens existing studies through the

@@ -24,7 +24,7 @@
     "publish": "node --import tsx src/push.ts",
     "status": "node --import tsx src/status.ts",
     "cast": "node --import tsx src/cast.ts",
-    "study": "node tools/splash-study.mjs",
+    "study": "node --import tsx tools/splash-study.mjs",
     "rosters": "node tools/prepare-rosters.mjs",
     "farm:humans": "node --import tsx tools/prepare-farm-humans.ts",
     "farm:categories": "node --import tsx tools/prepare-farm-categories.ts",

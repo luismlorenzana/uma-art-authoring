@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { retiredFarmArt } from '../src/farm-night-art.mjs'
+import { pinnedFarmOutfitSplash } from '../src/farm-outfit-splashes.mjs'
 import { escape, readJson, title } from './lib.mjs'
 import { SPLASH_CSS, SPLASH_PAGE_CSS, SPLASH_TABS } from './styles.mjs'
 
@@ -11,13 +12,15 @@ import { SPLASH_CSS, SPLASH_PAGE_CSS, SPLASH_TABS } from './styles.mjs'
 export async function renderSplashContent({ dir, prefix = '', text = {}, character: selectedCharacter }) {
   const manifest = await readJson(path.join(dir, 'manifest.json'))
   const selected = selectedCharacter === undefined ? manifest.assets : manifest.assets.filter((a) => (a.character ?? manifest.character) === selectedCharacter)
-  const universe = path.resolve(dir).split(path.sep).includes('farm-life') ? 'farm-life' : ''
-  const assets = selected.filter(a => !retiredFarmArt(universe, { ...a, kind: 'splash' }))
+  const universe = path.resolve(dir).split(path.sep).some(part => part === 'farm-life' || part === 'uma-farm') ? 'farm-life' : ''
+  const assets = selected.filter(a => !retiredFarmArt(universe, { ...a, kind: 'splash' }) &&
+    (universe !== 'farm-life' || pinnedFarmOutfitSplash(a, a.character ?? manifest.character)))
     .toSorted((a, b) => (Number.isFinite(a.order) ? a.order : Number.MAX_SAFE_INTEGER) - (Number.isFinite(b.order) ? b.order : Number.MAX_SAFE_INTEGER))
-  const moved = Array.isArray(manifest.previousAssets) ? manifest.previousAssets.filter(a =>
-    (selectedCharacter === undefined || (a.character ?? manifest.character) === selectedCharacter) &&
-    a.albumRemoval?.reason === 'Farm solo night wardrobe scope').length : 0
-  if (text.expectedCount !== undefined && !(universe === 'farm-life' && (text.expectedCount === selected.length || text.expectedCount === selected.length + moved))) {
+  if (universe === 'farm-life') {
+    const slots = new Set(assets.map(a => JSON.stringify([a.character ?? manifest.character, a.outfit])))
+    assert.equal(slots.size, assets.length, 'Select one standard Farm splash per character and outfit')
+  }
+  if (text.expectedCount !== undefined && universe !== 'farm-life') {
     assert.equal(assets.length, text.expectedCount, `album.json expects ${text.expectedCount} scenes`)
   }
   assert(assets.every((a) => a.approval.status === 'approved' && a.approval.imageSha256 === a.sha256), 'Every scene carries the owner’s approval of its exact image')
@@ -44,9 +47,9 @@ export async function renderSplashContent({ dir, prefix = '', text = {}, charact
     }).join('\n')
     markup = '<section class="splash-library" aria-label="Splash Art">' + intro + sections + '</section>'
   } else {
-    const character = groups.keys().next().value ?? selectedCharacter ?? manifest.character
+    const character = groups.keys().next().value ?? selectedCharacter ?? manifest.character ?? 'Farm'
     markup = '<section class="splash-library" aria-labelledby="splash-heading"><h2 id="splash-heading">'
-      + escape(character) + ' · Splash Art</h2>' + intro + grid(assets, character) + '</section>'
+      + escape(character) + ' · Splash Art</h2>' + intro + (assets.length ? grid(assets, character) : '<p>No approved outfit-date splashes yet.</p>') + '</section>'
   }
   return { css: SPLASH_CSS, markup, count: assets.length }
 }
