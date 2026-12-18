@@ -256,7 +256,7 @@ Preserve existing approvals and use new version paths for revisions. Publishing 
 ## Farm Life facial expressions
 
 Use the [Farm expression workflow](docs/farm-life-expressions.md) for the 106-state standard checklist.
-Run `pnpm farm:expressions plan` for the baseline. looks in a blank plan. For character work, pass `--actor <farm-story-id> --exceptions <local-report>` to add the
+Run `pnpm farm:expressions plan` for the regular wardrobe. For character work, pass `--actor <farm-story-id> --exceptions <local-report>` to add the
 Uma's audited scene needs. Existing approved sets carry forward from the selected manifest. The private Farm
 `README.md` and `handoff.md` identify current work.
 
