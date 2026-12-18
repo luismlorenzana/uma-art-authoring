@@ -1,4 +1,4 @@
-import { retiredFarmArt, retiredPajamaOutfit } from './farm-night-art.mjs'
+import { retiredFarmArt, retiredNightOutfit } from './farm-night-art.mjs'
 import { farmOutfitSplashSlot, matchesFarmOutfitBase } from './farm-outfit-splashes.mjs'
 import { artRoleOf } from './art-layout.js'
 import { readdirSync, realpathSync } from 'node:fs'
@@ -28,10 +28,6 @@ export const artTypes = {
   tieflings: { ...lieutenantAlbums.tieflings, folder: ['enemies', 'lieutenants'] },
   aasimar: { ...lieutenantAlbums.aasimar, folder: ['enemies', 'lieutenants'] },
   'character-sprites': { singular: 'Character', label: artCategories['character-sprites'].label, folder: ['categories', 'character-sprites'] },
-  'pajama-outfits': { singular: 'Character', label: artCategories['pajama-outfits'].label, folder: ['categories', 'pajama-outfits'] },
-  'wedding-anniversary-outfits': { singular: 'Character', label: artCategories['wedding-anniversary-outfits'].label, folder: ['categories', 'wedding-anniversary-outfits'] },
-  'pajama-splash': { singular: 'Character', label: artCategories['pajama-splash'].label, folder: ['categories', 'pajama-splash'] },
-  'wedding-anniversary-splash': { singular: 'Character', label: artCategories['wedding-anniversary-splash'].label, folder: ['categories', 'wedding-anniversary-splash'] },
   'combat-sprites': { singular: 'Character', label: artCategories['combat-sprites'].label, folder: ['categories', 'combat-sprites'] },
 } as const
 
@@ -435,8 +431,7 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
       if (prefix && id.startsWith(prefix) && picked.get(keyFor(id.slice(prefix.length), groupFor(look, false)))?.status === 'Approved') continue
       add(look, published, 'Published')
     }
-    if (picked.size === 0 && (!splash || category) && !approvedWardrobeOnly &&
-      !(universe.slug === 'farm-life' && (category === 'pajama-outfits' || category === 'pajama-splash'))) {
+    if (picked.size === 0 && (!splash || category) && !approvedWardrobeOnly) {
       for (const [index, folder] of folders.entries()) {
         const active = study(folder)
         const last = active.latest ? join(folder, active.latest) : folder
@@ -477,7 +472,7 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
     const sets = new Map<string, Portrait>()
     const enemyPortrait = bosses || type === 'lieutenants' || isLieutenantAlbum(type)
     const belongs = (record: Row) => enemyPortrait && str(record.unitId) ? record.unitId === entry.id : match(record, entry)
-    const retiredPortrait = (outfit: string) => universe.slug === 'farm-life' && retiredPajamaOutfit(outfit)
+    const retiredPortrait = (outfit: string) => universe.slug === 'farm-life' && retiredNightOutfit(outfit)
     const sharedAssets = rows(shared.assets).filter(belongs)
     const approvedShared = bosses ? sharedAssets.filter(asset =>
       asset.neutralOwnerApproved === true || row(asset.approval).status === 'approved') : []

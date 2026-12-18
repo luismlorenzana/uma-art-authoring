@@ -43,7 +43,7 @@ The current v004 prompt leads with these relationships and uses the first soft b
 | Dual armchairs | Shared conversation with two characters | Two seated characters on separate chairs, with readable faces mainly toward the viewer; duo selection remains an owner/story decision |
 | Bedroom | Quiet bedside/resting and waking-up beats | Pillow-supported rest or a bed-edge seated shot when requested; maintain the familiar furniture and credible mattress support |
 
-Solo pajama splashes use a bed recline. Earlier window and sofa studies are historical. Wedding Night uses the AN01 bedside splash throughout. A Quiet Evening In and the companion morning use PJM01. There is no permanent per-character sitting or standing rule. Choose acting for the story beat and adjust framing around the approved character while keeping the selected room recognizable.
+Use the regular Dinner and Wedding outfit-date splashes when a Farm night scene calls for an illustration.
 
 ## Map a selected scene to a character study
 
@@ -57,16 +57,11 @@ Solo pajama splashes use a bed recline. Earlier window and sofa studies are hist
 
 The common room design leaves character outfits, personal details, expression and gesture open to individual art direction. The empty duo reference establishes two-chair staging; it does not select characters, author a duo event or mandate identical poses.
 
-## Married-life slots and delivery
+## Married-life delivery
 
-Use the existing `pajama-outfits`, `wedding-anniversary-outfits`, `pajama-splash` and `wedding-anniversary-splash`
-categories. Keep the Farm `storyId`, collection, look number, outfit asset ID, splash asset ID, and illustration
-scene ID together in the private handoff. See the [numbered wardrobe guide](../../farm-life-night-wardrobe.md)
-for the active slots, portraits, and matching bedside scenes.
-
-The armchair plates can support separately authored conversation scenes. A numbered solo look uses one bedside
-splash across its beats. The wedding-day illustration has its own scene. Verify the numbered scene and portrait
-bindings in the target game release and replay using the [publishing runbook](../../farm-life-publishing.md).
+Use the selected regular Dinner or Wedding base and publish its matching outfit-date splash. For the solo night
+scenes and saved replays, the game will use the new slot as it becomes available.
+See the [Farm publishing guide](../../farm-life-publishing.md).
 
 ## Complete prompt and provenance handoff
 

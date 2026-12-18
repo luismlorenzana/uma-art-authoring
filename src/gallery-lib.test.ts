@@ -117,7 +117,7 @@ it('puts the additional collections in each Farm character album and keeps their
     for (const character of ['zoe-vale', 'amber-reed']) {
       const page = galleryPage(mounts, '/gallery/farm-life/characters/' + character, new URLSearchParams('view=' + key))!
       expect(page).toContain(`/${key === "character-sprites" ? "sprites" : key}" aria-current="page">${key === "character-sprites" ? "Sprites" : category.label}</a>`)
-      expect(page.match(/<nav class="tabs"[\s\S]*?<\/nav>/)?.[0].match(/<a /g)).toHaveLength(9)
+      expect(page.match(/<nav class="tabs"[\s\S]*?<\/nav>/)?.[0].match(/<a /g)).toHaveLength(5)
       expect(page).toContain('No art in this collection yet.')
     }
   }
@@ -132,54 +132,13 @@ it('puts the additional collections in each Farm character album and keeps their
     { id: 'anniversary', character: 'Zoe & Vale', category: 'wedding-anniversary-splash', kind: 'splash', path: 'images/anniversary.png' },
   ] })
   put('art/universes/farm-life/images/anniversary.png')
-  const outfit = galleryPage(mounts, '/gallery/farm-life/characters/zoe-vale', new URLSearchParams('view=pajama-outfits'))!
-  expect(outfit).toContain('one.png')
-  expect(outfit).toContain('two.png')
-  expect(outfit).not.toContain('anniversary.png')
-  const extra = galleryPage(mounts, '/gallery/farm-life/characters/zoe-vale', new URLSearchParams('view=wedding-anniversary-splash'))!
-  expect(extra).toContain('images/anniversary.png')
-  expect(extra).not.toContain('one.png')
+  for (const category of ['pajama-outfits', 'wedding-anniversary-outfits', 'pajama-splash', 'wedding-anniversary-splash']) {
+    const page = galleryPage(mounts, '/gallery/farm-life/characters/zoe-vale', new URLSearchParams('view=' + category))
+    expect(page).not.toMatch(/one\.png|two\.png|anniversary\.png/)
+    expect(page).not.toContain('aria-current="page">' + category)
+    expect(galleryPage(mounts, '/gallery/farm-life/' + category, blank)).toBeNull()
+  }
   expect(galleryPage(mounts, '/gallery/farm-life/characters/zoe-vale', new URLSearchParams('view=splash'))).not.toContain('anniversary.png')
-  expect(galleryPage(mounts, '/gallery/cyberpunk/pajama-outfits', blank)).toBeNull()
-})
-
-it('shows the approved local revision of a numbered look ahead of its cached published copy', () => {
-  const { mounts, put } = fixture()
-  const version = 'work/farm-life/categories/pajama-outfits/characters/zoe-vale/v002'
-  put(version + '/manifest.json', { fullBodyAssets: [
-    { id: 'pjm05', character: 'Zoe & Vale', outfit: 'pajamas-5', image: 'revision.png', sha256: 'new-bytes', ownerApproved: true },
-  ] })
-  put(version + '/revision.png')
-  put('art/universes/farm-life/index.json', { looks: [
-    { id: 'pajama-outfits-zoe-vale-pjm05', character: 'Zoe & Vale', category: 'pajama-outfits', path: 'images/old.png', sha256: 'old-bytes' },
-    { id: 'pajama-outfits-zoe-vale-pjm06', character: 'Zoe & Vale', category: 'pajama-outfits', path: 'images/other.png', sha256: 'other-bytes' },
-  ] })
-  put('art/universes/farm-life/images/old.png')
-  put('art/universes/farm-life/images/other.png')
-  const page = galleryPage(mounts, '/gallery/farm-life/characters/zoe-vale', new URLSearchParams('view=pajama-outfits'))!
-  expect(page).toContain('revision.png')
-  expect(page).not.toContain('images/old.png')
-  expect(page).not.toContain('images/other.png')
-})
-
-it('filters retired Farm solo splashes from active studies and the published mirror', () => {
-  const { mounts, put } = fixture()
-  const root = 'work/farm-life/categories/pajama-splash/characters/zoe-vale/v001'
-  put(root + '/manifest.json', { assets: [
-    { id: 'pjm05-bed', image: 'keep-bed.png', title: 'Bed' },
-    { id: 'pjm03-bed', image: 'old-bed.png', title: 'Bed' },
-    { id: 'pjm05-couch', image: 'old-sofa.png', title: 'Couch' },
-  ] })
-  for (const file of ['keep-bed', 'old-bed', 'old-sofa']) put(root + '/' + file + '.png')
-  put('art/universes/farm-life/index.json', { looks: [
-    { id: 'zoe-vale-splash-pajamas-window', character: 'Zoe & Vale', kind: 'splash', path: 'images/old-window.png' },
-  ] })
-  put('art/universes/farm-life/images/old-window.png')
-  const path = '/gallery/farm-life/characters/zoe-vale'
-  const page = galleryPage(mounts, path, new URLSearchParams('view=pajama-splash'))!
-  expect(page).toContain('keep-bed.png')
-  expect(page).not.toMatch(/old-bed\.png|old-sofa\.png/)
-  expect(galleryPage(mounts, path, new URLSearchParams('view=splash'))).not.toContain('old-window.png')
 })
 
 it('keeps Farm Character Sprites in its own tab and shows local and published sprites there', () => {

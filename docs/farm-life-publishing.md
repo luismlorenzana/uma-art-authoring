@@ -13,8 +13,7 @@ with role `fresh-outfit-base`. The splash must have its own exact-image approval
 and splash together so Platform can verify the pairing.
 
 The Kimono slot can serve both confession beats. Meeting uses the dialogue portrait. Previously approved event
-paintings are historical. Keep their files and receipts available to retained editions. Numbered pajama and
-anniversary bedside art and duo splashes use their own collections.
+paintings are historical. Keep their files and receipts available to retained editions. Household visits use the regular Dinner slot. The wedding night uses the regular Wedding slot. Shared duo splashes use their own collection.
 
 ## Reconcile a ranked release batch
 
@@ -41,23 +40,14 @@ pnpm run publish farm-life "--only=$keys" --no-release --dry-run
 pnpm run publish farm-life "--only=$keys" --portraits --no-release --dry-run
 ```
 
-Review both plans. The first matches the normalized Character Art character name or look ID and includes outfits and splash PNGs. The portrait pass matches the character IDs in the portrait recipe, normally the local character folder keys. Verify the keys in each plan if their spellings differ. Use the [expression workflow](farm-life-expressions.md) and `pnpm farm:expressions check --manifest <selected-manifest> --actor <farm-story-id> --exceptions <local-report> --approved` to check the selected reviews for an audited Uma. The ten standard looks start at 106 reviews. The numbered wardrobe brings the base total to 146. Derive expected state counts from the selected looks, scene requirements and existing approval records. Keep exact hash/pixel verification and investigate missing or refused assets before publishing.
-
-Dry-run new numbered wardrobe and bedside selections by category before packing the game release. Wedding Night uses the AN01 bedside splash throughout. A Quiet Evening In and the companion morning use PJM01.
-
-```powershell
-pnpm run publish farm-life --category pajama-outfits "--only=$keys" --dry-run
-pnpm run publish farm-life --category wedding-anniversary-outfits "--only=$keys" --dry-run
-pnpm run publish farm-life --category pajama-splash "--only=$keys" --dry-run
-pnpm run publish farm-life --category wedding-anniversary-splash "--only=$keys" --dry-run
-```
+Review both plans. The first matches the normalized Character Art character name or look ID and includes outfits and splash PNGs. The portrait pass matches the character IDs in the portrait recipe, normally the local character folder keys. Verify the keys in each plan if their spellings differ. Use the [expression workflow](farm-life-expressions.md) and `pnpm farm:expressions check --manifest <selected-manifest> --actor <farm-story-id> --exceptions <local-report> --approved` to check the selected reviews for an audited Uma. The ten standard looks start at 106 reviews. Derive expected state counts from the selected looks, scene requirements and existing approval records. Keep exact hash/pixel verification and investigate missing or refused assets before publishing.
 
 ```powershell
 pnpm run publish farm-life "--only=$keys" --no-release
 pnpm run publish farm-life "--only=$keys" --portraits --no-release
 ```
 
-Save the live `art/universes/farm-life/index.json` and `art/universes/farm-life/portraits/index.json` from the Character Art bucket before the upload. Run the passes in order and stop on a nonzero exit. Run the authorized category passes without `--dry-run`, with wardrobe before matching splashes. Each pass checks the uploaded bytes and updates its index last. Read both indexes back and verify the selected entries against their approved SHA-256 values and expected counts. Compare the unselected entries with the saved indexes.
+Save the live `art/universes/farm-life/index.json` and `art/universes/farm-life/portraits/index.json` from the Character Art bucket before the upload. Run the passes in order and stop on a nonzero exit. Each pass checks the uploaded bytes and updates its index last. Read both indexes back and verify the selected entries against their approved SHA-256 values and expected counts. Compare the unselected entries with the saved indexes.
 
 Keep `--no-release` on both passes for a selected-character release. `--only` scopes the Character Art upload. The automatic Farm master-data release repacks the full published roster, which can produce different profile encodings even when the original PNG and crop are unchanged.
 
@@ -292,7 +282,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Profile publication failed' }
 
 The game-client readback downloads and validates the release's images and can take several minutes. To speed it up, download the exact candidate objects from the release bucket in batches with `gcloud storage cp --read-paths-from-stdin`. Put them at their bucket-relative paths under a private directory. Pass that directory as `--local` to `release:check` and leave the channel pointers live so the checker reads the actual candidate and latest versions.
 
-After promotion, read `latest` again and verify each selected character's dialogue manifest, expected approved outfit-date slots, any numbered wardrobe scenes in scope, and profile thumbnails. Check the earlier night scenes and their Library replays with the first numbered looks. The profiles command builds the full Character Art profile index from that release. For a selected-only thumbnail upload, use the existing Platform `buildProfilesIndex` helper with the selected characters' dialogue manifests from the promoted release. Verify the thumbnail bytes against that release and merge the selected rows into the live profile index. Verify the uploaded objects before updating the index with its generation precondition, then read the index back. Record the new and previous release versions and the selected character IDs in the private handoff.
+After promotion, read `latest` again and verify each selected character's dialogue manifest, expected approved outfit-date slots and profile thumbnails. Check that the selected Dinner and Wedding art matches the fresh bases. The profiles command builds the full Character Art profile index from that release. For a selected-only thumbnail upload, use the existing Platform `buildProfilesIndex` helper with the selected characters' dialogue manifests from the promoted release. Verify the thumbnail bytes against that release and merge the selected rows into the live profile index. Verify the uploaded objects before updating the index with its generation precondition, then read the index back. Record the new and previous release versions and the selected character IDs in the private handoff.
 
 ## Stage a standard Farm wardrobe
 

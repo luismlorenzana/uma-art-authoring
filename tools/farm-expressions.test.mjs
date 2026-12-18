@@ -11,21 +11,21 @@ function run(args, folder) { return spawnSync(process.execPath, ['--import', 'ts
 describe('Farm expression planner command', () => {
   it('writes a new private plan and refuses overwriting it or writing outside content', () => {
     const folder = fixture(), file = join(folder, 'reviews/plan.json')
-    expect(run(['plan', '--all-looks', '--out', file], folder).status).toBe(0)
+    expect(run(['plan', '--out', file], folder).status).toBe(0)
     const plan = JSON.parse(readFileSync(file, 'utf8'))
-    expect(plan.minimumReviews).toBe(146)
+    expect(plan.minimumReviews).toBe(106)
     const outfits = plan.rows.map(row => row.outfit)
-    expect(outfits.filter(outfit => outfit.startsWith('pajamas-'))).toEqual(['pajamas-1', 'pajamas-2', 'pajamas-5', 'pajamas-9', 'pajamas-10'])
+    expect(outfits.filter(outfit => outfit.startsWith('pajamas-'))).toEqual([])
     expect(run(['plan', '--out', file], folder).status).not.toBe(0)
     expect(run(['plan', '--out', join(dirname(folder), 'outside.json')], folder).stderr).toContain('under content/')
   })
   it('fails approval checking when a recorded state remains a candidate', () => {
     const folder = fixture(), manifest = join(folder, 'manifest.json')
-    writeFileSync(manifest, JSON.stringify({ outfits: ['pajamas-2'], assets: [{ outfit: 'pajamas-2', neutralOwnerApproved: true, outputs: [{ expression: 'tender', ownerApproved: true }, { expression: 'loving', ownerApproved: false }] }], faces: [{ expression: 'tender' }, { expression: 'loving' }] }))
+    writeFileSync(manifest, JSON.stringify({ outfits: ['wedding'], assets: [{ outfit: 'wedding', neutralOwnerApproved: true, outputs: ['happy', 'tender', 'tearful-joy'].map(expression => ({ expression, ownerApproved: true })).concat([ { expression: 'loving', ownerApproved: false }]) }], faces: ['happy', 'tender', 'loving', 'tearful-joy'].map(expression => ({ expression })) }))
     const coverage = run(['check', '--manifest', manifest], folder), approved = run(['check', '--manifest', manifest, '--approved'], folder)
     expect(coverage.status).toBe(0)
     expect(approved.status).toBe(1)
-    expect(JSON.parse(approved.stdout).problems).toEqual(['pajamas-2/loving: owner approval pending'])
+    expect(JSON.parse(approved.stdout).problems).toEqual(['wedding/loving: owner approval pending'])
     expect(JSON.parse(approved.stdout).approvalGranted).toBe(false)
   })
   it('requires the paired options and checks each audited face on the selected outfit', () => {

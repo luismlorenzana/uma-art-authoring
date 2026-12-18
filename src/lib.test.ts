@@ -85,7 +85,7 @@ describe('the approved collection', () => {
     expect(planPush(stale, { ...current.index, looks: [older] }, T2).index.looks).toContainEqual(older)
   })
 
-  it('leaves retired Farm pajamas in their manifests and excludes them from publication plans', () => {
+  it('leaves retired Farm pajamas in their manifests and withdraws their published rows from normal publication plans', () => {
     const base = temp()
     const dir = universe(base, 'farm-life', [{ id: 'rider-one-street', outfit: 'street' }])
     const categoryDir = universe(join(base, 'farm-life/categories'), 'pajama-outfits', [
@@ -93,10 +93,10 @@ describe('the approved collection', () => {
       { id: 'pjm05', outfit: 'pajamas-5' },
     ])
     const collection = readCollection('farm-life', dir)
-    expect(collection.looks.map(look => look.id)).toEqual(['rider-one-street', 'pajama-outfits-rider-one-pjm05'])
+    expect(collection.looks.map(look => look.id)).toEqual(['rider-one-street'])
     expect(readFileSync(join(categoryDir, 'manifest.json'), 'utf8')).toContain('pjm03')
     const active = planPush(collection, null, T1).index
-    const old = { ...active.looks[1]!, id: 'paw-elsewhere-pjm03', outfit: 'pajamas-3', character: 'Rider Elsewhere' }
+    const old = { ...active.looks[0]!, id: 'paw-elsewhere-pjm03', category: 'pajama-outfits', outfit: 'pajamas-3', character: 'Rider Elsewhere' }
     const plan = planPush(collection, { ...active, looks: [...active.looks, old] }, T2)
     expect(plan.withdrawn).toEqual([old.id])
     expect(plan.upload).toEqual([])
@@ -122,9 +122,10 @@ describe('the approved collection', () => {
     expect(scoped.publication.withdrawable).toEqual([])
     expect(bucket.index().looks.find(({ id }) => id === retired.id)).toEqual(retired)
     expect(() => push('cyberpunk', dir, temp(), bucket.remote, T2, { only: [retired.id] })).toThrow(/names no approved or published look/)
-    expect(() => push('cyberpunk', dir, temp(), bucket.remote, T2, { category: 'pajama-outfits' })).toThrow(/not supported/)
+    expect(() => push('cyberpunk', dir, temp(), bucket.remote, T2, { category: 'pajama-outfits' as never })).toThrow(/not supported/)
   })
-  it.each(['pajama-outfits', 'character-sprites'] as const)('publishes Farm %s with approval checks and preserves the other collections', (category) => {
+  it('publishes Farm sprites with approval checks and preserves the other collections', () => {
+    const category = 'character-sprites'
     const base = temp()
     const dir = universe(base, 'farm-life', [{ id: 'rider-one-street', outfit: 'street' }])
     const bucket = fakeRemote()
