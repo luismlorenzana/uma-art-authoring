@@ -85,7 +85,7 @@ Legacy `fullBodyAssets` remain source references. Curated still-image selections
 `categories/combat-sprites/approved/manifest.json` under the same role, matched by `unitId`.
 The folder command prepares each role from its existing cast records.
 
-Farm character albums use regular Base Art, Expressions and Splash Art. The regular Dinner slot serves
+Farm character albums use regular Base Art, Expressions and Splash Art. The regular Spring slot serves
 household visits, spouse birthdays and anniversaries. The regular Wedding slot serves the wedding night.
 Publish the matching base and splash through the [Farm publishing workflow](docs/farm-life-publishing.md).
 The former pajama and anniversary outfit and splash collections are kept in the local Farm work archive.

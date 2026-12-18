@@ -14,7 +14,7 @@ when a scene needs their exact beat. Optional work already closed by the owner s
 
 ## Regular night art
 
-Use the regular Dinner base for household visits, spouse birthdays and anniversaries. Use the regular Wedding base
+Use the regular Spring base for household visits, spouse birthdays and anniversaries. Use the regular Wedding base
 for the wedding night. The expression planner skips any archived night outfits in an imported manifest.
 
 ## Start from the current selection
