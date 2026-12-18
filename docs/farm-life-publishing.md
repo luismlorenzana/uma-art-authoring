@@ -13,7 +13,7 @@ with role `fresh-outfit-base`. The splash must have its own exact-image approval
 and splash together so Platform can verify the pairing.
 
 The Kimono slot can serve both confession beats. Meeting uses the dialogue portrait. Previously approved event
-paintings are historical. Keep their files and receipts available to retained editions. Household visits use the regular Dinner slot. The wedding night uses the regular Wedding slot. Shared duo splashes use their own collection.
+paintings are historical. Keep their files and receipts available to retained editions. Household visits use the regular Spring slot. The wedding night uses the regular Wedding slot. Shared duo splashes use their own collection.
 
 ## Reconcile a ranked release batch
 
@@ -282,7 +282,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Profile publication failed' }
 
 The game-client readback downloads and validates the release's images and can take several minutes. To speed it up, download the exact candidate objects from the release bucket in batches with `gcloud storage cp --read-paths-from-stdin`. Put them at their bucket-relative paths under a private directory. Pass that directory as `--local` to `release:check` and leave the channel pointers live so the checker reads the actual candidate and latest versions.
 
-After promotion, read `latest` again and verify each selected character's dialogue manifest, expected approved outfit-date slots and profile thumbnails. Check that the selected Dinner and Wedding art matches the fresh bases. The profiles command builds the full Character Art profile index from that release. For a selected-only thumbnail upload, use the existing Platform `buildProfilesIndex` helper with the selected characters' dialogue manifests from the promoted release. Verify the thumbnail bytes against that release and merge the selected rows into the live profile index. Verify the uploaded objects before updating the index with its generation precondition, then read the index back. Record the new and previous release versions and the selected character IDs in the private handoff.
+After promotion, read `latest` again and verify each selected character's dialogue manifest, expected approved outfit-date slots and profile thumbnails. Check that the selected Spring and Wedding art matches the fresh bases. The profiles command builds the full Character Art profile index from that release. For a selected-only thumbnail upload, use the existing Platform `buildProfilesIndex` helper with the selected characters' dialogue manifests from the promoted release. Verify the thumbnail bytes against that release and merge the selected rows into the live profile index. Verify the uploaded objects before updating the index with its generation precondition, then read the index back. Record the new and previous release versions and the selected character IDs in the private handoff.
 
 ## Stage a standard Farm wardrobe
 

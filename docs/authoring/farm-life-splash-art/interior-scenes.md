@@ -43,7 +43,7 @@ The current v004 prompt leads with these relationships and uses the first soft b
 | Dual armchairs | Shared conversation with two characters | Two seated characters on separate chairs, with readable faces mainly toward the viewer; duo selection remains an owner/story decision |
 | Bedroom | Quiet bedside/resting and waking-up beats | Pillow-supported rest or a bed-edge seated shot when requested; maintain the familiar furniture and credible mattress support |
 
-Use the regular Dinner and Wedding outfit-date splashes when a Farm night scene calls for an illustration.
+Use the regular Spring and Wedding outfit-date splashes when a Farm night scene calls for an illustration.
 
 ## Map a selected scene to a character study
 
@@ -59,7 +59,7 @@ The common room design leaves character outfits, personal details, expression an
 
 ## Married-life delivery
 
-Use the selected regular Dinner or Wedding base and publish its matching outfit-date splash. For the solo night
+Use the selected regular Spring or Wedding base and publish its matching outfit-date splash. For the solo night
 scenes and saved replays, the game will use the new slot as it becomes available.
 See the [Farm publishing guide](../../farm-life-publishing.md).
 
