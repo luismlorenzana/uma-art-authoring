@@ -12,12 +12,10 @@ It does not prescribe clothing, hair, accessories, proportions, pose, expression
 Use the owner's approved appearance and let the actual scene guide the acting. Additional expressions can be reviewed
 when a scene needs their exact beat. Optional work already closed by the owner stays closed until reopened.
 
-## Current numbered wardrobe
+## Regular night art
 
-**PJM01, PJM02, PJM05, PJM09 and PJM10** are the five active pajama slots. Use these original IDs for new work and
-for work resumed from older briefs. Each slot uses one bed-recline splash. The standing-near-window and seated-sofa
-solo splashes belong to study history across the standard and Pajama Splash sets. The game keeps the bedside image up
-through a solo night visit. The five Anniversary Night slots are AN01 through AN05.
+Use the regular Dinner base for household visits, spouse birthdays and anniversaries. Use the regular Wedding base
+for the wedding night. The expression planner skips any archived night outfits in an imported manifest.
 
 ## Start from the current selection
 
@@ -55,17 +53,11 @@ dialogue size and inspect the brow, fringe and mouth joins at native size.
 # The ten standard looks. The plan prints JSON to stdout.
 pnpm farm:expressions plan
 
-# All 20 current look slots, including the numbered wardrobes.
-pnpm farm:expressions plan --all-looks
-
-# A new night-look batch, using the game's actual portrait keys. Quote commas in PowerShell.
-pnpm farm:expressions plan --outfits 'pajamas-2,pajamas-5,wedding-anniversary-1'
-
 # An existing character: add her audited scene exceptions and carry every declared approval forward.
 pnpm farm:expressions plan --manifest content/authoring/character-universes/farm-life/characters/orchard-runner/v002/manifest.json --actor 9900001 --exceptions content/uma-farm/work/expression-requirements/w112-9527bd85.json
 
 # Save a new private plan without overwriting an earlier one.
-pnpm farm:expressions plan --all-looks --out content/authoring/review-plans/farm/v001/plan.json
+pnpm farm:expressions plan --out content/authoring/review-plans/farm/v001/plan.json
 ```
 
 Use the stable Farm story actor ID and the current selected standard portrait manifest in place of the invented
@@ -151,9 +143,7 @@ states for revision. Carry accepted states forward from prior reviews by their e
    an approved neutral portrait with the wrong label. The runtime can still reuse shared layers when a scene
    requests them, with the game's documented fallbacks.
 
-For numbered night looks, review sitting in Neutral, the pajama bedside in Tender and the formal bedside in Loving,
-then farewell and morning in Tender. Check solo, duo and Library replay at 844 × 390 and 667 × 375. The host wears
-the formal look on a birthday/anniversary; a visiting spouse uses pajamas. Use the fifth visit to check Stay the night.
+For household nights, review the Dinner base with Neutral, Tender and Loving. For the wedding night, review the regular Wedding base.
 An authored beat can choose another approved expression. One look does not imply four new splash images.
 
 Publish on the owner's instruction, using the [selected-character publishing runbook](farm-life-publishing.md).

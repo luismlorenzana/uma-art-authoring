@@ -85,30 +85,10 @@ Legacy `fullBodyAssets` remain source references. Curated still-image selections
 `categories/combat-sprites/approved/manifest.json` under the same role, matched by `unitId`.
 The folder command prepares each role from its existing cast records.
 
-Farm character albums have Pajama Outfits, Wedding Anniversary Outfits, Pajama Splash, and Wedding Anniversary
-Splash tabs. `pnpm farm:categories --dry-run` previews folder preparation for the existing Uma roster.
-
-The [current Farm wardrobe](docs/farm-life-expressions.md#current-numbered-wardrobe) uses **PJM01, PJM02, PJM05,
-PJM09 and PJM10**, with one bed-recline splash per slot. Existing study files can keep earlier briefs and approvals.
-Use the current slots for new work and rebuild local albums after updating the checkout.
-
-Work in `content/authoring/character-universes/farm-life/categories/<category>/characters/<key>/vNNN/`.
-An approved `active-study.json` beside the versions selects a manifest with `fullBodyAssets`
-for outfits or `assets` for splash art. Each asset needs its character, id, outfit, image,
-dimensions, SHA-256, and dated owner approval. Category-wide approved selections can instead
-live in `categories/<category>/approved/manifest.json`. Give each selection a unique id
-within that character's category. The ranked roster and baseline references are reused.
-
-For a numbered wardrobe that follows an approved collection, use the
-[night wardrobe comparison workflow](docs/farm-life-night-wardrobe.md). Check each
-look against its matching garment reference before expanding it into splash art.
-
-Publish a category with `pnpm run publish farm-life --category pajama-outfits --only <character-key> --dry-run`.
-Use `pajama-outfits`, `wedding-anniversary-outfits`, `pajama-splash`, or
-`wedding-anniversary-splash`. Remove `--dry-run` on the owner's publishing instruction.
-The index carries the category to Character Art, where it has its own heading on the
-character's page. These extra collections have their own approval and publication records.
-Category publishing updates Character Art. The game release packs the selected standard and numbered night splashes.
+Farm character albums use regular Base Art, Expressions and Splash Art. The regular Dinner slot serves
+household visits, spouse birthdays and anniversaries. The regular Wedding slot serves the wedding night.
+Publish the matching base and splash through the [Farm publishing workflow](docs/farm-life-publishing.md).
+The former pajama and anniversary outfit and splash collections are kept in the local Farm work archive.
 
 `pnpm rosters --dry-run` checks the three rosters and their full-body baselines against the existing
 ranked baseline library. `pnpm rosters` fills missing character folders, references, and briefs,
@@ -276,8 +256,7 @@ Preserve existing approvals and use new version paths for revisions. Publishing 
 ## Farm Life facial expressions
 
 Use the [Farm expression workflow](docs/farm-life-expressions.md) for the 106-state standard checklist.
-Run `pnpm farm:expressions plan` for the baseline. Use `--all-looks` to include numbered pajamas and anniversary
-looks in a blank plan. For character work, pass `--actor <farm-story-id> --exceptions <local-report>` to add the
+Run `pnpm farm:expressions plan` for the baseline. looks in a blank plan. For character work, pass `--actor <farm-story-id> --exceptions <local-report>` to add the
 Uma's audited scene needs. Existing approved sets carry forward from the selected manifest. The private Farm
 `README.md` and `handoff.md` identify current work.
 

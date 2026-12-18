@@ -2,9 +2,9 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { root, content } from '../paths.mjs'
-import { additionalFarmLooks, planFarmExpressions, readActorExpressionExceptions, readReviewManifest, readSceneRequirements, standardExpressionReviews } from '../src/farm-expression-plan.ts'
+import { planFarmExpressions, readActorExpressionExceptions, readReviewManifest, readSceneRequirements, standardExpressionReviews } from '../src/farm-expression-plan.ts'
 import { ownerPrivatePath } from '../src/owner-private-boundary.ts'
-const usage = 'pnpm farm:expressions plan|check [--manifest <file> | --outfits <keys> | --all-looks] [--actor <id> --exceptions <file>] [--requirements <file>] [--approved] [--out <new-content-file>]'
+const usage = 'pnpm farm:expressions plan|check [--manifest <file> | --outfits <keys>] [--actor <id> --exceptions <file>] [--requirements <file>] [--approved] [--out <new-content-file>]'
 try {
   const [command, ...args] = process.argv.slice(2)
   if (!command || command === '--help') { console.log(usage); process.exit(0) }
@@ -13,7 +13,7 @@ try {
   for (let i = 0; i < args.length; i++) {
     const flag = args[i]
     if (flags.has(flag)) throw Error('Repeated flag: ' + flag)
-    if (['--all-looks', '--approved'].includes(flag)) flags.set(flag, true)
+    if (['--approved'].includes(flag)) flags.set(flag, true)
     else if (['--manifest', '--outfits', '--actor', '--exceptions', '--requirements', '--out'].includes(flag) && args[i + 1] && !args[i + 1].startsWith('--')) flags.set(flag, args[++i])
     else throw Error(usage)
   }
@@ -28,7 +28,7 @@ try {
     if (ownerPrivatePath(actual)) throw Error('Choose a standard authoring input')
     return JSON.parse(await fs.readFile(actual, 'utf8'))
   }
-  const manifest = flags.has('--manifest') ? readReviewManifest(await json(flags.get('--manifest'))) : readReviewManifest({ outfits: flags.has('--outfits') ? flags.get('--outfits').split(',') : [...Object.keys(standardExpressionReviews), ...(flags.has('--all-looks') ? additionalFarmLooks : [])] })
+  const manifest = flags.has('--manifest') ? readReviewManifest(await json(flags.get('--manifest'))) : readReviewManifest({ outfits: flags.has('--outfits') ? flags.get('--outfits').split(',') : Object.keys(standardExpressionReviews) })
   const scenes = flags.has('--requirements') ? readSceneRequirements(await json(flags.get('--requirements'))) : {}
   const audited = flags.has('--exceptions') ? readActorExpressionExceptions(await json(flags.get('--exceptions')), flags.get('--actor')) : undefined
   const plan = planFarmExpressions(manifest, scenes, audited)

@@ -349,12 +349,12 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
   const categoryCharacters = new Set([...collection.looks, ...collection.refused].flatMap((look) =>
     look.category && look.character ? [look.category + '/' + keyOf(look.character)] : []))
   const chosen = (look: SelectableLook) => {
+    if (retiredFarmArt(collection.universe, look)) return !select || select(look)
     if (look.category && !supportsCategory(collection.universe, look.category)) return false
     if (look.duo && !heldDuos.has(look.duo.id)) return false
     // Frozen standard paintings remain available to the current edition until its separate cutover.
     if (collection.universe === 'farm-life' && look.kind === 'splash' && !look.category && !farmOutfitSplashSlot(look)) return false
     if (select) return select(look)
-    if (retiredFarmArt(collection.universe, look)) return true
     return look.category ? categoryCharacters.has(look.category + '/' + keyOf(look.character)) : held.has(keyOf(look.character))
   }
   const before = new Map((remote?.looks ?? []).map((l) => [l.id, l]))

@@ -7,7 +7,7 @@
 // Each character's own collection (`characters/<key>/`, P174) adds hers, so a universe may have no shared folder at all.
 // A push changes only the characters it reads (all held here, or those `--only` names); every other character's pieces
 // and states stay in the recipe as the bucket has them (P189).
-import { retiredPajamaOutfit } from './farm-night-art.mjs'
+import { retiredNightOutfit } from './farm-night-art.mjs'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -134,7 +134,7 @@ export function readPortraits(universe: string, dir: string, only: readonly stri
     const mine = Object.entries(names).filter(([id, n]) => KEBAB.test(id) && typeof n === 'string' && wanted(id)).map(([id, n]) => ({ id, name: n as string }))
     for (const c of mine) if (!characters.some((x) => x.id === c.id)) characters.push(c)
     const retired = new Set(strings(src.manifest.retiredOutfits))
-    const retiredByScope = (outfit: string) => universe === 'farm-life' && retiredPajamaOutfit(outfit)
+    const retiredByScope = (outfit: string) => universe === 'farm-life' && retiredNightOutfit(outfit)
     const ownOutfits = strings(src.manifest.outfits).filter((o) => !retired.has(o) && !retiredByScope(o)), ownExpressions = strings(src.manifest.expressions)
     if (mine.length) { union(outfits, ownOutfits); union(expressions, ownExpressions) }
     const neutral = ownExpressions[0] ?? 'neutral'

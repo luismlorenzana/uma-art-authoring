@@ -114,7 +114,7 @@ in its normal section and separate its verdict from the base approval.
 
 | Pass | Standard workflow |
 | --- | --- |
-| Outfits | Use the established Farm Spring base and outfit keys. Record the exact identity and garment references. Use the [numbered night wardrobe workflow](farm-life-night-wardrobe.md) for those categories. |
+| Outfits | Use the established Farm Spring base and outfit keys. Record the exact identity and garment references. Use the regular Dinner base for household visits and Wedding for the wedding night. |
 | Expressions | Use the [Farm expression workflow](farm-life-expressions.md) and the approved full-body image for the exact outfit. |
 | Splash Art | Use the approved outfit and expression for the scene. Follow the scene's normal Farm art packet and review process. |
 | Sprites | Follow the [Farm Character Sprites workflow](farm-character-sprites.md) using the approved Farm design and the requested outfit. |

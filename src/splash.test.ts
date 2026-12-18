@@ -78,7 +78,7 @@ describe('the splash art', () => {
     expect(retiredFarmArt('farm-life', { category: 'pajama-outfits', shortId: 'PJM03' })).toBe(true)
     expect(retiredFarmArt('farm-life', { category: 'pajama-splash', outfit: 'pajamas-8' })).toBe(true)
     expect(retiredFarmArt('farm-life', { category: 'pajama-splash', title: 'PJM05 Sofa' })).toBe(true)
-    expect(retiredFarmArt('farm-life', { category: 'pajama-splash', title: 'PJM05 Bed Recline' })).toBe(false)
+    expect(retiredFarmArt('farm-life', { category: 'pajama-splash', title: 'PJM05 Bed Recline' })).toBe(true)
     for (const id of ['pilot-splash-wedding-night-seated', 'quiet-evening-loving', 'pajamas-recline']) {
       expect(retiredFarmArt('farm-life', { kind: 'splash', id })).toBe(true)
       expect(retiredFarmArt('high-fantasy', { kind: 'splash', id })).toBe(false)

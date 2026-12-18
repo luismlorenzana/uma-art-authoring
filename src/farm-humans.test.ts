@@ -61,7 +61,7 @@ test('keeps Farm Human references until an approved baseline appears in Characte
   expect(pending).toContain('Spring Baseline')
   expect(pending).toContain('Authoring references')
 
-  const routes = ['expressions', 'splash-art', 'sprites', 'pajama-outfits'].map(section =>
+  const routes = ['expressions', 'splash-art', 'sprites'].map(section =>
     `/character-art/uma-farm/human/fern-guide/${section}`)
   for (const route of routes) {
     expect(render(route)).toContain('Approve a Farm baseline in Base Art')

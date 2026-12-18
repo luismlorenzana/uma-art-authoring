@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { additionalFarmLooks, farmExpressions, planFarmExpressions, readActorExpressionExceptions, readReviewManifest, readSceneRequirements, standardExpressionReviews } from './farm-expression-plan.js'
+import { farmExpressions, planFarmExpressions, readActorExpressionExceptions, readReviewManifest, readSceneRequirements, standardExpressionReviews } from './farm-expression-plan.js'
 
 const standardLooks = Object.keys(standardExpressionReviews)
 const legacyLooks = [...standardLooks, 'pajamas-playful', 'wedding-night']
 
 describe('Farm scene-based expression reviews', () => {
-  it('plans the game packet minimums for standard and numbered looks', () => {
+  it('plans the game packet minimums for the regular wardrobe', () => {
     expect(standardLooks).toHaveLength(10)
     const standard = planFarmExpressions({ outfits: standardLooks })
     expect(standard.minimumReviews).toBe(106)
@@ -15,27 +15,19 @@ describe('Farm scene-based expression reviews', () => {
     ])
     expect(standard.rows.find(row => row.outfit === 'swimsuit')?.expressions).toContain('thinking')
     expect(standard.rows.find(row => row.outfit === 'swimsuit')?.expressions).toContain('shy')
-    expect(additionalFarmLooks.filter(outfit => outfit.startsWith('pajamas-'))).toEqual(['pajamas-1', 'pajamas-2', 'pajamas-5', 'pajamas-9', 'pajamas-10'])
-    const added = planFarmExpressions({ outfits: additionalFarmLooks })
-    expect(added.minimumReviews).toBe(40)
-    expect(added.rows.find(r => r.outfit === 'pajamas-1')?.expressions).toHaveLength(10)
-    expect(added.rows.find(r => r.outfit === 'wedding-anniversary-1')?.expressions).toEqual(['neutral', 'shy', 'flustered', 'tender', 'loving', 'sleepy'])
-    expect(added.rows.filter(r => !r.outfit.endsWith('-1')).every(r => r.expressions.join(',') === 'neutral,tender,loving')).toBe(true)
-    const full = planFarmExpressions({ outfits: [...standardLooks, ...additionalFarmLooks] })
-    expect(full.minimumReviews).toBe(146)
-    expect(full.requiredSharedExpressions).toHaveLength(15)
+
   })
   it('leaves retired numbered outfits in the manifest without asking for reviews', () => {
     const manifest = { outfits: ['pajamas-3', 'pajamas-5', 'pajamas-8'] }
-    expect(planFarmExpressions(manifest).rows.map(row => row.outfit)).toEqual(['pajamas-5'])
+    expect(planFarmExpressions(manifest).rows.map(row => row.outfit)).toEqual([])
     expect(manifest.outfits).toEqual(['pajamas-3', 'pajamas-5', 'pajamas-8'])
   })
   it('carries an existing complete approval forward without pruning images or expressions', () => {
     const manifest = { outfits: legacyLooks, assets: legacyLooks.map(outfit => ({ outfit, neutralOwnerApproved: true, outputs: farmExpressions.filter(e => e !== 'neutral').map(expression => ({ expression, ownerApproved: true })) })), faces: farmExpressions.filter(e => e !== 'neutral').map(expression => ({ expression })) }
     const before = structuredClone(manifest), plan = planFarmExpressions(manifest)
-    expect(plan.minimumReviews).toBe(122)
-    expect(plan.plannedReviews).toBe(192)
-    expect(plan.carriedForwardAdditional).toBe(70)
+    expect(plan.minimumReviews).toBe(106)
+    expect(plan.plannedReviews).toBe(160)
+    expect(plan.carriedForwardAdditional).toBe(54)
     expect(plan.rows.every(r => !r.pendingOwnerApproval.length && !r.missingCompositions.length && !r.missingSharedFaces.length)).toBe(true)
     expect(manifest).toEqual(before)
     expect(plan.approvalGranted).toBe(false)
@@ -45,22 +37,14 @@ describe('Farm scene-based expression reviews', () => {
     expect(planFarmExpressions({ outfits: ['swimsuit'] }, { swimsuit: ['surprised'] }).minimumReviews).toBe(8)
     expect(() => planFarmExpressions({ outfits: ['orchard-visit'] })).toThrow(/explicit outfit mapping/)
     expect(planFarmExpressions({ outfits: ['orchard-visit'] }, { 'orchard-visit': ['happy'] }).rows[0]?.expressions).toEqual(['neutral', 'happy'])
-    expect(() => planFarmExpressions({ outfits: ['pajamas-11'] })).toThrow()
     expect(() => planFarmExpressions({ outfits: ['swimsuit'] }, { winter: ['angry'] })).toThrow(/unselected outfit/)
     expect(() => planFarmExpressions({ outfits: ['constructor'] })).toThrow(/explicit outfit mapping/)
   })
-  it('adds only 27 new reviews when extending an already approved standard family', () => {
-    const manifest = { outfits: [...legacyLooks, ...additionalFarmLooks.filter(outfit => outfit !== 'pajamas-1')], assets: legacyLooks.map(outfit => ({ outfit, neutralOwnerApproved: true, outputs: farmExpressions.filter(e => e !== 'neutral').map(expression => ({ expression, ownerApproved: true })) })), faces: farmExpressions.filter(e => e !== 'neutral').map(expression => ({ expression })) }
-    const plan = planFarmExpressions(manifest)
-    expect(plan.plannedReviews).toBe(219)
-    expect(plan.rows.flatMap(r => r.pendingOwnerApproval)).toHaveLength(27)
-    expect(plan.rows.flatMap(r => r.missingSharedFaces)).toHaveLength(0)
-  })
   it('distinguishes a missing review from a review still awaiting the owner', () => {
-    const plan = planFarmExpressions(readReviewManifest({ outfits: ['pajamas-2'], assets: [{ outfit: 'pajamas-2', neutralOwnerApproved: true, outputs: [{ expression: 'tender', ownerApproved: false }] }], faces: [{ expression: 'tender' }] }))
-    expect(plan.rows[0]?.missingCompositions).toEqual(['loving'])
-    expect(plan.rows[0]?.pendingOwnerApproval).toEqual(['tender', 'loving'])
-    expect(plan.rows[0]?.missingSharedFaces).toEqual(['loving'])
+    const plan = planFarmExpressions(readReviewManifest({ outfits: ['wedding'], assets: [{ outfit: 'wedding', neutralOwnerApproved: true, outputs: [{ expression: 'tender', ownerApproved: false }] }], faces: [{ expression: 'tender' }] }))
+    expect(plan.rows[0]?.missingCompositions).toEqual(['happy', 'loving', 'tearful-joy'])
+    expect(plan.rows[0]?.pendingOwnerApproval).toEqual(['happy', 'tender', 'loving', 'tearful-joy'])
+    expect(plan.rows[0]?.missingSharedFaces).toEqual(['happy', 'loving', 'tearful-joy'])
   })
   it('keeps the shipped face per outfit and distinguishes unlisted actors from audited empty rows', () => {
     const exception = { outfit: 'dinner', requested: 'embarrassed', shippedFace: 'flustered', baselineFace: 'shy',

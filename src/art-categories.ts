@@ -2,10 +2,6 @@
 export const farmCategories = {
   'character-sprites': { label: 'Character Sprites', kind: 'look' },
   'duo-splash': { label: 'Duo Splash Art', kind: 'splash' },
-  'pajama-outfits': { label: 'Pajama Outfits', kind: 'look' },
-  'wedding-anniversary-outfits': { label: 'Wedding Anniversary Outfits', kind: 'look' },
-  'pajama-splash': { label: 'Pajama Splash', kind: 'splash' },
-  'wedding-anniversary-splash': { label: 'Wedding Anniversary Splash', kind: 'splash' },
 } as const
 
 export const cyberpunkCategories = {
