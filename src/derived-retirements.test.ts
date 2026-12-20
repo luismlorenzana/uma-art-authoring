@@ -53,6 +53,13 @@ describe('the derived art retirement inventory', () => {
     const next = planPush(collection, before, '2026-01-03', undefined, new Set(), splashes)
     expect(next.withdrawn).toEqual(['old-duo', 'old-one'])
     expect(next.index.looks.map(look => look.id)).toEqual(['base', 'new-one'])
+
+    const replacement = { ...collection, looks: collection.looks.map(look =>
+      look.id === 'old-one' ? { ...look, sha256: newHash } : look) }
+    const scoped = planPush(replacement, before, '2026-01-03', look => look.id === 'base', new Set(), splashes)
+    expect(scoped.withdrawn).toEqual(['old-duo', 'old-one'])
+    expect(scoped.index.looks.map(look => look.id)).toEqual(['base', 'new-one'])
+    expect(scoped.upload).toEqual([])
   })
 
   it('withdraws old sprites while preserving current sprites, Base Art and splash rows across a scoped publish', () => {
