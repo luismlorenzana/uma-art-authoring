@@ -143,7 +143,7 @@ it('retains exact published IDs and unpainted roster identities across standard 
     const farm = universe === 'farm-life'
     const hash = digest(png())
     const scene = farm ? 'date-look-spring' : 'scene-one'
-    const entry = { id: 'look-one', character: 'Pilot One', outfit: farm ? 'spring' : 'street', image: 'normal.png', sha256: hash, width: 20, height: 30,
+    const entry = { id: 'look-one', character: 'Pilot One', outfit: universe === 'cyberpunk' ? 'outdoors' : 'spring', image: 'normal.png', sha256: hash, width: 20, height: 30,
       approval: { status: 'approved', by: 'owner', imageSha256: hash }, ...(farm ? { wardrobeRevision: 'farm-outfit-dates-v1' } : {}) }
     f.put(join(root, 'approved/manifest.json'), { assets: [entry] })
     f.put(join(root, 'approved/normal.png'), png())

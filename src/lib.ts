@@ -12,7 +12,7 @@ import { FLAG_SCRIPT } from './flag.js'
 import { categoryFolder, artCategories, categoriesFor, retiredCyberpunkBaseArt, supportsCategory, type ArtCategory } from './art-categories.js'
 import { authoring, content, SITE } from '../paths.mjs'
 import { DUO_CATEGORY, duoDocument, duoStudy, readDuoRoster, type DuoAttribution } from './duos.js'
-import { retiredFarmArt } from './farm-night-art.mjs'
+import { retiredFarmArt, retiredFarmHistoricalBaseArt } from './farm-night-art.mjs'
 import { ownerPrivatePath } from './owner-private-boundary.js'
 export { authoring, content, SITE } from '../paths.mjs'
 
@@ -345,7 +345,8 @@ export const newest = (a: number | null, b: number | null | undefined): number |
  * elsewhere isn't a withdrawal. Naming her with --only takes her looks off.
  */
 export function planPush(collection: Collection, remote: UniverseIndex | null, now: string, select?: Selection): PushPlan {
-  const retired = (look: SelectableLook) => collection.universe === 'cyberpunk' && !look.kind && !look.category && retiredCyberpunkBaseArt(look)
+  const retired = (look: SelectableLook) => (collection.universe === 'farm-life' && retiredFarmHistoricalBaseArt(look)) ||
+    (collection.universe === 'cyberpunk' && !look.kind && !look.category && retiredCyberpunkBaseArt(look))
   const current = collection.looks.filter((look) => !retired(look))
   const held = heldCharacters(collection)
   const heldDuos = new Set([...collection.looks, ...collection.refused].flatMap(look => look.duo ? [look.duo.id] : []))
