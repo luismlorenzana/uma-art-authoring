@@ -344,8 +344,9 @@ export const newest = (a: number | null, b: number | null | undefined): number |
  * Without one, a published look of a character this machine doesn't hold at all stays too (P189): her folder being
  * elsewhere isn't a withdrawal. Naming her with --only takes her looks off.
  */
-export function planPush(collection: Collection, remote: UniverseIndex | null, now: string, select?: Selection, retiredSprites: ReadonlySet<string> = new Set()): PushPlan {
+export function planPush(collection: Collection, remote: UniverseIndex | null, now: string, select?: Selection, retiredSprites: ReadonlySet<string> = new Set(), retiredSplashes: ReadonlySet<string> = new Set()): PushPlan {
   const retired = (look: SelectableLook) =>
+    ((look.kind === 'splash' || look.category === 'duo-splash') && !!look.sha256 && retiredSplashes.has(look.sha256)) ||
     ((look.category === 'character-sprites' || look.category === 'combat-sprites') && !!look.sha256 && retiredSprites.has(look.sha256)) ||
     (collection.universe === 'farm-life' && !look.category && retiredFarmHistoricalOutfit(look.outfit)) ||
     (collection.universe === 'cyberpunk' && !look.category && retiredCyberpunkBaseArt(look))
@@ -620,7 +621,7 @@ export interface PushResult {
  * against the bucket's own size and MD5, then writes the index and, locally, the published flags. Nothing is deleted in
  * the bucket: a withdrawn look leaves the index and its file stays, with the bucket's older versions.
  */
-export function push(universe: string, dir: string, mirrorDir: string, remote: Remote, now: string, options: { dryRun?: boolean; only?: readonly string[]; category?: ArtCategory; retiredSprites?: ReadonlySet<string> } = {}): PushResult {
+export function push(universe: string, dir: string, mirrorDir: string, remote: Remote, now: string, options: { dryRun?: boolean; only?: readonly string[]; category?: ArtCategory; retiredSprites?: ReadonlySet<string>; retiredSplashes?: ReadonlySet<string> } = {}): PushResult {
   if (options.category && !supportsCategory(universe, options.category)) throw new Error('This art category is not supported in ' + universe + '.')
   const collection = readCollection(universe, dir)
   const there = remote.read(INDEX)
@@ -642,7 +643,7 @@ export function push(universe: string, dir: string, mirrorDir: string, remote: R
     look.category === options.category && look.character ? [keyOf(look.character)] : []))
   const plan = planPush(collection, before, now, options.category
     ? (look) => look.category === options.category && (selected ? selected(look) : retiredFarmArt(universe, look) || heldCategory.has(keyOf(look.character)))
-    : selected, options.retiredSprites)
+    : selected, options.retiredSprites, options.retiredSplashes)
   const result: PushResult = {
     universe, uploaded: plan.upload.map((l) => l.id), unchanged: plan.unchanged, withdrawn: plan.withdrawn, kept: plan.kept, refused: collection.refused,
     indexed: !plan.same, publication: publicationOf(collection, options.dryRun ? before : plan.index, now), flagged: [],

@@ -63,7 +63,8 @@ export async function planQuestPublication(authoring: string, retired: DerivedRe
   const add = (actor: Actor, category: string, id: string, label: string, bytes: Buffer, width: number, height: number) => {
     if (!safeAlbumId(id) || !label || !width || !height) throw new Error('Quest album asset has an invalid identity or dimensions')
     const sha256 = digest(bytes), folder = `uma-quest/${actor.role}/${category}`
-    if ((category === 'expressions' && retired.expressions.has(sha256)) || (category === 'sprites' && retired.sprites.has(sha256))) return false
+    if ((category === 'expressions' && retired.expressions.has(sha256)) || (category === 'sprites' && retired.sprites.has(sha256)) ||
+        (category === 'splash-art' && retired.splashes.has(sha256))) return false
     const path = `${folder}/images/${id}.${sha256.slice(0, 16)}.png`
     if (media.has(path)) throw new Error('Duplicate Quest album object')
     media.set(path, bytes)
@@ -150,8 +151,9 @@ export async function planQuestPublication(authoring: string, retired: DerivedRe
     for (const [home, category, field, count] of [[join(actor.folder, 'splash-art'), 'splash-art', 'assets', 'splash'],
       [spriteHome, 'sprites', 'fullBodyAssets', 'sprite']] as const) {
       const selected = study(home)
+      const retiredCategory = category === 'sprites' ? retired.sprites : retired.splashes
       for (const asset of rows(selected.manifest[field])) {
-        if (!approved(asset.approval) || category === 'sprites' && retired.sprites.has(text(asset.sha256))) continue
+        if (!approved(asset.approval) || retiredCategory.has(text(asset.sha256))) continue
         const image = source(selected.dir, asset.image, asset.sha256)
         if (image.width !== asset.width || image.height !== asset.height) throw new Error('Approved Quest art dimensions changed')
         if (add(actor, category, text(asset.id), text(asset.title) || title(text(asset.outfit ?? asset.scene ?? asset.id)), image.bytes, image.width, image.height)) counts[count]++

@@ -192,7 +192,7 @@ mapping unit IDs to names. Cast sync preserves these names while using the sourc
 for folder paths, IDs and references.
 The standard publisher withdraws the historical Farm Kimono and Dinner looks and the historical Cyberpunk Street, Quarters, Ship Casual, and Expedition looks, including their outfit-bound portraits and splashes. Existing local study records remain available for history. The game-specific release processes handle current media bindings and storage retirement.
 
-The standard portrait and sprite publishers honor the signed derived-art retirement inventory for each game. A retired image's exact digest is withheld. Newer approved versions can publish under the same identity.
+The standard portrait, sprite, and splash publishers honor the signed derived-art retirement inventory for each game. A retired image's exact digest is withheld. Newer approved versions can publish under the same identity.
 
 On the owner's publishing instruction, run `pnpm run publish <universe> [--enemies | --portraits] [--only <ids>]`.
 `--dry-run` plans a publish using existing bucket metadata. The publisher uses the existing scoped Google Cloud CLI configuration and bucket.
