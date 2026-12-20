@@ -19,6 +19,7 @@ import {
 import { FLAG_SCRIPT } from './flag.js'
 import { ownerPrivatePath } from './owner-private-boundary.js'
 import { unifiedBosses } from './bosses-layout.mjs'
+import { retiredCyberpunkBaseArt } from './art-categories.js'
 
 export const ENEMY_SITE = 'https://uma-platform.web.app/enemy-art'
 export const ENEMY_APP = 'Uma Enemy Art'
@@ -111,8 +112,7 @@ export function readEnemies(universe: string, dir: string): EnemyCollection {
   }
   for (const { dir: sourceDir, assets, lookNames, kind: sourceKind } of sources) for (const asset of assets) {
     if (!object(asset)) continue
-    if (universe === 'cyberpunk' && (asset.baseArtNumber === 6 ||
-      /^(?:armor-helmet|helmeted-(?:(?:full-combat|space-body|body|combat)-)?armor)$/i.test(String(asset.look)))) continue
+    if (universe === 'cyberpunk' && retiredCyberpunkBaseArt({ baseArtNumber: asset.baseArtNumber, look: asset.look })) continue
     const unitId = text(asset.unitId)
     const humanBase = universe === 'cyberpunk' && sourceDir === dir && !!unitId && KEBAB.test(unitId) &&
       typeof asset.baseArtNumber === 'number' && [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12].includes(asset.baseArtNumber)
@@ -216,11 +216,13 @@ export interface EnemyPlan {
 
 /** What a push sends, as `art:push` plans a universe's looks: a look published with the same picture keeps its date. */
 export function planEnemyPush(collection: EnemyCollection, remote: EnemyIndex | null, now: string, select?: EnemySelection): EnemyPlan {
+  const retired = (look: { look: string }) => collection.game === 'cyberpunk' && retiredCyberpunkBaseArt(look)
+  const current = collection.looks.filter((look) => !retired(look))
   const chosen = (look: { id: string; faction: string; character: string; unitId?: string | null }) => !select || select(look)
   const before = new Map((remote?.looks ?? []).map((l) => [l.id, l]))
   const damaged = new Set(collection.refused.filter((r) => r.kind === 'damaged').map((r) => r.id))
   const upload: ApprovedEnemy[] = [], looks: PublishedEnemy[] = [], listed = new Set<string>()
-  for (const look of collection.looks) {
+  for (const look of current) {
     // A shared look from the legacy split manifests has one index row.
     if (listed.has(look.id)) continue
     listed.add(look.id)
@@ -233,10 +235,10 @@ export function planEnemyPush(collection: EnemyCollection, remote: EnemyIndex | 
       ...(look.shared ? { kind: 'base' as const } : look.kind === 'casual' || look.kind === 'lieutenant' ? { kind: look.kind } : {}),
     })
   }
-  const here = new Set(collection.looks.map((l) => l.id))
+  const here = new Set(current.map((l) => l.id))
   const gone = [...before.values()].filter((l) => !here.has(l.id))
-  const kept = gone.filter((l) => damaged.has(l.id) || !chosen(l))
-  const withdrawn = gone.filter((l) => !damaged.has(l.id) && chosen(l)).map((l) => l.id).sort()
+  const kept = gone.filter((l) => !retired(l) && (damaged.has(l.id) || !chosen(l)))
+  const withdrawn = gone.filter((l) => retired(l) || (!damaged.has(l.id) && chosen(l))).map((l) => l.id).sort()
   const place = new Map(collection.order.map((id, i) => [id, i]))
   const all = [...looks, ...kept].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity))
   // The listed looks' factions, in the album's order; a kept look's faction the album no longer names keeps its old title.

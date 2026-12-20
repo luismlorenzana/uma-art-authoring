@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FLAG_SCRIPT } from './flag.js'
-import { categoryFolder, artCategories, categoriesFor, supportsCategory, type ArtCategory } from './art-categories.js'
+import { categoryFolder, artCategories, categoriesFor, retiredCyberpunkBaseArt, supportsCategory, type ArtCategory } from './art-categories.js'
 import { authoring, content, SITE } from '../paths.mjs'
 import { DUO_CATEGORY, duoDocument, duoStudy, readDuoRoster, type DuoAttribution } from './duos.js'
 import { retiredFarmArt } from './farm-night-art.mjs'
@@ -222,6 +222,7 @@ export function readCollection(universe: string, dir: string): Collection {
   }
   for (const { asset, collection, kind, category, id: named, locate } of sources) {
     if (!object(asset) || retiredFarmArt(universe, { ...asset, id: named ?? asset.id, kind, category })) continue
+    if (universe === 'cyberpunk' && !kind && !category && retiredCyberpunkBaseArt({ baseArtNumber: asset.baseArtNumber, outfit: asset.outfit })) continue
     const standardFarmSplash = universe === 'farm-life' && kind === 'splash' && !category
     if (standardFarmSplash && !farmOutfitSplashSlot({ ...asset, id: named ?? asset.id })) continue
     const id = named ?? text(asset.id) ?? '(no id)', given = text(asset.image), image = locate(given), who = text(asset.character)
@@ -344,6 +345,8 @@ export const newest = (a: number | null, b: number | null | undefined): number |
  * elsewhere isn't a withdrawal. Naming her with --only takes her looks off.
  */
 export function planPush(collection: Collection, remote: UniverseIndex | null, now: string, select?: Selection): PushPlan {
+  const retired = (look: SelectableLook) => collection.universe === 'cyberpunk' && !look.kind && !look.category && retiredCyberpunkBaseArt(look)
+  const current = collection.looks.filter((look) => !retired(look))
   const held = heldCharacters(collection)
   const heldDuos = new Set([...collection.looks, ...collection.refused].flatMap(look => look.duo ? [look.duo.id] : []))
   const categoryCharacters = new Set([...collection.looks, ...collection.refused].flatMap((look) =>
@@ -360,7 +363,7 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
   const before = new Map((remote?.looks ?? []).map((l) => [l.id, l]))
   const damaged = new Set(collection.refused.filter((r) => r.kind === 'damaged').map((r) => r.id))
   const upload: ApprovedLook[] = [], looks: PublishedLook[] = []
-  for (const look of collection.looks) {
+  for (const look of current) {
     const old = before.get(look.id), same = old?.sha256 === look.sha256
     if (!chosen(look)) { if (old) looks.push(old); continue }
     if (!same) upload.push(look)
@@ -373,10 +376,10 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
       ...(look.sourceBaseSha256 ? { sourceBaseSha256: look.sourceBaseSha256 } : {}),
     })
   }
-  const here = new Set(collection.looks.map((l) => l.id))
+  const here = new Set(current.map((l) => l.id))
   const gone = [...before.values()].filter((l) => !here.has(l.id))
-  const kept = gone.filter((l) => damaged.has(l.id) || !chosen(l))
-  const withdrawn = gone.filter((l) => !damaged.has(l.id) && chosen(l)).map((l) => l.id).sort()
+  const kept = gone.filter((l) => !retired(l) && (damaged.has(l.id) || !chosen(l)))
+  const withdrawn = gone.filter((l) => retired(l) || (!damaged.has(l.id) && chosen(l))).map((l) => l.id).sort()
   // In the manifest's order, a kept look where its entry still is.
   const place = new Map(collection.order.map((id, i) => [id, i]))
   const all = [...looks, ...kept].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity))

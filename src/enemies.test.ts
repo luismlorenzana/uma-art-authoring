@@ -75,7 +75,13 @@ describe('an approved enemy collection (EA1)', () => {
     const c = readEnemies('cyberpunk', dir)
     expect(c.looks).toMatchObject([{ id: station.id, faction: 'human', shared: true, unitId: station.unitId }])
     expect(c.refused).toMatchObject([{ id: old.id, kind: 'damaged' }])
-    expect(planEnemyPush(c, null, T1).index.looks).toMatchObject([{ id: station.id, faction: 'human', kind: 'base' }])
+    const prior = planEnemyPush(c, null, T1).index
+    expect(prior.looks).toMatchObject([{ id: station.id, faction: 'human', kind: 'base' }])
+    prior.looks.push({ ...prior.looks[0]!, id: 'other-helmet', character: 'Invented Second Captain', look: 'helmeted-body-armor' })
+    const scoped = planEnemyPush(c, prior, T2, (look) => look.id === station.id)
+    expect(scoped.index.looks).toHaveLength(1)
+    expect(scoped.withdrawn).toEqual(['other-helmet'])
+    expect(scoped.upload).toEqual([])
   })
   it('publishes by stable unit identity across renamed looks and keeps unrelated actors exact', () => {
     const base = temp(), dir = collection(base, 'neon-city', FOES), remote = fakeRemote()

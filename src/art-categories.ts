@@ -28,3 +28,10 @@ export function isArtCategory(value: unknown): value is ArtCategory {
   return typeof value === 'string' && Object.hasOwn(artCategories, value)
 }
 export const categoryFolder = (category: ArtCategory) => 'categories/' + category
+
+const retiredHelmet = /^(?:armor-helmet|helmeted-(?:(?:full-combat|space-body|body|combat)-)?armor)$/i
+
+export function retiredCyberpunkBaseArt(asset: { baseArtNumber?: unknown; outfit?: unknown; look?: unknown }): boolean {
+  const name = asset.outfit ?? asset.look
+  return asset.baseArtNumber === 6 || (typeof name === 'string' && retiredHelmet.test(name))
+}
