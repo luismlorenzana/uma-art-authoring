@@ -75,7 +75,7 @@ const T1 = '2026-01-03T10:00:00.000Z', T2 = '2026-01-04T10:00:00.000Z'
 
 describe('the approved dialogue portraits', () => {
   it('publishes approved sparse Cyberpunk RGBA hashes while preserving legacy PNG and Farm semantics', () => {
-    const { dir } = collection()
+    const { dir } = collection({ outfits: ['outdoors', 'pilot'] })
     const file = join(dir, 'approval.json'), approval = JSON.parse(readFileSync(file, 'utf8'))
     for (const entry of approval.assets) for (const output of entry.outputs) {
       output.rgbaSha256 = output.sha256
@@ -92,8 +92,8 @@ describe('the approved dialogue portraits', () => {
     expect(readPortraits('farm-life', dir).states.find(state => state.face)?.approvedSha256).toBeNull()
     approval.assets[0].outputs[0].rgbaSha256 = 'not-approved'
     writeFileSync(file, JSON.stringify(approval))
-    expect(readPortraits('cyberpunk', dir).problems).toContain('rider-one street happy: no approved composite hash')
-    const legacy = readPortraits('cyberpunk', collection().dir)
+    expect(readPortraits('cyberpunk', dir).problems).toContain('rider-one outdoors happy: no approved composite hash')
+    const legacy = readPortraits('cyberpunk', collection({ outfits: ['outdoors', 'pilot'] }).dir)
     expect(legacy.problems).toEqual([])
     expect(legacy.states.find(state => state.face)?.approvedHashKind).toBeUndefined()
   })
@@ -165,6 +165,25 @@ describe('the approved dialogue portraits', () => {
 })
 
 describe('the portraits push', () => {
+  it('withdraws retired portrait recipes during scoped publishing and keeps shared faces', () => {
+    const { dir } = collection({ outfits: ['street', 'outdoors'] })
+    const old = planPortraits(readPortraits('sky-city', dir), null, T1).index
+    const streetOnly = { ...old.faces.find((face) => face.id === 'rider-two-happy')!, id: 'rider-two--street--happy' }
+    const remote: PortraitIndex = { ...old, universe: 'cyberpunk', faces: [...old.faces, streetOnly],
+      states: old.states.map((state) => state.outfit === 'street' && state.face === 'rider-two-happy'
+        ? { ...state, face: streetOnly.id } : state) }
+    const scoped = readPortraits('cyberpunk', dir, ['rider-one'])
+    expect(scoped.problems).toEqual([])
+    expect(scoped.bases.map((base) => base.outfit)).toEqual(['outdoors'])
+    const result = planPortraits(scoped, remote, T2)
+    expect(result.index.outfits).toEqual(['outdoors'])
+    expect(result.index.bases.map((base) => base.id)).toEqual(['rider-one-outdoors', 'rider-two-outdoors'])
+    expect(result.index.states).toHaveLength(6)
+    expect(result.index.states.every((state) => state.outfit === 'outdoors')).toBe(true)
+    expect(result.index.faces.map((face) => face.id)).toContain('rider-two-happy')
+    expect(result.index.faces.map((face) => face.id)).not.toContain(streetOnly.id)
+    expect(result.upload).toEqual([])
+  })
   it('sends each piece under a hash name, checks it, writes the recipe last and fills the mirror', () => {
     const { dir } = collection(), bucket = fakeRemote(), mirror = temp()
     const r = pushPortraits('sky-city', dir, mirror, bucket.remote, T1)

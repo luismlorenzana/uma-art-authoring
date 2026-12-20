@@ -12,7 +12,7 @@ import { FLAG_SCRIPT } from './flag.js'
 import { categoryFolder, artCategories, categoriesFor, retiredCyberpunkBaseArt, supportsCategory, type ArtCategory } from './art-categories.js'
 import { authoring, content, SITE } from '../paths.mjs'
 import { DUO_CATEGORY, duoDocument, duoStudy, readDuoRoster, type DuoAttribution } from './duos.js'
-import { retiredFarmArt, retiredFarmHistoricalBaseArt } from './farm-night-art.mjs'
+import { retiredFarmArt, retiredFarmHistoricalOutfit } from './farm-night-art.mjs'
 import { ownerPrivatePath } from './owner-private-boundary.js'
 export { authoring, content, SITE } from '../paths.mjs'
 
@@ -222,7 +222,7 @@ export function readCollection(universe: string, dir: string): Collection {
   }
   for (const { asset, collection, kind, category, id: named, locate } of sources) {
     if (!object(asset) || retiredFarmArt(universe, { ...asset, id: named ?? asset.id, kind, category })) continue
-    if (universe === 'cyberpunk' && !kind && !category && retiredCyberpunkBaseArt({ baseArtNumber: asset.baseArtNumber, outfit: asset.outfit })) continue
+    if (universe === 'cyberpunk' && !category && retiredCyberpunkBaseArt({ baseArtNumber: asset.baseArtNumber, outfit: asset.outfit })) continue
     const standardFarmSplash = universe === 'farm-life' && kind === 'splash' && !category
     if (standardFarmSplash && !farmOutfitSplashSlot({ ...asset, id: named ?? asset.id })) continue
     const id = named ?? text(asset.id) ?? '(no id)', given = text(asset.image), image = locate(given), who = text(asset.character)
@@ -345,8 +345,8 @@ export const newest = (a: number | null, b: number | null | undefined): number |
  * elsewhere isn't a withdrawal. Naming her with --only takes her looks off.
  */
 export function planPush(collection: Collection, remote: UniverseIndex | null, now: string, select?: Selection): PushPlan {
-  const retired = (look: SelectableLook) => (collection.universe === 'farm-life' && retiredFarmHistoricalBaseArt(look)) ||
-    (collection.universe === 'cyberpunk' && !look.kind && !look.category && retiredCyberpunkBaseArt(look))
+  const retired = (look: SelectableLook) => (collection.universe === 'farm-life' && !look.category && retiredFarmHistoricalOutfit(look.outfit)) ||
+    (collection.universe === 'cyberpunk' && !look.category && retiredCyberpunkBaseArt(look))
   const current = collection.looks.filter((look) => !retired(look))
   const held = heldCharacters(collection)
   const heldDuos = new Set([...collection.looks, ...collection.refused].flatMap(look => look.duo ? [look.duo.id] : []))

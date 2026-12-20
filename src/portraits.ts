@@ -7,7 +7,8 @@
 // Each character's own collection (`characters/<key>/`, P174) adds hers, so a universe may have no shared folder at all.
 // A push changes only the characters it reads (all held here, or those `--only` names); every other character's pieces
 // and states stay in the recipe as the bucket has them (P189).
-import { retiredNightOutfit } from './farm-night-art.mjs'
+import { retiredCyberpunkBaseArt } from './art-categories.js'
+import { retiredFarmHistoricalOutfit, retiredNightOutfit } from './farm-night-art.mjs'
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -107,6 +108,11 @@ const inside = (dir: string, rel: unknown): string | null => {
  * listed only when its file has the approved hash and size; anything else is a problem, and a push with problems sends
  * nothing. Every piece's `file` is relative to `dir`.
  */
+function retiredWardrobePortrait(universe: string, outfit: string) {
+  return universe === 'farm-life' && retiredFarmHistoricalOutfit(outfit) ||
+    (universe === 'cyberpunk' && retiredCyberpunkBaseArt({ outfit }))
+}
+
 export function readPortraits(universe: string, dir: string, only: readonly string[] = []): PortraitSet {
   if (!isUniverse(universe)) throw new Error(`A universe is a lowercase name joined by hyphens: ${universe}`)
   const shared = hasShared(dir), studies = characterStudies(resolve(dir, '..')).filter(hasPortraits)
@@ -134,7 +140,8 @@ export function readPortraits(universe: string, dir: string, only: readonly stri
     const mine = Object.entries(names).filter(([id, n]) => KEBAB.test(id) && typeof n === 'string' && wanted(id)).map(([id, n]) => ({ id, name: n as string }))
     for (const c of mine) if (!characters.some((x) => x.id === c.id)) characters.push(c)
     const retired = new Set(strings(src.manifest.retiredOutfits))
-    const retiredByScope = (outfit: string) => universe === 'farm-life' && retiredNightOutfit(outfit)
+    const retiredByScope = (outfit: string) => retiredWardrobePortrait(universe, outfit) ||
+      (universe === 'farm-life' && retiredNightOutfit(outfit))
     const ownOutfits = strings(src.manifest.outfits).filter((o) => !retired.has(o) && !retiredByScope(o)), ownExpressions = strings(src.manifest.expressions)
     if (mine.length) { union(outfits, ownOutfits); union(expressions, ownExpressions) }
     const neutral = ownExpressions[0] ?? 'neutral'
@@ -277,19 +284,25 @@ export function sizeConflict(set: PortraitSet, remote: PortraitIndex | null): st
  */
 export function planPortraits(set: PortraitSet, remote: PortraitIndex | null, now: string): PortraitPlan {
   const there = new Set([...(remote?.bases ?? []), ...(remote?.faces ?? [])].map((p) => `${p.path}:${p.sha256}`))
-  const pieces = [...set.bases, ...set.faces]
+  const retired = ({ outfit }: { outfit: string }) => retiredWardrobePortrait(set.universe, outfit)
+  const retiredFaces = new Set([...(remote?.states ?? []), ...set.states].filter(retired).map((state) => state.face))
+  const pieces = [...set.bases.filter((base) => !retired(base)), ...set.faces]
   const upload = pieces.filter((p) => !there.has(`${p.path}:${p.sha256}`))
   const ours = new Set(set.characters.map((c) => c.id)), theirs = <T extends { character: string }>(list: T[] = []) => list.filter((p) => !ours.has(p.character))
   const characters = [...(remote?.characters ?? []).map((c) => set.characters.find((s) => s.id === c.id) ?? c), ...set.characters.filter((c) => !remote?.characters.some((r) => r.id === c.id))]
-  const outfits = [...(remote?.outfits ?? [])], expressions = [...(remote?.expressions ?? [])]
-  for (const o of set.outfits) if (!outfits.includes(o)) outfits.push(o)
+  const outfits = (remote?.outfits ?? []).filter((outfit) => !retired({ outfit })), expressions = [...(remote?.expressions ?? [])]
+  for (const outfit of set.outfits) if (!retired({ outfit }) && !outfits.includes(outfit)) outfits.push(outfit)
   for (const e of set.expressions) if (!expressions.includes(e)) expressions.push(e)
   const rank = (list: string[], v: string) => { const i = list.indexOf(v); return i === -1 ? Infinity : i }
   const who = characters.map((c) => c.id)
   const byCharacter = (a: { character: string }, b: { character: string }) => rank(who, a.character) - rank(who, b.character)
-  const bases = [...theirs(remote?.bases), ...set.bases.map(strip)].sort((a, b) => byCharacter(a, b) || rank(outfits, a.outfit) - rank(outfits, b.outfit))
-  const faces = [...theirs(remote?.faces), ...set.faces.map(strip)].sort((a, b) => byCharacter(a, b) || rank(expressions, a.expression) - rank(expressions, b.expression))
-  const states = [...theirs(remote?.states), ...set.states].sort((a, b) => byCharacter(a, b) || rank(outfits, a.outfit) - rank(outfits, b.outfit) || rank(expressions, a.expression) - rank(expressions, b.expression))
+  const bases = [...theirs(remote?.bases), ...set.bases.map(strip)].filter((base) => !retired(base))
+    .sort((a, b) => byCharacter(a, b) || rank(outfits, a.outfit) - rank(outfits, b.outfit))
+  const states = [...theirs(remote?.states), ...set.states].filter((state) => !retired(state))
+    .sort((a, b) => byCharacter(a, b) || rank(outfits, a.outfit) - rank(outfits, b.outfit) || rank(expressions, a.expression) - rank(expressions, b.expression))
+  const usedFaces = new Set(states.map((state) => state.face))
+  const faces = [...theirs(remote?.faces), ...set.faces.map(strip)].filter((face) => !retiredFaces.has(face.id) || usedFaces.has(face.id))
+    .sort((a, b) => byCharacter(a, b) || rank(expressions, a.expression) - rank(expressions, b.expression))
   const kept = (remote?.characters ?? []).filter((c) => !ours.has(c.id)).map((c) => c.id)
   const later = (a: string | null, b: string | null | undefined) => (a && b ? (a > b ? a : b) : a ?? b ?? null)
   const body = {
