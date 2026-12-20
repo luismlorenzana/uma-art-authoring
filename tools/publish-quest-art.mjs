@@ -18,27 +18,26 @@ const meta = key => cloud(query(object(key), { fields: 'generation,size' })).cat
 
 const archive = 'art/universes/high-fantasy/index.json'
 const original = await meta(archive)
-if (!original) throw new Error('The retired Quest index could not be verified')
-const retiredBytes = await read(archive, original.generation)
-const retired = JSON.parse(Buffer.from(retiredBytes))
-if (retired.kind !== 'universe-art' || retired.universe !== 'high-fantasy' || !Array.isArray(retired.looks)) {
-  throw new Error('Invalid retired Quest archive index')
-}
-const holds = await mapLimit(retired.looks, 8, async look => {
-  if (!/^images\/[a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.png$/.test(look.path) || !/^[a-f0-9]{64}$/.test(look.sha256)) {
-    throw new Error('Retired Quest index contains an invalid path')
+// An existing retirement inventory rules out its hashes. It never supplies current media.
+const retiredHashes = new Set()
+if (original) {
+  const retired = JSON.parse(Buffer.from(await read(archive, original.generation)))
+  if (retired.kind !== 'universe-art' || retired.universe !== 'high-fantasy' || !Array.isArray(retired.looks)) {
+    throw new Error('Invalid retired Quest archive index')
   }
-  const key = 'art/universes/high-fantasy/' + look.path, state = await meta(key)
-  if (!state || Number(state.size) !== look.bytes) throw new Error('A retired Quest file could not be verified')
-  return { key, generation: state.generation }
-})
+  for (const look of retired.looks) {
+    if (!/^images\/[a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.png$/.test(look.path) || !/^[a-f0-9]{64}$/.test(look.sha256)) {
+      throw new Error('Retired Quest index contains an invalid path')
+    }
+    retiredHashes.add(look.sha256)
+  }
+}
 
 const plan = await planQuestPublication(authoring)
-const retiredHashes = new Set(retired.looks.map(look => look.sha256))
 for (const data of plan.catalogs.values()) {
   if (data.assets.some(asset => retiredHashes.has(asset.sha256))) throw new Error('Current Quest approvals overlap the retired archive')
 }
-console.log(JSON.stringify({ albums: plan.catalogs.size, files: plan.media.size, ...plan.counts, retired: holds.length, dryRun, verifyOnly }))
+console.log(JSON.stringify({ albums: plan.catalogs.size, files: plan.media.size, ...plan.counts, retired: retiredHashes.size, dryRun, verifyOnly }))
 if (!dryRun) {
   const safe = /^character-art\/uma-quest\/(?:uma|human|elf|devil|angel)\/(?:base-art|expressions|splash-art|sprites)\/(?:index\.json|images\/[a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.png)$/
   const put = async (key, data, contentType, generation) => {
@@ -63,9 +62,8 @@ if (!dryRun) {
   for (const [path, catalog] of plan.catalogs) {
     await validate('character-art/' + path, Buffer.from(JSON.stringify(catalog) + '\n'), 'application/json')
   }
-  if (digest(await read(archive, original.generation)) !== digest(retiredBytes)) throw new Error('The retired Quest index changed')
-  await mapLimit(holds, 8, async entry => {
-    if ((await meta(entry.key))?.generation !== entry.generation) throw new Error('A retired Quest file changed')
-  })
-  console.log(`Verified ${plan.media.size} Quest images and ${plan.catalogs.size} current indexes in the signed-in Platform bucket. The ${holds.length} archived files retain their original generations.`)
+  if (((await meta(archive))?.generation ?? null) !== (original?.generation ?? null)) {
+    throw new Error('The retired Quest index changed; recheck the approved catalog.')
+  }
+  console.log('Verified ' + plan.media.size + ' Quest images and ' + plan.catalogs.size + ' current indexes in the signed-in Platform bucket.')
 }
