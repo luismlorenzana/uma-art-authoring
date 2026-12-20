@@ -58,6 +58,25 @@ const FOES: Foe[] = [
 ]
 
 describe('an approved enemy collection (EA1)', () => {
+  it('delivers current Cyberpunk Human bases without an enemy faction and omits retired helmets', () => {
+    const base = temp()
+    const dir = collection(base, 'cyberpunk', [
+      { id: 'captain-station', character: 'Invented Captain', faction: 'guild' },
+      { id: 'captain-helmet', character: 'Invented Captain', faction: 'guild' },
+      { id: 'old-enemy', character: 'Invented Foe', faction: 'guild' },
+    ])
+    const path = join(dir, 'manifest.json')
+    const [station, helmet, old] = JSON.parse(readFileSync(path, 'utf8')).assets
+    writeFileSync(path, JSON.stringify({ assets: [
+      { ...station, faction: undefined, kind: 'base', baseArtNumber: 3, look: 'combat-station' },
+      { ...helmet, faction: undefined, kind: 'combat', baseArtNumber: 6, look: 'helmeted-body-armor' },
+      { ...old, faction: undefined },
+    ] }))
+    const c = readEnemies('cyberpunk', dir)
+    expect(c.looks).toMatchObject([{ id: station.id, faction: 'human', shared: true, unitId: station.unitId }])
+    expect(c.refused).toMatchObject([{ id: old.id, kind: 'damaged' }])
+    expect(planEnemyPush(c, null, T1).index.looks).toMatchObject([{ id: station.id, faction: 'human', kind: 'base' }])
+  })
   it('publishes by stable unit identity across renamed looks and keeps unrelated actors exact', () => {
     const base = temp(), dir = collection(base, 'neon-city', FOES), remote = fakeRemote()
     pushEnemies('neon-city', dir, join(base, 'mirror'), remote.remote, T1)

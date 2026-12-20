@@ -9,7 +9,7 @@
 // A unified boss manifest carries combat, casual and shared base kinds. Legacy workspaces supply casual looks
 // from `enemies/casual/approved/` (EA3), where a shared pilot appears in both manifests. Both layouts publish it
 // once with `kind: "base"`. Lieutenants publish from their separate collection with `kind: "lieutenant"` (EA4).
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import {
@@ -17,6 +17,7 @@ import {
   withFlagTags, write, type LookFlag, type LookState, type RefusedLook, type Remote,
 } from './lib.js'
 import { FLAG_SCRIPT } from './flag.js'
+import { ownerPrivatePath } from './owner-private-boundary.js'
 import { unifiedBosses } from './bosses-layout.mjs'
 
 export const ENEMY_SITE = 'https://uma-platform.web.app/enemy-art'
@@ -110,7 +111,12 @@ export function readEnemies(universe: string, dir: string): EnemyCollection {
   }
   for (const { dir: sourceDir, assets, lookNames, kind: sourceKind } of sources) for (const asset of assets) {
     if (!object(asset)) continue
-    const canonical = unified && sourceDir === dir
+    if (universe === 'cyberpunk' && (asset.baseArtNumber === 6 ||
+      /^(?:armor-helmet|helmeted-(?:(?:full-combat|space-body|body|combat)-)?armor)$/i.test(String(asset.look)))) continue
+    const unitId = text(asset.unitId)
+    const humanBase = universe === 'cyberpunk' && sourceDir === dir && !!unitId && KEBAB.test(unitId) &&
+      typeof asset.baseArtNumber === 'number' && [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12].includes(asset.baseArtNumber)
+    const canonical = sourceDir === dir && (unified || humanBase)
     const shared = canonical && asset.kind === 'base'
     const from = canonical && asset.kind === 'casual' ? 'casual' : sourceKind
     const id = text(asset.id) ?? '(no id)', given = text(asset.image)
@@ -124,18 +130,22 @@ export function readEnemies(universe: string, dir: string): EnemyCollection {
     if (!twin) { seen.add(id); order.push(id) }
     const approval = object(asset.approval) ? asset.approval : {}
     if (approval.status !== 'approved' || approval.by !== 'owner') { refuse('unapproved', 'the owner hasn’t approved it'); continue }
-    const character = text(asset.character), faction = text(asset.faction), look = text(asset.look), hash = text(asset.sha256)
+    // The legacy transfer index still needs a group for Human wardrobe rows outside an enemy faction.
+    const faction = text(asset.faction) ?? (humanBase ? 'human' : null)
+    const character = text(asset.character), look = text(asset.look), hash = text(asset.sha256)
     if (!character || !faction || !KEBAB.test(faction) || !look || !hash || !/^[a-f0-9]{64}$/.test(hash)) { refuse('damaged', 'its entry has no name, faction, look or SHA-256'); continue }
     if (!image) { refuse('damaged', 'its image isn’t a PNG inside the approved folder'); continue }
     const path = join(sourceDir, image)
+    if (ownerPrivatePath(path)) { refuse('damaged', 'private variants require the separate publisher'); continue }
     if (!existsSync(path)) { refuse('damaged', 'its PNG is missing'); continue }
+    if (ownerPrivatePath(realpathSync(path))) { refuse('damaged', 'private variants require the separate publisher'); continue }
     const bytes = readFileSync(path)
     if (sha256(bytes) !== hash) { refuse('damaged', 'the PNG changed since it was approved'); continue }
     const size = pngSize(bytes)
     if (!size || size.width !== asset.width || size.height !== asset.height) { refuse('damaged', 'the PNG isn’t the size its entry says'); continue }
     if (!factionIds.includes(faction)) factionIds.push(faction)
     looks.push({
-      id, character, faction, unitId: text(asset.unitId), look, title: text(lookNames[look]) ?? words(look), image, bytes: bytes.byteLength, sha256: hash,
+      id, character, faction, unitId, look, title: canonical && text(asset.title) || text(lookNames[look]) || words(look), image, bytes: bytes.byteLength, sha256: hash,
       width: size.width, height: size.height, approvedOn: text(approval.date) ?? text(approval.on), kind: from, file: path, ...(twin || shared ? { shared: true } : {}),
     })
     if (twin) twin.shared = true
