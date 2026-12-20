@@ -5,13 +5,15 @@ const mocks = vi.hoisted(() => {
   const result = { uploaded: [], unchanged: 1, withdrawn: [], kept: [], refused: [], indexed: false, flagged: [],
     states: 1, publication: { state: 'published', bases: 1, faces: 1, counts } }
   return { game: vi.fn(), master: vi.fn(() => ({ status: 0 })), counts, result, enemy: vi.fn(() => result),
-    read: vi.fn<(path: string) => { text: string; generation: string } | null>(() => null), portraits: vi.fn(() => result) }
+    read: vi.fn<(path: string) => { text: string; generation: string } | null>(() => null),
+    portraits: vi.fn(() => result), looks: vi.fn((..._args: unknown[]) => result) }
 })
 vi.mock('node:child_process', () => ({ spawnSync: mocks.master }))
 vi.mock('../paths.mjs', () => ({ platform: '/platform', content: '/content' }))
 vi.mock('./game-release.js', () => ({ publishCyberpunkGame: mocks.game }))
 vi.mock('./lib.js', () => ({ approvedDir: () => '/approved', authoring: '/authoring', bucketRemote: () => ({ read: mocks.read }), BUCKET: 'test',
-  isUniverse: () => true, mirror: '/mirror', push: () => mocks.result, remoteAt: () => ({}), universesIn: () => ['cyberpunk', 'farm-life'] }))
+  isUniverse: () => true, keyOf: (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+  mirror: '/mirror', push: mocks.looks, remoteAt: () => ({ read: mocks.read }), universesIn: () => ['cyberpunk', 'farm-life'] }))
 vi.mock('./enemies.js', () => ({ enemiesDir: () => '/enemies', enemyMirror: '/mirror', enemyPrefix: (u: string) => `enemy-art/${u}`,
   enemySlice: () => ({ counts: mocks.counts }), enemyUniverses: () => ['cyberpunk'], pushEnemies: mocks.enemy }))
 vi.mock('./portraits.js', () => ({ portraitsDir: () => '/portraits', portraitUniverses: () => ['cyberpunk', 'farm-life'], pushPortraits: mocks.portraits }))
@@ -46,6 +48,34 @@ describe('native publishing routes', () => {
     expect(mocks.read).toHaveBeenCalledWith('derived-retirement.json')
     expect(mocks.portraits).toHaveBeenCalledWith('cyberpunk', '/portraits', '/mirror', expect.any(Object), expect.any(String),
       expect.objectContaining({ retiredPieces: new Set([retiredHash]) }))
+  })
+  it('keeps DLC looks local and forwards exact old Base Art retirements', async () => {
+    const digest = 'a'.repeat(64)
+    mocks.read.mockReturnValueOnce({ generation: '1', text: JSON.stringify({
+      schemaVersion: 1, kind: 'derived-art-retirement', universe: 'farm-life',
+      expressions: [], sprites: [], baseArt: [digest], officialRosterOnly: true,
+    }) }).mockReturnValueOnce({ generation: '2', text: JSON.stringify({ rankerCanon: {
+      schemaVersion: 1, franchiseRankings: [{ tiers: [
+        { tier: 'T1', slots: [{ pick: { identity: 'invented-main', name: 'Main Hero' } }] },
+        { tier: 'T5', slots: [{ pick: { identity: 'invented-dlc', name: 'Local DLC' } }] },
+      ] }],
+    } }) })
+    await run(['farm-life', '--dry-run'])
+    const options = mocks.looks.mock.calls[0]?.[5] as unknown as {
+      retiredBaseArt: ReadonlySet<string>; eligibleCharacter(name: string): boolean
+    }
+    expect(options.retiredBaseArt).toEqual(new Set([digest]))
+    expect(options.eligibleCharacter('Main Hero')).toBe(true)
+    expect(options.eligibleCharacter('Local DLC')).toBe(false)
+  })
+  it('keeps Cyberpunk enemy looks local while the signed board pause applies', async () => {
+    mocks.read.mockReturnValueOnce({ generation: '1', text: JSON.stringify({
+      schemaVersion: 1, kind: 'derived-art-retirement', universe: 'cyberpunk',
+      expressions: [], sprites: [], enemyGalleryPaused: true,
+    }) })
+    await run(['cyberpunk', '--enemies'])
+    expect(mocks.enemy).not.toHaveBeenCalled()
+    expect(mocks.game).not.toHaveBeenCalled()
   })
   it('rejects the retired Weapons category before publishing', async () => {
     await expect(run(['cyberpunk', '--category', 'weapons'])).rejects.toThrow(/supported art category/)
