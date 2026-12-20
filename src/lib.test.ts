@@ -56,6 +56,25 @@ function fakeRemote() {
 const T1 = '2026-01-03T10:00:00.000Z', T2 = '2026-01-04T10:00:00.000Z', T3 = '2026-01-05T10:00:00.000Z'
 
 describe('the approved collection', () => {
+  it('omits retired Cyberpunk crew bases on a full or scoped publish', () => {
+    const dir = universe(temp(), 'cyberpunk', [
+      { id: 'rider-one-body', outfit: 'body-armor' },
+      { id: 'rider-one-pilot', outfit: 'pilot-suit' },
+      { id: 'rider-one-helmet', outfit: 'helmeted-body-armor' },
+      { id: 'rider-one-old-slot', outfit: 'work-station' },
+    ])
+    const file = join(dir, 'manifest.json'), manifest = JSON.parse(readFileSync(file, 'utf8'))
+    manifest.assets[3].baseArtNumber = 6
+    writeFileSync(file, JSON.stringify(manifest))
+    const collection = readCollection('cyberpunk', dir)
+    expect(collection.looks.map((look) => look.id)).toEqual(['rider-one-body', 'rider-one-pilot'])
+    const prior = planPush(collection, null, T1).index
+    prior.looks.push({ ...prior.looks[0]!, id: 'rider-two-helmet', character: 'Rider Two', outfit: 'armor-helmet' })
+    const scoped = planPush(collection, prior, T2, (look) => look.id === 'rider-one-pilot')
+    expect(scoped.index.looks.map((look) => look.id)).toEqual(['rider-one-body', 'rider-one-pilot'])
+    expect(scoped.withdrawn).toEqual(['rider-two-helmet'])
+    expect(scoped.upload).toEqual([])
+  })
   it('publishes one splash pinned to a fresh Farm base, preserving the older published edition', () => {
     const dir = universe(temp(), 'farm-life', [{ id: 'rider-one-spring', outfit: 'spring' }])
     const baseFile = join(dir, 'manifest.json')
