@@ -115,8 +115,8 @@ for (const universe of universes) {
   console.log(`${dryRun ? 'Would publish' : 'Publishing'} ${universe}: ${approvedDir(universe)} → gs://${BUCKET}/art/universes/${universe}/`)
   if (only.length) console.log(`  Only: ${only.join(', ')} (every other look stays as it is)`)
   const remote = bucketRemote(universe)
-  const retiredSprites = parseDerivedRetirements(remote.read(derivedRetirementIndex)?.text ?? null, universe).sprites
-  const r = push(universe, approvedDir(universe), mirror, remote, now, { dryRun, only, category, retiredSprites })
+  const retired = parseDerivedRetirements(remote.read(derivedRetirementIndex)?.text ?? null, universe)
+  const r = push(universe, approvedDir(universe), mirror, remote, now, { dryRun, only, category, retiredSprites: retired.sprites, retiredSplashes: retired.splashes })
   console.log(`  ${r.uploaded.length} look${r.uploaded.length === 1 ? '' : 's'} ${dryRun ? 'to send' : 'sent'}, ${r.unchanged} already published`)
   for (const id of r.uploaded) console.log(`    ${id}`)
   if (r.withdrawn.length) console.log(`  ${r.withdrawn.length} ${dryRun ? 'would leave' : 'left'} the index (no longer approved here; the files stay in the bucket): ${r.withdrawn.join(', ')}`)

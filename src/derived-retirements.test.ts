@@ -32,6 +32,29 @@ describe('the derived art retirement inventory', () => {
     })
   })
 
+  it('retires standard and Duo splashes by exact digest while keeping the Base Art and new splash', () => {
+    const { splashes } = parseDerivedRetirements(JSON.stringify({
+      schemaVersion: 1, kind: 'derived-art-retirement', universe: 'cyberpunk',
+      sprites: [], expressions: [], splashes: [oldHash],
+    }), 'cyberpunk')
+    expect(parseDerivedRetirements(source(), 'farm-life').splashes.size).toBe(0)
+    const image = (id: string, sha256: string) => ({
+      id, sha256, character: 'Fixture', outfit: 'body-armor', title: 'Fixture', image: id + '.png', file: id + '.png',
+      bytes: 20, width: 12, height: 14, approvedOn: '2026-01-01',
+    })
+    const collection: Collection = {
+      universe: 'cyberpunk', title: 'Fixture', style: null, revision: 2,
+      looks: [image('base', oldHash), { ...image('old-one', oldHash), kind: 'splash' },
+        { ...image('old-duo', oldHash), kind: 'splash', category: 'duo-splash' },
+        { ...image('new-one', newHash), kind: 'splash' }],
+      refused: [], order: ['base', 'old-one', 'old-duo', 'new-one'],
+    }
+    const before = planPush(collection, null, '2026-01-02').index
+    const next = planPush(collection, before, '2026-01-03', undefined, new Set(), splashes)
+    expect(next.withdrawn).toEqual(['old-duo', 'old-one'])
+    expect(next.index.looks.map(look => look.id)).toEqual(['base', 'new-one'])
+  })
+
   it('withdraws old sprites while preserving current sprites, Base Art and splash rows across a scoped publish', () => {
     const { sprites } = parseDerivedRetirements(source(), 'farm-life')
     const look = (id: string, sha256: string, category?: 'character-sprites') => ({

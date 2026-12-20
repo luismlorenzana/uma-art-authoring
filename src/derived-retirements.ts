@@ -1,16 +1,17 @@
 export interface DerivedRetirements {
   expressions: ReadonlySet<string>
   sprites: ReadonlySet<string>
+  splashes: ReadonlySet<string>
 }
 
 const sha256 = /^[a-f0-9]{64}$/
-export const emptyDerivedRetirements: DerivedRetirements = { expressions: new Set(), sprites: new Set() }
+export const emptyDerivedRetirements: DerivedRetirements = { expressions: new Set(), sprites: new Set(), splashes: new Set() }
 export const derivedRetirementIndex = 'derived-retirement.json'
 
 /** Only this world's exact, published derivative digests are withdrawn. */
 export function parseDerivedRetirements(source: string | null, universe: string): DerivedRetirements {
   if (source === null) return emptyDerivedRetirements
-  const data = JSON.parse(source) as { schemaVersion?: unknown; kind?: unknown; universe?: unknown; expressions?: unknown; sprites?: unknown } | null
+  const data = JSON.parse(source) as { schemaVersion?: unknown; kind?: unknown; universe?: unknown; expressions?: unknown; sprites?: unknown; splashes?: unknown } | null
   if (data?.schemaVersion !== 1 || data.kind !== 'derived-art-retirement' || data.universe !== universe) {
     throw new Error('Invalid derived art retirement index for ' + universe)
   }
@@ -20,7 +21,7 @@ export function parseDerivedRetirements(source: string | null, universe: string)
     }
     return new Set(value)
   }
-  return { expressions: digests(data.expressions), sprites: digests(data.sprites) }
+  return { expressions: digests(data.expressions), sprites: digests(data.sprites), splashes: data.splashes === undefined ? new Set() : digests(data.splashes) }
 }
 
 interface PortraitPieces {
