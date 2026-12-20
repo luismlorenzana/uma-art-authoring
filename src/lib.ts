@@ -364,11 +364,12 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
     const old = before.get(look.id), same = old?.sha256 === look.sha256
     if (!chosen(look)) { if (old) looks.push(old); continue }
     if (!same) upload.push(look)
+    const wardrobeRevision = look.wardrobeRevision ?? (same ? old?.wardrobeRevision : undefined)
     looks.push({
       ...{ id: look.id, character: look.character, outfit: look.outfit, title: look.title, path: publishedPath(look), bytes: look.bytes, sha256: look.sha256 }, ...(look.kind ? { kind: look.kind } : {}), ...(look.category ? { category: look.category } : {}),
       width: look.width, height: look.height, approvedOn: look.approvedOn, publishedAt: same ? old!.publishedAt : now,
       ...(look.duo ? { duo: look.duo } : {}),
-      ...(look.wardrobeRevision ? { wardrobeRevision: look.wardrobeRevision } : {}),
+      ...(wardrobeRevision ? { wardrobeRevision } : {}),
       ...(look.sourceBaseSha256 ? { sourceBaseSha256: look.sourceBaseSha256 } : {}),
     })
   }
