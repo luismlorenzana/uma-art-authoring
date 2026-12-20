@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest'
+import { parseDerivedRetirements, retirePortraitPieces } from './derived-retirements.js'
+import { planPush, type Collection } from './lib.js'
+
+const oldHash = 'a'.repeat(64)
+const newHash = 'b'.repeat(64)
+const source = (universe = 'farm-life') => JSON.stringify({
+  schemaVersion: 1, kind: 'derived-art-retirement', universe,
+  expressions: [oldHash], sprites: [oldHash],
+})
+
+describe('the derived art retirement inventory', () => {
+  it('rejects entries from another world and malformed digests', () => {
+    expect(() => parseDerivedRetirements(source(), 'cyberpunk')).toThrow('Invalid derived art retirement')
+    expect(() => parseDerivedRetirements(source().replace(oldHash, 'placeholder'), 'farm-life')).toThrow('SHA-256')
+  })
+
+  it('keeps new portrait layers and only publishes states with both approved pieces', () => {
+    const { expressions } = parseDerivedRetirements(source(), 'farm-life')
+    const oldBase = { id: 'old-base', sha256: oldHash }
+    const currentBase = { id: 'current-base', sha256: newHash }
+    const oldFace = { id: 'old-face', sha256: oldHash }
+    const newFace = { id: 'new-face', sha256: newHash }
+    const current = { base: currentBase.id, face: newFace.id }
+    const neutral = { base: currentBase.id, face: null }
+    const set = {
+      bases: [oldBase, currentBase], faces: [oldFace, newFace],
+      states: [current, neutral, { base: oldBase.id, face: newFace.id }, { base: currentBase.id, face: oldFace.id }],
+    }
+    expect(retirePortraitPieces(set, expressions)).toEqual({
+      bases: [currentBase], faces: [newFace], states: [current, neutral],
+    })
+  })
+
+  it('withdraws old sprites while preserving current sprites, Base Art and splash rows across a scoped publish', () => {
+    const { sprites } = parseDerivedRetirements(source(), 'farm-life')
+    const look = (id: string, sha256: string, category?: 'character-sprites') => ({
+      id, sha256, character: 'Fixture', outfit: 'spring', title: 'Fixture', image: id + '.png', file: id + '.png',
+      bytes: 20, width: 12, height: 14, approvedOn: '2026-01-01', ...(category ? { category } : {}),
+    })
+    const collection: Collection = {
+      universe: 'farm-life', title: 'Fixture', style: null, revision: 1,
+      looks: [look('old-sprite', oldHash, 'character-sprites'), look('new-sprite', newHash, 'character-sprites'),
+        look('base', oldHash), { ...look('splash', oldHash), kind: 'splash', category: 'duo-splash' }],
+      refused: [], order: ['old-sprite', 'new-sprite', 'base', 'splash'],
+    }
+    const before = planPush(collection, null, '2026-01-02').index
+    const next = planPush(collection, before, '2026-01-03', item => item.category === 'character-sprites', sprites)
+    expect(next.withdrawn).toEqual(['old-sprite'])
+    expect(next.index.looks.map(item => item.id)).toEqual(['new-sprite', 'base', 'splash'])
+    expect(next.upload).toEqual([])
+  })
+})
