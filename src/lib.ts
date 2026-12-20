@@ -366,10 +366,14 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
   }
   const before = new Map((remote?.looks ?? []).map((l) => [l.id, l]))
   const damaged = new Set(collection.refused.filter((r) => r.kind === 'damaged').map((r) => r.id))
-  const upload: ApprovedLook[] = [], looks: PublishedLook[] = []
+  const upload: ApprovedLook[] = [], looks: PublishedLook[] = [], withdrawn: string[] = []
   for (const look of current) {
     const old = before.get(look.id), same = old?.sha256 === look.sha256
-    if (!chosen(look)) { if (old) looks.push(old); continue }
+    if (!chosen(look)) {
+      if (old && retired(old)) withdrawn.push(old.id)
+      else if (old) looks.push(old)
+      continue
+    }
     if (!same) upload.push(look)
     const wardrobeRevision = look.wardrobeRevision ?? (same ? old?.wardrobeRevision : undefined)
     looks.push({
@@ -383,7 +387,8 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
   const here = new Set(current.map((l) => l.id))
   const gone = [...before.values()].filter((l) => !here.has(l.id))
   const kept = gone.filter((l) => !retired(l) && (damaged.has(l.id) || !chosen(l)))
-  const withdrawn = gone.filter((l) => retired(l) || (!damaged.has(l.id) && chosen(l))).map((l) => l.id).sort()
+  withdrawn.push(...gone.filter((l) => retired(l) || (!damaged.has(l.id) && chosen(l))).map((l) => l.id))
+  withdrawn.sort()
   // In the manifest's order, a kept look where its entry still is.
   const place = new Map(collection.order.map((id, i) => [id, i]))
   const all = [...looks, ...kept].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity))
