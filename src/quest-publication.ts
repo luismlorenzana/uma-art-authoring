@@ -2,6 +2,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { decodePortraitPNG, composePortraitRGBA } from '../albums/portrait-pixels.mjs'
 import { encodePortraitPNG } from '../albums/encode-portrait-png.mjs'
+import { emptyDerivedRetirements, type DerivedRetirements } from './derived-retirements.js'
 import { pngSize } from './lib.js'
 import { digest, normalSourceFile, row } from './private-art.js'
 import { albumIndexFile, isSafeAlbumFolder, rankedAlbums, safeAlbumId } from './ranker-album-data.js'
@@ -21,7 +22,7 @@ const title = (id: string) => id.split('-').map(part => part.charAt(0).toUpperCa
 interface Actor { id: string; name: string; key: string; role: Role; folder: string }
 interface Asset { actorId: string; name: string; title: string; path: string; sha256: string; bytes: number; width: number; height: number }
 
-export async function planQuestPublication(authoring: string) {
+export async function planQuestPublication(authoring: string, retired: DerivedRetirements = emptyDerivedRetirements) {
   const root = realpathSync(join(authoring, 'high-fantasy'))
   const selections = new Map<string, string>()
   const read = (file: string, optional = false) => {
@@ -62,12 +63,14 @@ export async function planQuestPublication(authoring: string) {
   const add = (actor: Actor, category: string, id: string, label: string, bytes: Buffer, width: number, height: number) => {
     if (!safeAlbumId(id) || !label || !width || !height) throw new Error('Quest album asset has an invalid identity or dimensions')
     const sha256 = digest(bytes), folder = `uma-quest/${actor.role}/${category}`
+    if ((category === 'expressions' && retired.expressions.has(sha256)) || (category === 'sprites' && retired.sprites.has(sha256))) return false
     const path = `${folder}/images/${id}.${sha256.slice(0, 16)}.png`
     if (media.has(path)) throw new Error('Duplicate Quest album object')
     media.set(path, bytes)
     const assets = output.get(folder) ?? []
     assets.push({ actorId: actor.id, name: actor.name, title: label, path, sha256, bytes: bytes.length, width, height })
     output.set(folder, assets)
+    return true
   }
   const base = (actor: Actor, dir: string, asset: Row) => {
     const image = source(dir, asset.image, asset.sha256)
@@ -98,6 +101,7 @@ export async function planQuestPublication(authoring: string) {
       if (manifest.actorId !== actor.id) throw new Error('Quest expression approval belongs to another actor')
       for (const set of rows(manifest.assets)) {
         if (!approved(set.neutralApproval) || set.neutralOwnerApproved !== true) continue
+        if (retired.expressions.has(text(set.baseSha256))) continue
         const neutral = source(dir, set.base, set.baseSha256)
         const decoded = await decodePortraitPNG(neutral.bytes), pin = row(set.neutralApproval)
         if (set.baseSha256 !== pin.sha256 || pixelHash(decoded.data) !== pin.rgbaSha256 ||
@@ -118,7 +122,6 @@ export async function planQuestPublication(authoring: string) {
             if (exact.width !== decoded.width || exact.height !== decoded.height || pixelHash(exact.data) !== state.rgbaSha256) {
               throw new Error('The stored Quest expression pixels differ from their approval')
             }
-            counts.flattened++
           } else {
             const faceFile = text(state.face)
             const face = rows(manifest.faces).find(layer => layer.sha256 === state.faceSha256 && layer.file === faceFile &&
@@ -134,9 +137,11 @@ export async function planQuestPublication(authoring: string) {
             if (pixelHash(rgba) !== state.rgbaSha256) throw new Error('The reconstructed Quest expression pixels differ from their approval')
             bytes = encodePortraitPNG(decoded.width, decoded.height, rgba)
             if (pixelHash((await decodePortraitPNG(bytes)).data) !== state.rgbaSha256) throw new Error('The Quest expression PNG changed approved pixels')
-            counts.composed++
           }
-          add(actor, 'expressions', stem + '-' + mood, label + ' · ' + title(mood), bytes, decoded.width, decoded.height)
+          if (add(actor, 'expressions', stem + '-' + mood, label + ' · ' + title(mood), bytes, decoded.width, decoded.height)) {
+            if (state.image) counts.flattened++
+            else counts.composed++
+          }
         }
       }
     }
@@ -146,11 +151,10 @@ export async function planQuestPublication(authoring: string) {
       [spriteHome, 'sprites', 'fullBodyAssets', 'sprite']] as const) {
       const selected = study(home)
       for (const asset of rows(selected.manifest[field])) {
-        if (!approved(asset.approval)) continue
+        if (!approved(asset.approval) || category === 'sprites' && retired.sprites.has(text(asset.sha256))) continue
         const image = source(selected.dir, asset.image, asset.sha256)
         if (image.width !== asset.width || image.height !== asset.height) throw new Error('Approved Quest art dimensions changed')
-        add(actor, category, text(asset.id), text(asset.title) || title(text(asset.outfit ?? asset.scene ?? asset.id)), image.bytes, image.width, image.height)
-        counts[count]++
+        if (add(actor, category, text(asset.id), text(asset.title) || title(text(asset.outfit ?? asset.scene ?? asset.id)), image.bytes, image.width, image.height)) counts[count]++
       }
     }
   }

@@ -17,6 +17,8 @@ import {
   tagGalleries, universesIn, write, writeStudyScript, type CharacterStudy, type Remote,
 } from './lib.js'
 
+import { emptyDerivedRetirements, retirePortraitPieces } from './derived-retirements.js'
+
 export const PORTRAITS_INDEX = 'portraits/index.json'
 /** A universe's dialogue portrait collection, beside its approved looks. */
 export const portraitsDir = (universe: string, base = authoring): string => join(base, universe, FLAGGED.portraits)
@@ -282,7 +284,10 @@ export function sizeConflict(set: PortraitSet, remote: PortraitIndex | null): st
  * What a push sends: every piece the bucket doesn't hold yet, then the recipe: the read characters as they are here, and
  * every other character of the bucket's recipe exactly as it was (P189), in the bucket's order with new ones after.
  */
-export function planPortraits(set: PortraitSet, remote: PortraitIndex | null, now: string): PortraitPlan {
+export function planPortraits(set: PortraitSet, remote: PortraitIndex | null, now: string, retiredPieces = emptyDerivedRetirements.expressions): PortraitPlan {
+  const prior = remote
+  set = retirePortraitPieces(set, retiredPieces)
+  remote = remote && retirePortraitPieces(remote, retiredPieces)
   const there = new Set([...(remote?.bases ?? []), ...(remote?.faces ?? [])].map((p) => `${p.path}:${p.sha256}`))
   const retired = ({ outfit }: { outfit: string }) => retiredWardrobePortrait(set.universe, outfit)
   const retiredFaces = new Set([...(remote?.states ?? []), ...set.states].filter(retired).map((state) => state.face))
@@ -311,12 +316,12 @@ export function planPortraits(set: PortraitSet, remote: PortraitIndex | null, no
     characters, outfits, expressions, bases, faces, states,
   }
   // The bucket's index without its own stamps, in the same key order, so equal collections give equal text.
-  const same = remote !== null && JSON.stringify(body) === JSON.stringify({
-    universe: remote.universe, revision: remote.revision, approvedOn: remote.approvedOn, size: remote.size, faceSize: remote.faceSize, blend: remote.blend,
-    characters: remote.characters, outfits: remote.outfits, expressions: remote.expressions, bases: remote.bases, faces: remote.faces, states: remote.states,
+  const same = prior !== null && JSON.stringify(body) === JSON.stringify({
+    universe: prior.universe, revision: prior.revision, approvedOn: prior.approvedOn, size: prior.size, faceSize: prior.faceSize, blend: prior.blend,
+    characters: prior.characters, outfits: prior.outfits, expressions: prior.expressions, bases: prior.bases, faces: prior.faces, states: prior.states,
   })
   return {
-    index: { schemaVersion: 1, kind: 'universe-portraits', ...body, publishedAt: same ? remote.publishedAt : now } as PortraitIndex,
+    index: { schemaVersion: 1, kind: 'universe-portraits', ...body, publishedAt: same && prior ? prior.publishedAt : now } as PortraitIndex,
     upload, unchanged: pieces.length - upload.length, same, kept,
   }
 }
@@ -405,20 +410,21 @@ export interface PortraitPushResult { universe: string; uploaded: string[]; unch
  * under hash names), reads each back by size and MD5, then writes the index last under a generation check and flags the
  * collection as published. A collection with any problem sends nothing.
  */
-export function pushPortraits(universe: string, dir: string, mirrorDir: string, remote: Remote, now: string, options: { dryRun?: boolean; only?: readonly string[] } = {}): PortraitPushResult {
+export function pushPortraits(universe: string, dir: string, mirrorDir: string, remote: Remote, now: string, options: { dryRun?: boolean; only?: readonly string[]; retiredPieces?: ReadonlySet<string> } = {}): PortraitPushResult {
   const only = options.only ?? []
-  const set = readPortraits(universe, dir, only)
+  const retiredPieces = options.retiredPieces ?? emptyDerivedRetirements.expressions
+  const set = retirePortraitPieces(readPortraits(universe, dir, only), retiredPieces)
   // A name that matches no character read here is a typo: say so before anything moves.
   const unknown = only.filter((name) => !set.characters.some((c) => c.id === name))
   if (unknown.length) throw new Error(`${universe}: --only names no character with dialogue portraits here: ${unknown.join(', ')}.`)
   const there = remote.read(PORTRAITS_INDEX)
   const before = parsePortraitIndex(there?.text ?? null, universe)
-  const conflict = sizeConflict(set, before), problems = conflict ? [...set.problems, conflict] : set.problems
+  const conflict = sizeConflict(set, before && retirePortraitPieces(before, retiredPieces)), problems = conflict ? [...set.problems, conflict] : set.problems
   if (problems.length) {
     const shown = problems.slice(0, 8).join('\n  ')
     throw new Error(`${universe}: the dialogue portraits can't be published, nothing was sent:\n  ${shown}${problems.length > 8 ? `\n  … and ${problems.length - 8} more` : ''}`)
   }
-  const plan = planPortraits(set, before, now)
+  const plan = planPortraits(set, before, now, retiredPieces)
   const result: PortraitPushResult = {
     universe, uploaded: plan.upload.map((p) => p.id), unchanged: plan.unchanged, states: set.states.length, indexed: !plan.same, kept: plan.kept,
     publication: portraitPublicationOf(set, options.dryRun ? before : plan.index, now), flagged: [],

@@ -19,6 +19,7 @@ import { enemiesDir, enemyMirror, enemyPrefix, enemySlice, enemyUniverses, pushE
 import { approvedDir, authoring, bucketRemote, BUCKET, isUniverse, mirror, push, remoteAt, universesIn } from './lib.js'
 import { portraitsDir, portraitUniverses, pushPortraits } from './portraits.js'
 import { isArtCategory, supportsCategory } from './art-categories.js'
+import { derivedRetirementIndex, parseDerivedRetirements } from './derived-retirements.js'
 import { unifiedBosses } from './bosses-layout.mjs'
 
 const initial = process.argv.slice(2).filter((a) => a !== '--')
@@ -70,7 +71,9 @@ if (portraits) {
   for (const universe of universes) {
     console.log(`${dryRun ? 'Would publish' : 'Publishing'} ${universe}'s dialogue portraits as pieces: ${portraitsDir(universe)} → gs://${BUCKET}/art/universes/${universe}/portraits/`)
     if (only.length) console.log(`  Only: ${only.join(', ')} (every other character's pieces stay as they are)`)
-    const r = pushPortraits(universe, portraitsDir(universe), mirror, bucketRemote(universe), now, { dryRun, only })
+    const remote = bucketRemote(universe)
+    const retiredPieces = parseDerivedRetirements(remote.read(derivedRetirementIndex)?.text ?? null, universe).expressions
+    const r = pushPortraits(universe, portraitsDir(universe), mirror, remote, now, { dryRun, only, retiredPieces })
     const p = r.publication
     console.log(`  ${r.uploaded.length} piece${r.uploaded.length === 1 ? '' : 's'} ${dryRun ? 'to send' : 'sent'}, ${r.unchanged} already published; ${p.bases} outfit crops and ${p.faces} faces make ${r.states} states`)
     console.log(`  Recipe: ${r.indexed ? (dryRun ? 'would be written' : 'written') : 'unchanged'}; flag: ${p.state}${r.flagged.length ? `; wrote ${r.flagged.join(', ')}` : ''}`)
@@ -111,7 +114,9 @@ let refused = 0
 for (const universe of universes) {
   console.log(`${dryRun ? 'Would publish' : 'Publishing'} ${universe}: ${approvedDir(universe)} → gs://${BUCKET}/art/universes/${universe}/`)
   if (only.length) console.log(`  Only: ${only.join(', ')} (every other look stays as it is)`)
-  const r = push(universe, approvedDir(universe), mirror, bucketRemote(universe), now, { dryRun, only, category })
+  const remote = bucketRemote(universe)
+  const retiredSprites = parseDerivedRetirements(remote.read(derivedRetirementIndex)?.text ?? null, universe).sprites
+  const r = push(universe, approvedDir(universe), mirror, remote, now, { dryRun, only, category, retiredSprites })
   console.log(`  ${r.uploaded.length} look${r.uploaded.length === 1 ? '' : 's'} ${dryRun ? 'to send' : 'sent'}, ${r.unchanged} already published`)
   for (const id of r.uploaded) console.log(`    ${id}`)
   if (r.withdrawn.length) console.log(`  ${r.withdrawn.length} ${dryRun ? 'would leave' : 'left'} the index (no longer approved here; the files stay in the bucket): ${r.withdrawn.join(', ')}`)

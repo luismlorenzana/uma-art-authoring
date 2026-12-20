@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { authoring, platform } from '../paths.mjs'
 import { digest } from '../src/private-art.ts'
+import { derivedRetirementIndex, parseDerivedRetirements } from '../src/derived-retirements.ts'
 import { planQuestPublication } from '../src/quest-publication.ts'
 
 const flags = process.argv.slice(2).filter(flag => flag !== '--')
@@ -33,7 +34,13 @@ if (original) {
   }
 }
 
-const plan = await planQuestPublication(authoring)
+const withdrawal = 'character-art/uma-quest/' + derivedRetirementIndex
+const withdrawalPin = await meta(withdrawal)
+const withdrawn = parseDerivedRetirements(withdrawalPin ? Buffer.from(await read(withdrawal, withdrawalPin.generation)).toString('utf8') : null, 'high-fantasy')
+const plan = await planQuestPublication(authoring, withdrawn)
+if (((await meta(withdrawal))?.generation ?? null) !== (withdrawalPin?.generation ?? null)) {
+  throw new Error('The Quest art retirement index changed. Review the current selection before publishing.')
+}
 for (const data of plan.catalogs.values()) {
   if (data.assets.some(asset => retiredHashes.has(asset.sha256))) throw new Error('Current Quest approvals overlap the retired archive')
 }
