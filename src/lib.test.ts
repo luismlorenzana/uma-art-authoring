@@ -62,6 +62,10 @@ describe('the approved collection', () => {
       { id: 'rider-one-pilot', outfit: 'pilot-suit' },
       { id: 'rider-one-helmet', outfit: 'helmeted-body-armor' },
       { id: 'rider-one-old-slot', outfit: 'work-station' },
+      { id: 'rider-one-street', outfit: 'street' },
+      { id: 'rider-one-quarters', outfit: 'quarters' },
+      { id: 'rider-one-ship-casual', outfit: 'ship-casual' },
+      { id: 'rider-one-expedition', outfit: 'expedition' },
     ])
     const file = join(dir, 'manifest.json'), manifest = JSON.parse(readFileSync(file, 'utf8'))
     manifest.assets[3].baseArtNumber = 6
@@ -69,11 +73,32 @@ describe('the approved collection', () => {
     const collection = readCollection('cyberpunk', dir)
     expect(collection.looks.map((look) => look.id)).toEqual(['rider-one-body', 'rider-one-pilot'])
     const prior = planPush(collection, null, T1).index
-    prior.looks.push({ ...prior.looks[0]!, id: 'rider-two-helmet', character: 'Rider Two', outfit: 'armor-helmet' })
+    prior.looks.push(
+      { ...prior.looks[0]!, id: 'rider-two-helmet', character: 'Rider Two', outfit: 'armor-helmet' },
+      { ...prior.looks[0]!, id: 'rider-two-street', character: 'Rider Two', outfit: 'street' },
+    )
     const scoped = planPush(collection, prior, T2, (look) => look.id === 'rider-one-pilot')
     expect(scoped.index.looks.map((look) => look.id)).toEqual(['rider-one-body', 'rider-one-pilot'])
-    expect(scoped.withdrawn).toEqual(['rider-two-helmet'])
+    expect(scoped.withdrawn).toEqual(['rider-two-helmet', 'rider-two-street'])
     expect(scoped.upload).toEqual([])
+  })
+  it('withdraws historical Farm wardrobe bases even on a scoped publish', () => {
+    const dir = universe(temp(), 'farm-life', [
+      { id: 'rider-one-pajamas', outfit: 'pajamas' },
+      { id: 'rider-one-kimono', outfit: 'kimono' },
+      { id: 'rider-one-dinner', outfit: 'dinner' },
+    ])
+    const collection = readCollection('farm-life', dir)
+    expect(collection.looks.map((look) => look.id)).toEqual(['rider-one-pajamas'])
+    const prior = planPush(collection, null, T1).index
+    const legacy = parseIndex(JSON.stringify({ ...prior, looks: [
+      ...prior.looks,
+      { ...prior.looks[0]!, id: 'rider-two-kimono', character: 'Rider Two', outfit: 'kimono', kind: 'look' },
+      { ...prior.looks[0]!, id: 'rider-two-dinner', character: 'Rider Two', outfit: 'dinner', kind: 'look' },
+    ] }), 'farm-life')
+    const scoped = planPush(collection, legacy, T2, (look) => look.id === 'rider-one-pajamas')
+    expect(scoped.index.looks.map((look) => look.id)).toEqual(['rider-one-pajamas'])
+    expect(scoped.withdrawn).toEqual(['rider-two-dinner', 'rider-two-kimono'])
   })
   it('publishes one splash pinned to a fresh Farm base, preserving the older published edition', () => {
     const dir = universe(temp(), 'farm-life', [{ id: 'rider-one-spring', outfit: 'spring' }])
@@ -124,7 +149,7 @@ describe('the approved collection', () => {
 
   it('publishes Combat Sprites and leaves retired Weapons rows out of current publishing', () => {
     const base = temp()
-    const dir = universe(base, 'cyberpunk', [{ id: 'rider-one-street', outfit: 'street' }])
+    const dir = universe(base, 'cyberpunk', [{ id: 'rider-one-outdoors', outfit: 'outdoors' }])
     const bucket = fakeRemote()
     push('cyberpunk', dir, temp(), bucket.remote, T1)
     const index = bucket.index(), original = index.looks[0]!

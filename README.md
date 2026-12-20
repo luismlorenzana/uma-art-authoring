@@ -190,6 +190,8 @@ Run `pnpm cast cyberpunk --dry-run` to preview a cast-folder sync.
 Each enemy app can keep local display names in its ignored `cast/name-overrides.json`,
 mapping unit IDs to names. Cast sync preserves these names while using the source cast
 for folder paths, IDs and references.
+The standard publisher withdraws the historical Farm Kimono and Dinner looks and the historical Cyberpunk Street, Quarters, Ship Casual, and Expedition looks, including their outfit-bound portraits and splashes. Existing local study records remain available for history. The game-specific release processes handle current media bindings and storage retirement.
+
 On the owner's publishing instruction, run `pnpm run publish <universe> [--enemies | --portraits] [--only <ids>]`.
 `--dry-run` plans a publish using existing bucket metadata. The publisher uses the existing scoped Google Cloud CLI configuration and bucket.
 `pnpm status` refreshes the publication records without uploading art.

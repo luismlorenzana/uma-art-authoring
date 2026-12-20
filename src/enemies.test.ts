@@ -63,13 +63,15 @@ describe('an approved enemy collection (EA1)', () => {
     const dir = collection(base, 'cyberpunk', [
       { id: 'captain-station', character: 'Invented Captain', faction: 'guild' },
       { id: 'captain-helmet', character: 'Invented Captain', faction: 'guild' },
+      { id: 'captain-quarters', character: 'Invented Captain', faction: 'guild' },
       { id: 'old-enemy', character: 'Invented Foe', faction: 'guild' },
     ])
     const path = join(dir, 'manifest.json')
-    const [station, helmet, old] = JSON.parse(readFileSync(path, 'utf8')).assets
+    const [station, helmet, quarters, old] = JSON.parse(readFileSync(path, 'utf8')).assets
     writeFileSync(path, JSON.stringify({ assets: [
       { ...station, faction: undefined, kind: 'base', baseArtNumber: 3, look: 'combat-station' },
       { ...helmet, faction: undefined, kind: 'combat', baseArtNumber: 6, look: 'helmeted-body-armor' },
+      { ...quarters, kind: 'lieutenant', look: 'quarters-front' },
       { ...old, faction: undefined },
     ] }))
     const c = readEnemies('cyberpunk', dir)
@@ -77,10 +79,13 @@ describe('an approved enemy collection (EA1)', () => {
     expect(c.refused).toMatchObject([{ id: old.id, kind: 'damaged' }])
     const prior = planEnemyPush(c, null, T1).index
     expect(prior.looks).toMatchObject([{ id: station.id, faction: 'human', kind: 'base' }])
-    prior.looks.push({ ...prior.looks[0]!, id: 'other-helmet', character: 'Invented Second Captain', look: 'helmeted-body-armor' })
+    prior.looks.push(
+      { ...prior.looks[0]!, id: 'other-helmet', character: 'Invented Second Captain', look: 'helmeted-body-armor' },
+      { ...prior.looks[0]!, id: 'other-quarters', character: 'Invented Second Captain', look: 'quarters-front' },
+    )
     const scoped = planEnemyPush(c, prior, T2, (look) => look.id === station.id)
     expect(scoped.index.looks).toHaveLength(1)
-    expect(scoped.withdrawn).toEqual(['other-helmet'])
+    expect(scoped.withdrawn).toEqual(['other-helmet', 'other-quarters'])
     expect(scoped.upload).toEqual([])
   })
   it('publishes by stable unit identity across renamed looks and keeps unrelated actors exact', () => {
