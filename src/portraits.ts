@@ -410,13 +410,21 @@ export interface PortraitPushResult { universe: string; uploaded: string[]; unch
  * under hash names), reads each back by size and MD5, then writes the index last under a generation check and flags the
  * collection as published. A collection with any problem sends nothing.
  */
-export function pushPortraits(universe: string, dir: string, mirrorDir: string, remote: Remote, now: string, options: { dryRun?: boolean; only?: readonly string[]; retiredPieces?: ReadonlySet<string> } = {}): PortraitPushResult {
+export function pushPortraits(universe: string, dir: string, mirrorDir: string, remote: Remote, now: string, options: { dryRun?: boolean; only?: readonly string[]; retiredPieces?: ReadonlySet<string>;
+    eligibleCharacter?: (name: string) => boolean } = {}): PortraitPushResult {
   const only = options.only ?? []
   const retiredPieces = options.retiredPieces ?? emptyDerivedRetirements.expressions
-  const set = retirePortraitPieces(readPortraits(universe, dir, only), retiredPieces)
+  const loaded = readPortraits(universe, dir, only)
   // A name that matches no character read here is a typo: say so before anything moves.
-  const unknown = only.filter((name) => !set.characters.some((c) => c.id === name))
+  const unknown = only.filter((name) => !loaded.characters.some((c) => c.id === name))
   if (unknown.length) throw new Error(`${universe}: --only names no character with dialogue portraits here: ${unknown.join(', ')}.`)
+  const eligible = options.eligibleCharacter
+  const local = eligible ? loaded.characters.filter(c => eligible(c.id) || eligible(c.name)) : loaded.characters
+  const eligibleIds = new Set(local.map(c => c.id))
+  const set = retirePortraitPieces({
+    ...loaded, characters: local, bases: loaded.bases.filter(x => eligibleIds.has(x.character)),
+    faces: loaded.faces.filter(x => eligibleIds.has(x.character)), states: loaded.states.filter(x => eligibleIds.has(x.character)),
+  }, retiredPieces)
   const there = remote.read(PORTRAITS_INDEX)
   const before = parsePortraitIndex(there?.text ?? null, universe)
   const conflict = sizeConflict(set, before && retirePortraitPieces(before, retiredPieces)), problems = conflict ? [...set.problems, conflict] : set.problems

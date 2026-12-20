@@ -2,16 +2,25 @@ export interface DerivedRetirements {
   expressions: ReadonlySet<string>
   sprites: ReadonlySet<string>
   splashes: ReadonlySet<string>
+  baseArt: ReadonlySet<string>
+  officialRosterOnly: boolean
+  enemyGalleryPaused: boolean
 }
 
 const sha256 = /^[a-f0-9]{64}$/
-export const emptyDerivedRetirements: DerivedRetirements = { expressions: new Set(), sprites: new Set(), splashes: new Set() }
+export const emptyDerivedRetirements: DerivedRetirements = {
+  expressions: new Set(), sprites: new Set(), splashes: new Set(), baseArt: new Set(),
+  officialRosterOnly: false, enemyGalleryPaused: false,
+}
 export const derivedRetirementIndex = 'derived-retirement.json'
 
 /** Only this world's exact, published derivative digests are withdrawn. */
 export function parseDerivedRetirements(source: string | null, universe: string): DerivedRetirements {
   if (source === null) return emptyDerivedRetirements
-  const data = JSON.parse(source) as { schemaVersion?: unknown; kind?: unknown; universe?: unknown; expressions?: unknown; sprites?: unknown; splashes?: unknown } | null
+  const data = JSON.parse(source) as {
+    schemaVersion?: unknown; kind?: unknown; universe?: unknown; expressions?: unknown; sprites?: unknown; splashes?: unknown
+    baseArt?: unknown; officialRosterOnly?: unknown; enemyGalleryPaused?: unknown
+  } | null
   if (data?.schemaVersion !== 1 || data.kind !== 'derived-art-retirement' || data.universe !== universe) {
     throw new Error('Invalid derived art retirement index for ' + universe)
   }
@@ -21,7 +30,15 @@ export function parseDerivedRetirements(source: string | null, universe: string)
     }
     return new Set(value)
   }
-  return { expressions: digests(data.expressions), sprites: digests(data.sprites), splashes: data.splashes === undefined ? new Set() : digests(data.splashes) }
+  if ([data.officialRosterOnly, data.enemyGalleryPaused].some(value => value !== undefined && typeof value !== 'boolean')) {
+    throw new Error('Invalid art publication scope for ' + universe)
+  }
+  return {
+    expressions: digests(data.expressions), sprites: digests(data.sprites),
+    splashes: data.splashes === undefined ? new Set() : digests(data.splashes),
+    baseArt: data.baseArt === undefined ? new Set() : digests(data.baseArt),
+    officialRosterOnly: data.officialRosterOnly === true, enemyGalleryPaused: data.enemyGalleryPaused === true,
+  }
 }
 
 interface PortraitPieces {
