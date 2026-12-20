@@ -1,10 +1,11 @@
+import { rosterPath } from './workspace-layout.mjs'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { decodePortraitPNG, composePortraitRGBA } from '../albums/portrait-pixels.mjs'
 import { encodePortraitPNG } from '../albums/encode-portrait-png.mjs'
 import { pngSize } from './lib.js'
 import { digest, normalSourceFile, row } from './private-art.js'
-import { albumIndexFile, isSafeAlbumFolder, rankedAlbums, safeAlbumId } from './ranker-album-data.js'
+import { albumIndexFile, isSafeAlbumFolder, questCharacterFolder, rankedAlbums, safeAlbumId } from './ranker-album-data.js'
 
 const roles = { characters: 'uma', bosses: 'human', elves: 'elf', tieflings: 'devil', aasimar: 'angel' } as const
 type Role = typeof roles[keyof typeof roles]
@@ -21,8 +22,8 @@ const title = (id: string) => id.split('-').map(part => part.charAt(0).toUpperCa
 interface Actor { id: string; name: string; key: string; role: Role; folder: string }
 interface Asset { actorId: string; name: string; title: string; path: string; sha256: string; bytes: number; width: number; height: number }
 
-export async function planQuestPublication(authoring: string) {
-  const root = realpathSync(join(authoring, 'high-fantasy'))
+export async function planQuestPublication(authoring: string, { allowEmpty = false } = {}) {
+  const root = realpathSync(rosterPath(authoring, 'high-fantasy'))
   const selections = new Map<string, string>()
   const read = (file: string, optional = false) => {
     if (optional && !existsSync(file)) return {}
@@ -51,11 +52,19 @@ export async function planQuestPublication(authoring: string) {
   const roster = new Map<string, Actor>()
   for (const type of rankedAlbums) {
     for (const record of rows(albums[type])) {
-      if (!safeAlbumId(record.identity) || !safeAlbumId(record.key) || !text(record.name) || !isSafeAlbumFolder(record.folder, type) || roster.has(record.identity)) {
+      if (!safeAlbumId(record.identity) || !safeAlbumId(record.key) || !text(record.name) || !isSafeAlbumFolder(record.folder, type, record.identity) || roster.has(record.identity)) {
         throw new Error('Invalid or duplicate Quest album member')
       }
       roster.set(record.identity, { id: record.identity, name: text(record.name), role: roles[type], key: record.key, folder: join(root, text(record.folder)) })
     }
+  }
+  for (const board of rows(index.franchiseBoards)) for (const record of rows(board.members)) {
+    if (record.album !== 'franchise' || roster.has(text(record.identity))) continue
+    if (!safeAlbumId(record.identity) || !safeAlbumId(record.key) || !text(record.name) || !isSafeAlbumFolder(record.folder, 'franchise')) {
+      throw new Error('Invalid Quest franchise member')
+    }
+    // Use the existing Platform source feed. Its public board catalogs select by stable actor ID.
+    roster.set(record.identity, { id: record.identity, name: text(record.name), role: 'uma', key: record.key, folder: join(root, text(record.folder)) })
   }
   const output = new Map<string, Asset[]>(), media = new Map<string, Buffer>(), baseHashes = new Set<string>()
   const counts = { base: 0, neutral: 0, flattened: 0, composed: 0, splash: 0, sprite: 0 }
@@ -81,7 +90,7 @@ export async function planQuestPublication(authoring: string) {
   // Registered wardrobe plates and the independently selected exact owner-approved neutral studies.
   for (const [folder, role] of [['approved', 'uma'], ['enemies/approved', 'human'], ['enemies/lieutenants/approved', 'elf']] as const) {
     const dir = join(root, folder)
-    for (const asset of rows(read(join(dir, 'manifest.json')).assets)) {
+    for (const asset of rows(read(join(dir, 'manifest.json'), true).assets)) {
       if (!approved(asset.approval) || asset.ownerApproved !== true) continue
       const actor = role === 'uma' ? [...roster.values()].find(member => member.role === 'uma' && member.key === asset.characterKey) : roster.get(text(asset.unitId))
       if (!actor || (role === 'elf' ? !['elf', 'devil', 'angel'].includes(actor.role) : actor.role !== role)) throw new Error('An approved wardrobe plate has no role in the current Quest cast')
@@ -141,7 +150,8 @@ export async function planQuestPublication(authoring: string) {
       }
     }
     const categoryRoot = actor.role === 'uma' ? root : join(root, actor.role === 'human' ? 'enemies' : 'enemies/lieutenants')
-    const spriteHome = join(categoryRoot, 'categories/character-sprites/characters', actor.role === 'uma' ? actor.key : actor.id)
+    const spriteHome = actor.folder === join(root, questCharacterFolder(actor.id)) ? join(actor.folder, 'character-sprites')
+      : join(categoryRoot, 'categories/character-sprites/characters', actor.role === 'uma' ? actor.key : actor.id)
     for (const [home, category, field, count] of [[join(actor.folder, 'splash-art'), 'splash-art', 'assets', 'splash'],
       [spriteHome, 'sprites', 'fullBodyAssets', 'sprite']] as const) {
       const selected = study(home)
@@ -157,7 +167,7 @@ export async function planQuestPublication(authoring: string) {
   const catalogs = new Map([...output].map(([folder, assets]) => [folder + '/index.json', {
     schemaVersion: 1, kind: 'uma-art-catalog', assets,
   }]))
-  if (!catalogs.size) throw new Error('There are no approved Quest assets to publish')
+  if (!catalogs.size && !allowEmpty) throw new Error('There are no approved Quest assets to publish')
   const assertCurrent = () => {
     for (const [path, hash] of selections) {
       if (digest(readFileSync(normalSourceFile(root, path))) !== hash) throw new Error('A Quest study or approval changed during publishing. Run the publisher again.')

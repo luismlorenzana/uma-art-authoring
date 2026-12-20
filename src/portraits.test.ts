@@ -74,6 +74,38 @@ function fakeRemote() {
 const T1 = '2026-01-03T10:00:00.000Z', T2 = '2026-01-04T10:00:00.000Z'
 
 describe('the approved dialogue portraits', () => {
+  it('ships a Cyberpunk replacement PNG with its neutral pin and keeps other characters’ replacements', () => {
+    const { dir } = collection()
+    const approvalFile = join(dir, 'approval.json')
+    const approval = JSON.parse(readFileSync(approvalFile, 'utf8'))
+    for (const entry of approval.assets.filter((a: { outfit: string }) => a.outfit === 'street')) {
+      const image = `v001/bases/${entry.character}-street-happy.png`
+      const bytes = png(60, 80, entry.character + '-finished')
+      writeFileSync(join(dir, image), bytes)
+      entry.commandFrame = { x: 18, y: 20, width: 24, height: 24 }
+      entry.outputs[0] = { expression: 'happy', delivery: 'portrait', image, sha256: sha(bytes) }
+    }
+    writeFileSync(approvalFile, JSON.stringify(approval))
+
+    const bucket = fakeRemote()
+    pushPortraits('cyberpunk', dir, temp(), bucket.remote, T1)
+    const published = bucket.index()
+    const state = published.states.find(row => row.character === 'rider-one' && row.expression === 'happy')
+    const portrait = published.portraits?.find(row => row.id === state?.portrait)!
+    const base = published.bases.find(row => row.id === state?.base)
+    expect(state).toMatchObject({ face: null, at: null, baseSha256: base?.sha256, approvedSha256: portrait.sha256 })
+    expect(base?.commandFrame).toEqual({ x: 18, y: 20, width: 24, height: 24 })
+    expect(bucket.files.get('portraits/' + portrait.path)?.bytes).toEqual(readFileSync(join(dir, approval.assets[0].outputs[0].image)))
+
+    const next = planPortraits(readPortraits('cyberpunk', dir, ['rider-one']), published, T2)
+    expect(next.index.portraits).toEqual(published.portraits)
+    expect(next.upload).toEqual([])
+
+    approval.assets[0].outputs[0].position = { x: 18, y: 20 }
+    writeFileSync(approvalFile, JSON.stringify(approval))
+    expect(readPortraits('cyberpunk', dir).problems).toContain('rider-one street happy: portrait replacement requires an approved Cyberpunk Command frame and no face layer')
+  })
+
   it('publishes approved sparse Cyberpunk RGBA hashes while preserving legacy PNG and Farm semantics', () => {
     const { dir } = collection()
     const file = join(dir, 'approval.json'), approval = JSON.parse(readFileSync(file, 'utf8'))
@@ -200,11 +232,12 @@ describe('the portraits push', () => {
   })
 
   it('never writes the recipe when a piece didn’t arrive, and loses a race instead of overwriting', () => {
-    const { dir } = collection(), bucket = fakeRemote(), upload = bucket.remote.uploadFolder
+    const { dir } = collection(), bucket = fakeRemote(), { uploadFolder, uploadFile } = bucket.remote
     bucket.remote.uploadFolder = () => undefined
+    bucket.remote.uploadFile = () => true
     expect(() => pushPortraits('sky-city', dir, temp(), bucket.remote, T1)).toThrow(/isn't in the bucket after the upload/)
     expect(bucket.files.has(PORTRAITS_INDEX)).toBe(false)
-    bucket.remote.uploadFolder = upload
+    Object.assign(bucket.remote, { uploadFolder, uploadFile })
     pushPortraits('sky-city', dir, temp(), bucket.remote, T1)
     const again = collection({ outfits: ['street', 'pilot', 'farm'] })
     const read = bucket.remote.read

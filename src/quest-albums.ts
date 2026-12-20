@@ -1,9 +1,11 @@
+import { rosterPath } from './workspace-layout.mjs'
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
-import { entries, universes, type Entry, type Mounts } from './gallery-data.js'
+import { categoryEntry, entries, franchiseGalleryBoards, universes, type Entry, type Mounts } from './gallery-data.js'
 import { pngSize } from './lib.js'
 import { contentDestination, digest, jsonFile, normalSourceFile, row } from './private-art.js'
 import { questLieutenantSpecies } from './quest-authoring.js'
+import { albumIndexFile } from './ranker-album-data.js'
 
 const records = (value: unknown) => Array.isArray(value) ? value.map(row) : []
 const text = (value: unknown) => typeof value === 'string' ? value : ''
@@ -27,11 +29,13 @@ function approvedBases(entry: Entry): Base[] {
 }
 
 /** Metadata only. Never copies a base or expression, changes an approval, or opens an owner-private variant. */
-export function prepareQuestAlbums(options: { work: string; dryRun?: boolean; check?: boolean }) {
+export function prepareQuestAlbums(options: { work: string; dryRun?: boolean; check?: boolean; dlc1?: boolean }) {
   const universe = universes.find(item => item.slug === 'high-fantasy')!
-  const work = realpathSync(options.work), mounts: Mounts = { work, art: '', enemy: '' }, root = join(work, universe.slug)
+  const work = realpathSync(options.work), mounts: Mounts = { work, art: '', enemy: '' }, root = rosterPath(work, universe.slug)
   const proposed = new Map<string, string>()
-  const lieutenantSpecies = questLieutenantSpecies(root)
+  const clean = doc(join(root, 'cast', albumIndexFile)).questLayout === 'franchise-cast'
+  if (options.dlc1 && !clean) throw new Error('Install the canonical Quest album layout before preparing DLC 1.')
+  const lieutenantSpecies = clean ? new Map<string, string>() : questLieutenantSpecies(root)
   let actors = 0, ready = 0, baseCount = 0
   const put = (file: string, value: unknown, freshOnly = false) => {
     file = contentDestination(root, file)
@@ -39,22 +43,29 @@ export function prepareQuestAlbums(options: { work: string; dryRun?: boolean; ch
     const next = typeof value === 'string' ? value : JSON.stringify(value, null, 2) + '\n'
     if (!existsSync(file) || readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== next) proposed.set(file, next)
   }
-  for (const type of ['characters', 'bosses', 'lieutenants'] as const) {
+  const existing = ['characters', 'bosses', 'lieutenants'] as const
+  const cast = clean ? [] : existing.map(type => {
     const people = entries(mounts, universe, type)
-    if (!people.length) throw new Error('Prepare the three Quest cast sections before preparing albums.')
-    const sprites = new Map(entries(mounts, universe, type, 'character-sprites').map(entry => [entry.id, entry]))
+    if (!people.length) throw new Error('Prepare the Quest cast before preparing albums.')
     const approved = type === 'characters' ? join(root, 'categories/character-sprites/approved')
       : join(root, type === 'bosses' ? 'enemies' : 'enemies/lieutenants', 'categories/character-sprites/approved')
     put(join(approved, 'manifest.json'), { schemaVersion: 1, category: 'character-sprites', album: type, assets: [] }, true)
+    return { type, people }
+  })
+  const boards = franchiseGalleryBoards(mounts, universe).flatMap(board => board.members)
+  const franchise = options.dlc1 ? boards.filter(member => member.tierLabel ? member.tierLabel === 'DLC 1' : member.tier === 'T6') : clean
+    ? [...new Map([...existing.flatMap(type => entries(mounts, universe, type)), ...boards].map(entry => [entry.identity ?? entry.id, entry])).values()]
+    : boards.filter(entry => entry.album === 'franchise')
+  if (clean && !franchise.length) throw new Error('Prepare the Quest franchise boards before preparing albums.')
+  for (const { type, people } of [...cast, { type: 'franchise' as const, people: franchise }]) {
     for (const entry of people) {
       actors++
-      const role = type === 'characters' ? 'uma' : type === 'bosses' ? 'human' : lieutenantSpecies.get(entry.id) ?? 'elf'
+      const role = type === 'characters' ? 'uma' : type === 'bosses' ? 'human' : type === 'franchise' ? 'franchise' : lieutenantSpecies.get(entry.id) ?? 'elf'
       const identity = row(jsonFile(normalSourceFile(root, join(entry.folder, 'character.json')))), bases = approvedBases(entry)
       if (!['string', 'number'].includes(typeof identity.id) || !String(identity.id)) throw new Error('A Quest actor identity is missing.')
       if (bases.length) ready++
       baseCount += bases.length
-      const sprite = sprites.get(entry.id)
-      if (!sprite) throw new Error('A Quest sprite identity is missing.')
+      const sprite = categoryEntry(mounts, universe, type === 'franchise' ? 'characters' : type, entry, 'character-sprites')
       const sections = [
         { id: 'expressions', label: 'Facial Expressions', folder: join(entry.folder, 'dialogue-portraits'), field: 'assets' },
         { id: 'splash', label: 'Splash Art', folder: join(entry.folder, 'splash-art'), field: 'assets' },
@@ -70,7 +81,7 @@ export function prepareQuestAlbums(options: { work: string; dryRun?: boolean; ch
           characterNames: { [entry.key]: entry.name }, [section.field]: [], ...(section.id === 'expressions' ? { faces: [] } : {}),
         }, true)
         const inputs = {
-          schemaVersion: 1, kind: 'quest-album-inputs', section: section.id, actorId: String(identity.id), role,
+          schemaVersion: 1, kind: 'quest-album-inputs', section: section.id, actorId: String(identity.id), ...(!clean ? { role } : {}),
           identityFile: slashed(relative(section.folder, join(entry.folder, 'character.json'))),
           status: bases.length ? 'approved-quest-base-ready' : 'awaiting-approved-quest-base',
           bases: bases.map(base => ({ id: base.id, outfit: base.outfit, image: slashed(relative(section.folder, base.file)), sha256: base.sha256, width: base.width, height: base.height })),
@@ -79,7 +90,7 @@ export function prepareQuestAlbums(options: { work: string; dryRun?: boolean; ch
         if (Object.keys(previous).length && previous.kind !== 'quest-album-inputs') throw new Error('An existing album input document has a different format; it was preserved.')
         put(inputFile, inputs)
         const identityLink = slashed(relative(section.folder, join(entry.folder, 'character.json')))
-        put(join(section.folder, 'brief.md'), `# ${entry.name} · ${section.label}\n\n[Character identity](${identityLink})\n\nUse the approved Quest outfit bases pinned in inputs.json. If none is approved yet, keep this section pending; do not substitute a Cyberpunk pilot or another character.\nSave new work under fresh vNNN versions; keep existing pointers, images and exact approvals. Inputs are references only, never finished or approved ${section.label.toLowerCase()}.\n\nRead docs/quest-art-albums.md in the Art repo for the manifest format. Keep actual prompts and exact source/output hashes with the normal study. Owner-private variants and their prompts remain off-limits.\n`, true)
+        put(join(section.folder, 'brief.md'), `# ${entry.name} · ${section.label}\n\n[Character identity](${identityLink})\n\nUse the approved Quest outfit bases pinned in inputs.json. If none is approved yet, keep this section pending until the owner approves an outfit from this Quest album.\nSave new work under fresh vNNN versions; keep existing pointers, images and exact approvals. Inputs are references only, never finished or approved ${section.label.toLowerCase()}.\n\nRead docs/workflows/uma-quest.md in the Art repo for the manifest format. Keep actual prompts and exact source/output hashes with the normal study. Owner-private variants and their prompts remain off-limits.\n`, true)
       }
     }
   }

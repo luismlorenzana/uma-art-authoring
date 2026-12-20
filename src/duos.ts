@@ -36,7 +36,7 @@ export function farmDuoRoster(members: DuoMember[], assignments: unknown, source
   if (!Array.isArray(assignments)) throw new Error('The Farm household has no authored duos.')
   const known = new Set(members.map(member => member.id)), seen = new Set<string>()
   const pairs = assignments.map((assignment): DuoPair => {
-    if (!Array.isArray(assignment) || assignment.length !== 2 || assignment.some(id => typeof id !== 'string' || !known.has(id)) || assignment[0] === assignment[1]) throw new Error('A Farm duo must name two distinct members of the ranked cast.')
+    if (!Array.isArray(assignment) || assignment.length !== 2 || assignment.some(id => typeof id !== 'string' || !known.has(id)) || assignment[0] === assignment[1]) throw new Error('A Farm duo must name two distinct members with Farm authoring albums.')
     const key = canonicalPair(assignment[0] as string, assignment[1] as string)
     if (seen.has(key)) throw new Error('The Farm household repeats a duo in either direction.')
     seen.add(key)
@@ -98,12 +98,32 @@ export function buildDuoRoster(universeDir: string, universe: string, householdF
   const rankerIndex = join(universeDir, 'cast', albumIndexFile)
   if (universe === 'cyberpunk' && existsSync(rankerIndex)) return rankerDuoRoster(universeDir, rankerIndex)
   const members = castMembers(universeDir)
-  if (members.length !== 50) throw new Error('Duo authoring requires the ranked 50-character roster.')
   if (universe === 'farm-life') {
-    const roster = farmDuoRoster(members, duoDocument(householdFile).duos, householdFile, hash(householdFile))
-    if (roster.pairs.length !== 75 || members.some(member => roster.pairs.filter(pair => pair.members.includes(member.id)).length !== 3)) throw new Error('Farm duo authoring requires 75 mutual pairs and exactly three partners per ranked character.')
+    const assignments = duoDocument(householdFile).duos
+    const ids = new Set(Array.isArray(assignments) ? assignments.flat() : [])
+    const selected = new Map(members.filter(member => ids.has(member.id)).map(member => [member.id, member]))
+    const album = rows(duoObject(duoDocument(rankerIndex).albums).characters)
+    for (const [i, actor] of album.entries()) {
+      const id = text(actor.identity), key = text(actor.key), name = text(actor.name), tier = text(actor.tier)
+      if (!ids.has(id) || selected.has(id) || !safe(id) || !safe(key) || !name || actor.folder !== 'characters/' + key) continue
+      const record = duoDocument(join(universeDir, 'characters', key, 'character.json'))
+      if (record.id !== id) throw new Error('A Farm duo album points to another identity.')
+      const spot = Number(actor.spot)
+      const order = /^T(?:[1-9]|10)$/.test(tier) && Number.isSafeInteger(spot) && spot > 0
+        ? (Number(tier.slice(1)) - 1) * 10 + spot : 100 + i
+      selected.set(id, { id, key, name, tier, order, role: 'character',
+        ...(typeof record.characterId === 'number' ? { characterId: record.characterId } : {}),
+        ...(typeof record.outfitId === 'number' ? { outfitId: record.outfitId } : {}) })
+    }
+    const participants = [...selected.values()].sort((a, b) => a.order - b.order)
+    const roster = farmDuoRoster(participants, assignments, householdFile, hash(householdFile))
+    if (participants.length !== 50 || roster.pairs.length !== 75 ||
+        participants.some(member => roster.pairs.filter(pair => pair.members.includes(member.id)).length !== 3)) {
+      throw new Error('Farm duo authoring requires 75 mutual pairs and exactly three partners per participant.')
+    }
     return roster
   }
+  if (members.length !== 50) throw new Error('Duo authoring requires the ranked 50-character roster.')
   if (universe !== 'cyberpunk') throw new Error('Duo splash authoring supports Farm and Cyberpunk.')
   const enemies = join(universeDir, 'enemies')
   const cast = unifiedBosses(enemies) || !existsSync(join(enemies, 'casual', 'cast'))

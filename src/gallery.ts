@@ -4,16 +4,23 @@ import { createServer } from 'node:http'
 import { fork } from 'node:child_process'
 import { createReadStream, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { authoring, platformContent } from '../paths.mjs'
+import { authoring, content, platformContent } from '../paths.mjs'
 import { join } from 'node:path'
 import { enemyMirror } from './enemies.js'
 import { mirror } from './lib.js'
-import { fileForAsync, typeOf } from './gallery-lib.js'
+import { fileForAsync, questReviewRedirect, typeOf } from './gallery-lib.js'
 import { artTypes, mediaFileAsync, universes, type Mounts } from './gallery-data.js'
 import { bossAlbumRedirect } from './gallery-pages.js'
+import { farmPajamaImage, farmPajamaMediaPath } from './farm-pajama-style.js'
+import { galleryProfile } from './gallery-profile.js'
 import { isArtCategory, supportsCategory } from './art-categories.js'
 
-const mounts: Mounts = { work: authoring, art: mirror, enemy: enemyMirror, profiles: process.env.UMA_PROFILE_RELEASE_DIR ?? join(platformContent, 'release') }
+const mounts: Mounts = { work: authoring, art: mirror, enemy: enemyMirror,
+  farmSpring: join(content, 'reference-cache', 'farm-spring'),
+  profiles: process.env.UMA_PROFILE_RELEASE_DIR ?? join(platformContent, 'release'),
+  rankerPlan: join(platformContent, 'authoring/ranker/plan.json'),
+  rankerEnemies: join(platformContent, 'authoring/ranker/assets/enemies'),
+  rankerMaster: join(platformContent, 'authoring/ranker/master-releases') }
 const assets: Readonly<Record<string, string>> = {
   '/_gallery/style.css': fileURLToPath(new URL('./gallery.css', import.meta.url)),
   '/_gallery/combat-sprite-player.mjs': fileURLToPath(new URL('./combat-sprite-player.mjs', import.meta.url)),
@@ -119,11 +126,27 @@ createServer(async (req, res) => {
       const file = assets[pathname]!
       return send(200, typeOf(file), req.method === 'HEAD' ? '' : readFileSync(file, 'utf8'))
     }
+    if (pathname === farmPajamaMediaPath + 'base.png' || pathname === farmPajamaMediaPath + 'splash.png') {
+      const kind = pathname.endsWith('/base.png') ? 'base' : 'splash'
+      const file = await farmPajamaImage(authoring, kind)
+      return file ? serve(file) : send(404, 'text/plain; charset=utf-8', 'Image not found')
+    }
     if (pathname.startsWith('/_gallery/media/')) {
       const [, , , mount, ...parts] = pathname.split('/').map(decodeURIComponent)
       const root = mount && Object.hasOwn(mounts, mount) ? mounts[mount as keyof Mounts] : undefined
       const file = root ? await mediaFileAsync(root, parts) : null
-      return file ? serve(file) : send(404, 'text/plain; charset=utf-8', 'Image not found')
+      if (!file) return send(404, 'text/plain; charset=utf-8', 'Image not found')
+      if (mount === 'work' && searchParams.get('profile') === '1' &&
+          ['uma-farm', 'uma-cyberpunk', 'farm-life', 'cyberpunk'].some(world => world === parts[0])) {
+        try {
+          const { bytes, etag } = await galleryProfile(file)
+          const headers = { 'Content-Type': 'image/webp', 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff', ETag: etag }
+          const unchanged = req.headers['if-none-match'] === etag
+          res.writeHead(unchanged ? 304 : 200, headers)
+          return res.end(unchanged || req.method === 'HEAD' ? undefined : bytes)
+        } catch { /* Keep the source image available while a derivative cannot be generated. */ }
+      }
+      return serve(file)
     }
     if (pathname === '/' || pathname.startsWith('/gallery/') || /^\/(?:character-art|enemy-art)(?:\/|$)/.test(pathname)) {
       const page = await renderPage(pathname, searchParams.toString())
@@ -134,6 +157,12 @@ createServer(async (req, res) => {
         res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self'; object-src 'none'; frame-ancestors 'none'")
         return send(200, 'text/html; charset=utf-8', page)
       }
+    }
+    const movedQuestReview = await questReviewRedirect(authoring, pathname)
+    if (movedQuestReview) {
+      const query = searchParams.toString()
+      res.writeHead(302, { Location: movedQuestReview + (query ? '?' + query : ''), 'Cache-Control': 'no-store' })
+      return res.end()
     }
     const local = await fileForAsync(authoring, pathname)
     return local ? serve(local) : send(404, 'text/plain; charset=utf-8', 'Not found')

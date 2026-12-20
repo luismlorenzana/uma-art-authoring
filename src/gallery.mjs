@@ -1,4 +1,4 @@
-import { composePortraitRGBA, decodePortraitPNG } from './portrait-pixels.mjs'
+import { createPortraitRenderer, decodePortraitPNG } from './portrait-pixels.mjs'
 
 const byId = (id) => document.getElementById(id)
 const search = byId('search')
@@ -49,13 +49,10 @@ if (data) {
   const outfits = JSON.parse(data.textContent)
   const outfit = byId('outfit')
   const expression = byId('expression')
-  const neutral = byId('neutral')
+  const neutralLabel = byId('neutral-label')
   const neutralStatus = byId('neutral-status')
-  const picture = byId('expression-image')
-  const canvas = byId('expression-canvas')
+  const label = byId('expression-label')
   const error = byId('expression-error')
-  let generation = 0
-  let outfitGeneration = 0
   const pixelReads = new Map()
 
   function loadPixels(url) {
@@ -73,73 +70,60 @@ if (data) {
     return request
   }
 
-  async function decodeImage(image, url) {
-    if (image.getAttribute('src') !== url || (image.complete && !image.naturalWidth)) image.src = url
+  async function loadImage(url) {
+    const image = new Image()
+    image.src = url
     await image.decode()
+    return image
   }
 
-  async function selectExpression() {
-    const revision = ++generation
+  function surface(container, onPresent) {
+    return createPortraitRenderer({ loadImage, loadPixels, present(frame, name) {
+      let node
+      if (frame.kind === 'image') {
+        node = frame.image
+        node.alt = name + ' expression'
+      } else {
+        node = document.createElement('canvas')
+        node.width = frame.width
+        node.height = frame.height
+        node.getContext('2d').putImageData(new ImageData(frame.data, frame.width, frame.height), 0, 0)
+        node.setAttribute('role', 'img')
+        node.setAttribute('aria-label', name + ' expression')
+      }
+      container.replaceChildren(node)
+      onPresent(name)
+    } })
+  }
+
+  const renderExpression = surface(byId('expression-frame'), name => { label.textContent = name; error.hidden = true })
+  const renderNeutral = surface(byId('neutral'), name => { neutralLabel.textContent = name; neutralStatus.hidden = true })
+
+  function selectExpression() {
     const selected = outfits[Number(outfit.value)]
     const state = selected.states[Number(expression.value)]
-    byId('expression-label').textContent = state.label
     error.textContent = 'Loading expression…'
     error.hidden = false
-    picture.hidden = true
-    canvas.hidden = true
-    picture.alt = state.label + ' expression'
-    if (state.image) {
-      try {
-        await decodeImage(picture, state.image)
-        if (revision !== generation) return
-        picture.hidden = false
-        error.hidden = true
-        return
-      } catch {
-        if (revision !== generation) return
-      }
-    }
-    picture.removeAttribute('src')
-    try {
-      if (!state.face || !state.at) throw new Error('No expression layer is available')
-      const [base, face] = await Promise.all([loadPixels(state.base ?? selected.base), loadPixels(state.face)])
-      if (revision !== generation) return
-      const pixels = composePortraitRGBA(base, face, state.at)
-      canvas.width = base.width
-      canvas.height = base.height
-      canvas.getContext('2d').putImageData(new ImageData(pixels, base.width, base.height), 0, 0)
-      canvas.setAttribute('aria-label', state.label + ' expression')
-      canvas.hidden = false
-      error.hidden = true
-    } catch {
-      if (revision !== generation) return
-      error.textContent = 'This expression could not be loaded.'
-    }
-  }
-
-  async function selectNeutral(base) {
-    const revision = ++outfitGeneration
-    neutral.hidden = true
-    neutralStatus.textContent = 'Loading neutral portrait…'
-    neutralStatus.hidden = false
-    try {
-      await decodeImage(neutral, base)
-      if (revision !== outfitGeneration) return
-      neutral.hidden = false
-      neutralStatus.hidden = true
-    } catch {
-      if (revision === outfitGeneration) neutralStatus.textContent = 'The neutral portrait could not be loaded.'
-    }
+    const name = selected.label + ' · ' + state.label
+    void renderExpression({ ...state, base: state.base ?? selected.base, sourceOver: state.sourceOver === true }, name).catch(() => {
+      error.textContent = state.label + ' could not be loaded.'
+      error.hidden = false
+    })
   }
 
   function selectOutfit() {
     const selected = outfits[Number(outfit.value)]
-    void selectNeutral(selected.base)
+    neutralStatus.textContent = 'Loading neutral portrait…'
+    neutralStatus.hidden = false
+    void renderNeutral({ image: selected.base }, selected.label + ' · Neutral').catch(() => {
+      neutralStatus.textContent = 'The neutral portrait could not be loaded.'
+      neutralStatus.hidden = false
+    })
     expression.replaceChildren(...selected.states.map(({ label }, index) => new Option(label, String(index))))
-    void selectExpression()
+    selectExpression()
   }
 
   outfit.addEventListener('change', selectOutfit)
-  expression.addEventListener('change', () => void selectExpression())
+  expression.addEventListener('change', selectExpression)
   selectOutfit()
 }

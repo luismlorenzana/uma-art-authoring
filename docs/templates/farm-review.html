@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Actor name · Farm study</title>
+  <style>
+    body {
+      margin: 2rem auto;
+      max-width: 93rem;
+      padding: 0 1rem;
+      background: #f6efeb;
+      color: #2e2025;
+      font: 16px/1.55 system-ui, sans-serif;
+    }
+
+    h1, h2 { line-height: 1.15; }
+    h1 { margin-bottom: .45rem; }
+    a { color: #584574; }
+    code { overflow-wrap: anywhere; }
+    nav { margin-bottom: 1rem; }
+
+    .lineup {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+      gap: .8rem;
+    }
+
+    figure { margin: 0; min-width: 0; }
+    .lineup figure { max-width: 16rem; }
+    figcaption { padding: .4rem .55rem; background: #e8dcef; font-weight: 650; }
+    img { display: block; width: 100%; height: auto; background: #fbf2ed; }
+
+    details { padding: .66rem 0; border-bottom: 1px solid #e1d4d0; }
+    summary { cursor: pointer; font-weight: 650; }
+    .compare, .detail { display: flex; gap: .85rem; overflow-x: auto; padding-bottom: .55rem; }
+    .compare figure { flex: 1 0 min(16rem, 65vw); max-width: 32rem; }
+
+    .detail {
+      --crop-width: 312px;
+      --crop-height: 424px;
+    }
+
+    .detail figure { flex: 0 0 var(--crop-width); }
+    .crop {
+      position: relative;
+      width: var(--crop-width);
+      height: var(--crop-height);
+      overflow: hidden;
+      background: #fbf2ed;
+    }
+
+    .crop img {
+      position: absolute;
+      width: var(--crop-image-width, 760.2px);
+      left: var(--crop-left, -228.9px);
+      top: var(--crop-top, -227.5px);
+    }
+
+    .hash { font-size: .87rem; }
+    label { display: inline-block; margin: 0 0 .55rem .3rem; }
+    #native:checked ~ .studies .compare figure {
+      flex: 0 0 var(--native-width, 1086px);
+      max-width: none;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Actor name · Farm study</h1>
+    <p>v001 · Awaiting owner review</p>
+    <nav aria-label="Study files">
+      <a href="spring-baseline.png">Approved Spring</a> ·
+      <a href="study.json">Prompts, references, and hashes</a>
+    </nav>
+
+    <div class="lineup">
+      <!-- Duplicate one card per look. Link each image to its exact PNG. -->
+      <figure>
+        <figcaption>Look name</figcaption>
+        <a href="candidate.png"><img src="candidate.png" alt="Look name, full figure" width="1086" height="1448"></a>
+      </figure>
+    </div>
+
+    <h2>Look comparisons</h2>
+    <input id="native" type="checkbox">
+    <label for="native">Show full plates at native scale</label>
+    <div class="studies">
+      <!-- Duplicate per look. Use a unique id for each slot. Add open for a single focused comparison. -->
+      <details id="look-name">
+        <summary>Look name</summary>
+        <p>Describe the visible match and any change that needs review.</p>
+        <div class="compare" role="region" aria-label="Look name, full plates" tabindex="0">
+          <!-- Set --native-width on the figure if the image is not 1086 pixels wide. -->
+          <figure>
+            <figcaption>Farm candidate</figcaption>
+            <a href="candidate.png"><img src="candidate.png" alt="Farm candidate, full figure" width="1086" height="1448" loading="lazy"></a>
+          </figure>
+          <figure>
+            <figcaption>Approved garment reference</figcaption>
+            <a href="garment-reference.png"><img src="garment-reference.png" alt="Approved garment reference, full figure" width="1086" height="1448" loading="lazy"></a>
+          </figure>
+        </div>
+        <div class="detail" role="region" aria-label="Look name, details" tabindex="0">
+          <!-- For a different feature, set the shared crop size on this row and adjust each image's offsets. -->
+          <figure>
+            <figcaption>Candidate detail</figcaption>
+            <div class="crop"><img src="candidate.png" alt="Candidate garment detail" loading="lazy"></div>
+          </figure>
+          <figure>
+            <figcaption>Approved detail</figcaption>
+            <div class="crop"><img src="garment-reference.png" alt="Approved garment detail" loading="lazy"></div>
+          </figure>
+        </div>
+        <p><a href="candidate.png">Exact candidate PNG</a> · <a href="candidate.prompt.txt">Generation prompt</a></p>
+        <!-- Link the raw render here when it differs from the review PNG. -->
+        <p class="hash">SHA-256 <code>REPLACE_WITH_OUTPUT_SHA256</code></p>
+      </details>
+    </div>
+  </main>
+</body>
+</html>

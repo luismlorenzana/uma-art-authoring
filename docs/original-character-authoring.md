@@ -7,7 +7,7 @@ albums. Existing character, enemy, ally and lieutenant collections retain their 
 
 ## Private registry
 
-The collection root is `content/authoring/character-universes/<universe>/originals/<collection-key>/`:
+The collection root is `content/<game>/roster/originals/<collection-key>/`:
 
 - `collection.json`: `schemaVersion: 1`, `kind: "original-character-collection"`, safe `id`, `title`, optional subtitle
   and description, and the `ranks`, `courts` and `characters` arrays.
@@ -32,9 +32,9 @@ counts. An ancestral rank can remain outside the serving hierarchy. A legend doe
 From the Art checkout, substitute the private collection key:
 
 ```text
-pnpm originals --universe cyberpunk --collection <collection-key> --dry-run
-pnpm originals --universe cyberpunk --collection <collection-key>
-pnpm originals --universe cyberpunk --collection <collection-key> --check
+pnpm originals --universe uma-cyberpunk --collection <collection-key> --dry-run
+pnpm originals --universe uma-cyberpunk --collection <collection-key>
+pnpm originals --universe uma-cyberpunk --collection <collection-key> --check
 ```
 
 The registry must exist first. Preparation creates missing metadata, bibles and briefs without importing pictures or

@@ -1,3 +1,4 @@
+import { rosterPath } from './workspace-layout.mjs'
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { mediaFile, type Entry, type Mounts, type Portrait, type Work } from './gallery-data.js'
@@ -25,7 +26,7 @@ export const originalTabs = { art: 'Character Art', expressions: 'Facial Express
 export type OriginalTab = keyof typeof originalTabs
 export const originalFolder = (work: string, universe: string, id: string) => {
   if (!safe(universe) || !safe(id)) throw new Error('Invalid original collection path.')
-  return join(work, universe, 'originals', id)
+  return rosterPath(work, universe, 'originals', id)
 }
 export const originalActorId = (collection: OriginalCollection, character: OriginalCharacter) => `original-${collection.id}-${character.id}`
 export const originalCharacterFolder = (folder: string, character: OriginalCharacter) =>
@@ -82,7 +83,7 @@ export function readOriginalCollection(folder: string): OriginalCollection {
 }
 export function originalCollections(work: string, universe: string): { folder: string; collection: OriginalCollection }[] {
   if (!safe(universe)) return []
-  const root = join(work, universe, 'originals')
+  const root = rosterPath(work, universe, 'originals')
   if (!existsSync(root)) return []
   return readdirSync(root, { withFileTypes: true }).filter(item => item.isDirectory() && safe(item.name) && existsSync(join(root, item.name, 'collection.json')))
     .map(item => { const folder = join(root, item.name); return { folder, collection: readOriginalCollection(folder) } })

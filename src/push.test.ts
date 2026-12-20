@@ -14,7 +14,6 @@ vi.mock('./lib.js', () => ({ approvedDir: () => '/approved', authoring: '/author
 vi.mock('./enemies.js', () => ({ enemiesDir: () => '/enemies', enemyMirror: '/mirror', enemyPrefix: (u: string) => `enemy-art/${u}`,
   enemySlice: () => ({ counts: mocks.counts }), enemyUniverses: () => ['cyberpunk'], pushEnemies: mocks.enemy }))
 vi.mock('./portraits.js', () => ({ portraitsDir: () => '/portraits', portraitUniverses: () => ['cyberpunk', 'farm-life'], pushPortraits: () => mocks.result }))
-vi.mock('./art-categories.js', () => ({ isArtCategory: (v: string) => ['combat-sprites', 'character-sprites'].includes(v), supportsCategory: () => true }))
 
 const original = process.argv
 async function run(args: string[]) {

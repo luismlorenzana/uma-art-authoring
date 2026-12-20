@@ -7,12 +7,13 @@ in the collapsed source/export sections or the standalone review package.
 
 This guide covers crew, Boss, Lieutenant and original-character Combat Sprites. Farm Character Sprites have their
 own [workflow](farm-character-sprites.md). Historical layered bundles remain readable for compatibility; they do
-not establish the production rules for new Cyberpunk work.
+not establish the production rules for new Cyberpunk work. The crew, Boss, Lieutenant, and original-character
+sprite albums are under `content/uma-cyberpunk/roster/`. Save shared batch review material under `content/uma-cyberpunk/work/`.
 
 ## Authoring contract
 
 1. Read the private handoff, current art-kit direction, actor identity and approved references. Check the actor's
-   approved helmeted armor and assigned loadout against the current approved sprite template before drawing poses.
+   approved Body Armor and assigned loadout against the current approved sprite template before drawing poses.
    For compatible variants, including crew rifle and standard Boss loadouts, start with the
    [palette batch](#compatible-palette-batches) and review the complete animation. For a new sprite body or armor
    silhouette, establish the unarmed base before the equipped poses and motion. For new equipment or motion on a
@@ -96,10 +97,10 @@ node --import tsx src/check-combat-sprites.ts <draft-version-folder>
 ## Compatible palette batches
 
 For standard Boss armor, use the approved Great Blade and Impact Hammer animation templates when the sprite body,
-helmet, wings and equipment fit. Exclude the illustrated armored tail from the sprite compatibility check.
+head silhouette, wings and equipment fit. Exclude the illustrated armored tail from the sprite compatibility check.
 Compatible Bosses go straight to palette export and complete-animation review.
 
-The game handoff's complete-animation recolor exporter is for approved templates with the same body, helmet,
+The game handoff's complete-animation recolor exporter is for approved templates with the same body, head silhouette,
 appendages, visible gear, hand contacts, pivot and animation set. Map the full material highlight-to-shadow ramps.
 Pin the actor's approved armor reference and the template bundle, placements and material masks. Check that the
 reference samples land on the intended materials, especially when neighboring armor panels use different colors.

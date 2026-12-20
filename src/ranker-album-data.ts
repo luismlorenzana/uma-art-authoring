@@ -11,6 +11,16 @@ export const isLieutenantAlbum = (key: string): key is LieutenantAlbum => Object
 export const lieutenantRoutes = Object.keys(lieutenantAlbums) as LieutenantAlbum[]
 export type RankedAlbum = 'characters' | 'bosses' | LieutenantAlbum
 export const rankedAlbums = ['characters', 'bosses', ...lieutenantRoutes] as const
+export type FranchiseAlbumKind = RankedAlbum | 'franchise' | 'lieutenants'
+export interface FranchiseBoardMember extends AlbumMember {
+  album: FranchiseAlbumKind
+}
+export interface FranchiseBoard {
+  id: string
+  label: string
+  tierLabels?: Record<string, string>
+  members: FranchiseBoardMember[]
+}
 export type RankedLink = { type: RankedAlbum; id: string; name: string; label: string }
 export interface AlbumMember {
   identity: string
@@ -20,6 +30,7 @@ export interface AlbumMember {
   tier: string
   spot?: number
   rankerReference?: string
+  franchiseReference?: { art: string; face: string; release: string }
   opponent?: string
   links?: RankedLink[]
 }
@@ -28,6 +39,11 @@ export interface RankerAlbumIndex {
   kind: 'ranker-albums'
   revision: number
   publishedAt: string
+  franchiseRevision?: number
+  questLayout?: 'franchise-cast'
+  labels?: Partial<Record<RankedAlbum, string>>
+  tierLabels?: Record<string, string>
+  franchiseBoards?: FranchiseBoard[]
   albums: Partial<Record<RankedAlbum | 'lieutenants', AlbumMember[]>>
 }
 
@@ -35,9 +51,13 @@ export const albumIndexFile = 'ranker-albums.json'
 export const safeAlbumId = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(value)
 export const isMainAlbumTier = (tier: string) => mainTiers.some(value => value === tier)
+export const isFranchiseAlbumTier = (tier: string) => isMainAlbumTier(tier) || tier === 'T6'
+export const questCharacterFolder = (identity: string) => 'franchise-cast/' + identity
 
-export function isSafeAlbumFolder(folder: unknown, type: RankedAlbum | 'lieutenants') {
+export function isSafeAlbumFolder(folder: unknown, type: FranchiseAlbumKind, questIdentity?: unknown) {
   if (typeof folder !== 'string' || ownerPrivatePath(folder) || folder.split('/').includes('art-private')) return false
+  if (safeAlbumId(questIdentity) && folder === questCharacterFolder(questIdentity)) return true
+  if (type === 'franchise') return /^franchise-cast\/[a-z0-9][a-z0-9-]*$/.test(folder)
   if (type === 'characters') return /^characters\/[a-z0-9][a-z0-9-]*$/.test(folder)
   const parts = folder.split('/')
   const enemyParts = type === 'bosses' ? ['enemies', 'cast'] : ['enemies', 'lieutenants', 'cast']

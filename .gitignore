@@ -3,13 +3,6 @@
 /.cache/
 /dist/
 /coverage/
-owner-private/
-owner-only/
-private-variants/
-private-art-outbox/
-*.private.*
-*.key
-*.pem
 .env*
 
 # Originals, drafts and generated media belong under /content/.
@@ -25,13 +18,10 @@ private-art-outbox/
 *.tiff
 *.psd
 
-# Owner-authorized original, character-free Farm scene studies.
-!assets/farm-life/scene-studies/v001/fireplace-sofa.png
-!assets/farm-life/scene-studies/v001/bedroom.png
-!assets/farm-life/scene-studies/v002/solo-armchair.png
-!assets/farm-life/scene-studies/v002/dual-armchairs.png
-!assets/farm-life/scene-studies/v003/bedroom.png
-
+private/
+art-private/
+personal-studio/
+secrets/
 owner-private/
 
 owner-only/

@@ -56,53 +56,54 @@ function fakeRemote() {
 const T1 = '2026-01-03T10:00:00.000Z', T2 = '2026-01-04T10:00:00.000Z', T3 = '2026-01-05T10:00:00.000Z'
 
 describe('the approved collection', () => {
-  it('publishes one splash pinned to a fresh Farm base, preserving the older published edition', () => {
-    const dir = universe(temp(), 'farm-life', [{ id: 'rider-one-spring', outfit: 'spring' }])
-    const baseFile = join(dir, 'manifest.json')
-    const bases = JSON.parse(readFileSync(baseFile, 'utf8'))
-    const base = bases.assets[0]
-    base.wardrobeRevision = 'farm-outfit-dates-v1'
-    base.approval.imageSha256 = base.sha256
-    writeFileSync(baseFile, JSON.stringify(bases))
-    const splash = join(dir, '..', 'splash-art')
-    mkdirSync(splash)
-    const bytes = png(160, 90, 'invented date'), hash = sha(bytes)
-    writeFileSync(join(splash, 'date.png'), bytes)
-    const row = { id: 'date-look-spring', character: 'Rider One', outfit: 'spring', image: 'date.png',
-      width: 160, height: 90, sha256: hash, approval: { ...APPROVED, imageSha256: hash }, sourceBaseSha256: base.sha256 }
-    const select = (sourceBaseSha256: string) => {
-      writeFileSync(join(splash, 'manifest.json'), JSON.stringify({ assets: [
-        { ...row, id: 'greeting' }, { ...row, sourceBaseSha256 },
-      ] }))
-      return readCollection('farm-life', dir)
-    }
-    const current = planPush(select(base.sha256), null, T1)
-    expect(current.index.looks.map(look => look.id)).toEqual(['rider-one-spring', 'rider-one-splash-date-look-spring'])
-    expect(current.index.looks[1]?.sourceBaseSha256).toBe(base.sha256)
-    const older = { ...current.index.looks[1]!, id: 'rider-one-splash-greeting' }
-    const stale = select('f'.repeat(64))
-    expect(stale.refused[0]?.why).toContain('selected fresh outfit base')
-    expect(planPush(stale, { ...current.index, looks: [older] }, T2).index.looks).toContainEqual(older)
+  it('publishes one Farm row when the shared album and an active study hold the same approved image', () => {
+    const dir = universe(temp(), 'farm-life', [{ id: 'rider-one-street', outfit: 'street' }])
+    const shared = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8')).assets[0]
+    const ownerApproval = { ...APPROVED, imageSha256: shared.sha256 }
+    const character = join(dir, '..', 'characters', 'rider-one')
+    const active = join(character, 'v001')
+    mkdirSync(active, { recursive: true })
+    writeFileSync(join(character, 'active-study.json'), JSON.stringify({ activeVersion: 'v001', ownerApproved: true }))
+    writeFileSync(join(active, 'street.png'), readFileSync(join(dir, shared.image)))
+    const local = { ...shared, image: 'street.png', approval: ownerApproval }
+    const setStudy = (row: object) => writeFileSync(join(active, 'manifest.json'), JSON.stringify({ fullBodyAssets: [row] }))
+    setStudy(local)
+    const result = readCollection('farm-life', dir)
+    expect(result.looks.map(look => look.id)).toEqual([shared.id])
+    expect(result.refused).toEqual([])
+    setStudy({ ...local, outfit: 'evening' })
+    expect(readCollection('farm-life', dir).refused).toEqual([expect.objectContaining({ id: shared.id, why: 'its id is listed twice' })])
   })
 
-  it('leaves retired Farm pajamas in their manifests and withdraws their published rows from normal publication plans', () => {
-    const base = temp()
-    const dir = universe(base, 'farm-life', [{ id: 'rider-one-street', outfit: 'street' }])
-    const categoryDir = universe(join(base, 'farm-life/categories'), 'pajama-outfits', [
-      { id: 'pjm03', outfit: 'pajamas-3' },
-      { id: 'pjm05', outfit: 'pajamas-5' },
-    ])
-    const collection = readCollection('farm-life', dir)
-    expect(collection.looks.map(look => look.id)).toEqual(['rider-one-street'])
-    expect(readFileSync(join(categoryDir, 'manifest.json'), 'utf8')).toContain('pjm03')
-    const active = planPush(collection, null, T1).index
-    const old = { ...active.looks[0]!, id: 'paw-elsewhere-pjm03', category: 'pajama-outfits', outfit: 'pajamas-3', character: 'Rider Elsewhere' }
-    const plan = planPush(collection, { ...active, looks: [...active.looks, old] }, T2)
-    expect(plan.withdrawn).toEqual([old.id])
-    expect(plan.upload).toEqual([])
-    expect(plan.index.looks).toEqual(active.looks)
+  it('keeps all existing Farm catalog entries intact during a bulk push from a partial roster', () => {
+    const base = temp(), mirror = temp(), bucket = fakeRemote()
+    const dir = universe(base, 'farm-life', [{ id: 'rider-one-street', outfit: 'street' }, { id: 'rider-one-pilot', outfit: 'pilot' }])
+    push('farm-life', dir, mirror, bucket.remote, T1)
+    const prior = bucket.index().looks
+    universe(base, 'farm-life', [{ id: 'rider-one-street', outfit: 'street', seed: 'new variant' }, { id: 'rider-one-gala', outfit: 'gala' }])
+    const preview = push('farm-life', dir, mirror, bucket.remote, T2, { dryRun: true })
+    expect(preview).toMatchObject({ uploaded: ['rider-one-gala'], withdrawn: [], kept: ['rider-one-pilot'] })
+    expect(bucket.index().looks).toEqual(prior)
+    push('farm-life', dir, mirror, bucket.remote, T2)
+    const added = bucket.index().looks
+    expect(added.slice(0, 2)).toEqual(prior)
+    expect(added[2]?.id).toBe('rider-one-gala')
+    const scoped = push('farm-life', dir, mirror, bucket.remote, T3, { only: ['rider-one'] })
+    expect(scoped).toMatchObject({ uploaded: ['rider-one-street'], withdrawn: [], kept: ['rider-one-pilot'] })
+    expect(bucket.index().looks.find(look => look.id === 'rider-one-pilot')).toEqual(prior[1])
   })
 
+  it('reuses a hash-named object already present before the index is written', () => {
+    const dir = universe(temp(), 'sky-city', [{ id: 'rider-one-street', outfit: 'street' }])
+    const look = readCollection('sky-city', dir).looks[0]!
+    const path = publishedPath(look), bucket = fakeRemote()
+    bucket.put(path, readFileSync(join(dir, look.image)))
+    const generation = bucket.files.get(path)!.generation
+    const result = push('sky-city', dir, temp(), bucket.remote, T1)
+    expect(result.uploaded).toEqual([])
+    expect(bucket.files.get(path)!.generation).toBe(generation)
+    expect(bucket.index().looks).toHaveLength(1)
+  })
   it('publishes Combat Sprites and leaves retired Weapons rows out of current publishing', () => {
     const base = temp()
     const dir = universe(base, 'cyberpunk', [{ id: 'rider-one-street', outfit: 'street' }])
@@ -124,8 +125,7 @@ describe('the approved collection', () => {
     expect(() => push('cyberpunk', dir, temp(), bucket.remote, T2, { only: [retired.id] })).toThrow(/names no approved or published look/)
     expect(() => push('cyberpunk', dir, temp(), bucket.remote, T2, { category: 'pajama-outfits' as never })).toThrow(/not supported/)
   })
-  it('publishes Farm sprites with approval checks and preserves the other collections', () => {
-    const category = 'character-sprites'
+  it('publishes Farm sprites with approval checks and preserves the other collections', () => { const category = 'character-sprites' as const
     const base = temp()
     const dir = universe(base, 'farm-life', [{ id: 'rider-one-street', outfit: 'street' }])
     const bucket = fakeRemote()

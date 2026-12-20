@@ -91,7 +91,7 @@ it('adds an independent rank/court gallery with no baseline or published-franchi
   put(join(mounts.work, 'cyberpunk/characters/ruler-one/references/legacy.webp'), 'invented legacy reference')
   put(join(mounts.art, 'universes/cyberpunk/index.json'), { looks: [{ character: 'Ruler One', path: 'images/legacy.png' }] })
   put(join(mounts.art, 'universes/cyberpunk/images/legacy.png'), 'invented legacy art')
-  const base = '/gallery/cyberpunk/originals/invented-cast'
+  const base = '/character-art/uma-cyberpunk/originals/invented-cast'
   expect(galleryPage(mounts, '/gallery/cyberpunk', new URLSearchParams())).toContain('Invented People')
   expect(galleryPage(mounts, base, new URLSearchParams())).toContain('Ancestors')
   const list = galleryPage(mounts, base + '/rulers', new URLSearchParams())!
@@ -100,7 +100,7 @@ it('adds an independent rank/court gallery with no baseline or published-franchi
   expect(list).not.toContain('legacy.webp')
   expect(list).not.toContain('legacy.png')
   const page = galleryPage(mounts, base + '/captains/captain-one', new URLSearchParams())!
-  expect(page).toContain('Serves <a href="/character-art/uma-cyberpunk/originals/invented-cast/rulers/ruler-one">Ruler One</a>')
+  expect(page).toContain('Serves <a href="' + base + '/rulers/ruler-one">Ruler One</a>')
   for (const label of Object.values(originalTabs)) expect(page).toContain(label)
   expect(page).not.toContain('Duo Splash Art')
   expect(galleryPage(mounts, base + '/captains/captain-one', new URLSearchParams('view=weapons'))).toBe(page)
@@ -120,16 +120,15 @@ it('replaces a listed album while keeping the original folders and serving links
   put(join(own, 'v001/body.png'), 'invented alternate body')
   put(join(own, 'v001/manifest.json'), { fullBodyAssets: [{ image: 'body.png', title: 'Approved alternate', approval: { status: 'approved', by: 'owner' } }] })
 
-  const base = '/gallery/cyberpunk/originals/invented-cast'
-  const canonical = '/character-art/uma-cyberpunk/originals/invented-cast'
+  const base = '/character-art/uma-cyberpunk/originals/invented-cast'
   const page = (route: string) => galleryPage(mounts, base + route, new URLSearchParams())!
-  expect(page('')).not.toContain('href="' + canonical + '/alternates"')
-  expect(page('/rulers')).toContain('href="' + canonical + '/rulers/ruler-two"')
+  expect(page('')).not.toContain('href="' + base + '/alternates"')
+  expect(page('/rulers')).toContain('href="' + base + '/rulers/ruler-two"')
   expect(page('/rulers')).not.toContain('Ruler One')
   expect(page('/rulers/ruler-two')).toContain('/alternates/old/ruler-two/v001/body.png')
   expect(page('/alternates/ruler-two')).toEqual(page('/rulers/ruler-two'))
   expect(page('/rulers/ruler-one')).toContain('Ruler One')
-  expect(page('/captains/captain-one')).toContain('Serves <a href="' + canonical + '/rulers/ruler-one">Ruler One</a>')
+  expect(page('/captains/captain-one')).toContain('Serves <a href="' + base + '/rulers/ruler-one">Ruler One</a>')
   expect(() => validateOriginalCollection({ ...collection, albumReplacements: { 'ruler-one': 'missing' } })).toThrow(/album replacements/)
 })
 
@@ -145,17 +144,16 @@ it('uses the active hierarchy while preserving archived albums and earlier artwo
   put(join(own, 'v001/body.png'), 'invented ruler art')
   put(join(own, 'v001/manifest.json'), { fullBodyAssets: [{ image: 'body.png', approval: { status: 'approved', by: 'owner' } }] })
 
-  const base = '/gallery/cyberpunk/originals/invented-cast'
-  const canonical = '/character-art/uma-cyberpunk/originals/invented-cast'
+  const base = '/character-art/uma-cyberpunk/originals/invented-cast'
   const page = (route: string) => galleryPage(mounts, base + route, new URLSearchParams())!
   expect(page('/rulers')).not.toContain('Trial Ruler')
   expect(page('/rulers/trial-ruler')).toContain('Archive')
   expect(page('/rulers/ruler-one')).toContain('/earlier-rank/earlier-court/ruler-one/v001/body.png')
   expect(page('/earlier-rank/ruler-one')).toEqual(page('/rulers/ruler-one'))
-  expect(page('/rulers/ruler-one')).toContain('Captains <a href="' + canonical + '/captains/captain-one">Captain One</a>')
+  expect(page('/rulers/ruler-one')).toContain('Captains <a href="' + base + '/captains/captain-one">Captain One</a>')
   expect(page('/captains')).toContain('Hunter · Lynx')
   expect(page('/captains/captain-one')).toContain('/captains/day/captain-one/brief.md')
-  expect(page('/captains/captain-one')).toContain('Retainers <a href="' + canonical + '/retainers/retainer-one">Retainer One</a>')
+  expect(page('/captains/captain-one')).toContain('Retainers <a href="' + base + '/retainers/retainer-one">Retainer One</a>')
   const broken = structuredClone(collection)
   broken.characters[0]!.storage!.court = '../outside'
   expect(() => validateOriginalCollection(broken)).toThrow(/storage/)

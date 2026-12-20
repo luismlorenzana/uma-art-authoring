@@ -1,3 +1,4 @@
+import { authoringWorkspace, rosterPath } from './workspace-layout.mjs'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -103,7 +104,7 @@ function assetValid(value: unknown, universe: string, collection: string): Priva
   exactKeys(a, ['id', 'actorId', 'kind', 'slot', 'sourceFile', 'sourceSha256', 'width', 'height', 'privateFile'])
   if (!identity(a.id) || !identity(a.actorId) || !['base', 'splash'].includes(String(a.kind)) || !hash(a.sourceSha256) || !whole(a.width) || !whole(a.height)) fail('INVALID_ASSET')
   const asset = a as unknown as PrivateArtAsset
-  if (a.slot !== slotOf(universe, collection, asset) || a.privateFile !== privateFileOf(asset) || typeof a.sourceFile !== 'string' || isAbsolute(a.sourceFile) || a.sourceFile.includes('\\') || a.sourceFile.split('/').some(p => !p || p.startsWith('.')) || ownerPrivatePath(a.sourceFile) || !a.sourceFile.endsWith('.png')) fail('INVALID_ASSET_PATH')
+  if (a.slot !== slotOf(universe, collection, asset) || a.privateFile !== privateFileOf(asset) || typeof a.sourceFile !== 'string' || isAbsolute(a.sourceFile) || a.sourceFile.includes('\\') || a.sourceFile.split('/').some(p => !p || p.startsWith('.')) || ownerPrivatePath(a.sourceFile) || !(a.sourceFile.endsWith('.png') || (universe === 'farm-life' && collection === 'farm-runtime' && a.sourceFile === `sources/${asset.slot}.webp`))) fail('INVALID_ASSET_PATH')
   return asset
 }
 export function parsePrivatePlan(value: unknown): PrivateArtPlan {
@@ -134,7 +135,7 @@ export function parsePrivatePackage(value: unknown): PrivateArtPackage {
 /** Only normal source metadata and PNG paths enter a plan. No owner-only directory is listed or opened. */
 export function preparePrivatePlan(contentRoot: string, universe: string, collection = 'characters'): PrivateArtPlan {
   privatePrefix(universe, collection)
-  const work = join(contentRoot, 'authoring', 'character-universes'), universeRoot = join(work, universe)
+  const work = authoringWorkspace(contentRoot), universeRoot = rosterPath(work, universe)
   const assets: PrivateArtAsset[] = [], actors = new Set<string>()
   let pending = 0
   const append = (actorId: string, kind: PrivateArtKind, raw: unknown, folder: string, allowedRoot = contentRoot) => {
@@ -164,7 +165,7 @@ export function preparePrivatePlan(contentRoot: string, universe: string, collec
     }
     const normal = readCollection(universe, approvedDir(universe, work))
     for (const look of normal.looks) {
-      if (['weapons', 'combat-sprites', 'character-sprites'].includes(look.category ?? '')) continue
+      if (look.category === 'combat-sprites' || look.category === 'character-sprites') continue
       const actor = register(keyOf(look.character))
       append(actor, look.kind === 'splash' ? 'splash' : 'base', { ...look, image: look.image, approval: { status: 'approved', by: 'owner' } }, approvedDir(universe, work))
     }

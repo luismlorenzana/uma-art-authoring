@@ -1,4 +1,6 @@
 import { resolve } from 'node:path'
+import { existsSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 import { authoring, platform } from '../paths.mjs'
 import { digest } from '../src/private-art.ts'
@@ -7,6 +9,8 @@ import { planQuestPublication } from '../src/quest-publication.ts'
 const flags = process.argv.slice(2).filter(flag => flag !== '--')
 if (flags.length > 1 || flags.some(flag => flag !== '--dry-run' && flag !== '--verify')) throw new Error('Use --dry-run, --verify, or no flag to publish')
 const dryRun = flags.includes('--dry-run'), verifyOnly = flags.includes('--verify')
+const boardPublisher = resolve(platform, 'scripts/publish-franchise-art.mjs')
+if (!dryRun && !verifyOnly && !existsSync(boardPublisher)) throw new Error('Update Uma Platform before publishing Quest franchise catalogs.')
 const { bucketURL, cloudClient, mapLimit, query } = await import(pathToFileURL(resolve(platform, 'scripts/storage/cloud.mjs')))
 const cloud = cloudClient(), bucket = 'uma-platform-content'
 const object = path => bucketURL(bucket) + '/o/' + encodeURIComponent(path)
@@ -68,4 +72,10 @@ if (!dryRun) {
     if ((await meta(entry.key))?.generation !== entry.generation) throw new Error('A retired Quest file changed')
   })
   console.log(`Verified ${plan.media.size} Quest images and ${plan.catalogs.size} current indexes in the signed-in Platform bucket. The ${holds.length} archived files retain their original generations.`)
+  if (!verifyOnly) {
+    const result = spawnSync(process.execPath, ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', boardPublisher, 'uma-quest'],
+      { cwd: platform, stdio: 'inherit' })
+    if (result.error) throw result.error
+    if (result.status !== 0) throw new Error('Quest art is published. Retry the franchise board catalog refresh from Platform.')
+  }
 }

@@ -13,23 +13,45 @@ import { escape, exists, fill, jsList, keepFlags, pageResult, readJson, readText
 import { numberWord } from './dialogue-viewer.mjs'
 import { CHARACTER_CSS } from './styles.mjs'
 import { compactPortraitScript } from './compact-portraits.mjs'
+import { farmBaseArtSlot, retiredFarmAlbumArt, retiredFarmAlbumOutfit } from '../src/farm-base-art.mjs'
+import { baseArtGroups } from '../src/base-art-groups.mjs'
+import { retiredFarmArt, retiredPajamaOutfit } from '../src/farm-night-art.mjs'
 import { renderSplashContent } from './splash.mjs'
 import { portraitFace, portraitReview, recordedExpressions } from './portrait-review.mjs'
 
-export async function renderCharacterAlbum(versionDir) {
+export async function renderCharacterAlbum(versionDir, { farm = false } = {}) {
   const file = path.join(versionDir, 'review.html')
   const m = await readJson(path.join(versionDir, 'manifest.json'))
+  if (farm) {
+    const visible = asset => !retiredPajamaOutfit(asset.outfit) && !retiredFarmAlbumArt(asset)
+    m.outfits = m.outfits?.filter(outfit => !retiredPajamaOutfit(outfit) && !retiredFarmAlbumOutfit(outfit))
+    m.assets = m.assets?.filter(visible)
+    m.fullBodyAssets = m.fullBodyAssets.filter(asset => !retiredFarmArt('farm-life', asset) && !retiredFarmAlbumArt(asset))
+    if (Array.isArray(m.faces)) {
+      const faces = new Set(m.assets?.flatMap(asset =>
+        (asset.outputs ?? []).map(state => portraitFace(asset, state, m.faces)?.file)) ?? [])
+      m.faces = m.faces.filter(face => faces.has(face.file))
+    }
+  }
   const v = (await exists(path.join(versionDir, 'verification.json'))) ? await readJson(path.join(versionDir, 'verification.json')) : {}
   const t = await readJson(path.join(versionDir, 'album.json'))
   const name = Object.values(m.characterNames ?? {})[0] ?? t.heading
   const dialoguePending = t.dialogueReviewPending === true
   const compact = t.compactPortraits === true
+  const lead = t.leadOutfit ?? null
+  const slot = outfit => farm ? farmBaseArtSlot(outfit) : undefined
+  const looks = farm ? m.fullBodyAssets
+    : [...m.fullBodyAssets].sort((a, b) => Number(b.outfit === lead) - Number(a.outfit === lead))
+  const label = (a, fallback = title(a.outfit)) => slot(a.outfit)?.label ?? fallback
   const portraitOutfits = Array.isArray(m.assets) ? (m.outfits ?? []).filter(outfit => m.assets.some(asset => asset.outfit === outfit)) : []
-  if (!portraitOutfits.length || !Array.isArray(m.faces)) return renderLooksOnly({ file, m, v, t, name })
+  if (!portraitOutfits.length || !Array.isArray(m.faces)) {
+    return renderLooksOnly({ file, m, v, t, name, looks, farm, label: a => label(a, a.title ?? undefined) })
+  }
   const compactScript = compact ? await compactPortraitScript(versionDir, m) : ''
   const splashDir = t.splashArt ? path.resolve(versionDir, t.splashArt.dir) : null
-  const splash = splashDir ? await renderSplashContent({ dir: splashDir, character: name,
+  const splashContent = splashDir ? await renderSplashContent({ dir: splashDir, character: name, farm,
     prefix: path.relative(versionDir, splashDir).split(path.sep).join('/') + '/', text: t.splashArt.text ?? {} }) : null
+  const splash = farm && splashContent?.count === 0 ? null : splashContent
   const tabs = jsList(splash ? ['outfits', 'dialogue', 'overviews', 'splash'] : ['outfits', 'dialogue', 'overviews'])
   const options = (items, selected) => items.map((x) => `<option value="${escape(x)}"${x === selected ? ' selected' : ''}>${title(x)}</option>`).join('')
   const data = { assets: m.assets, faces: m.faces, outfits: portraitOutfits, expressions: m.expressions, fullBody: m.fullBodyAssets }
@@ -38,17 +60,15 @@ export async function renderCharacterAlbum(versionDir) {
   if (!portraitOutfits.includes(d.outfit)) d.outfit = portraitOutfits[0]
   const ref = portraitOutfits.includes(t.referenceOutfit) ? t.referenceOutfit : portraitOutfits[0]
   if (d.reference !== 'neutral' && d.reference !== 'expression') d.reference = ref
-  const lead = t.leadOutfit ?? null
   const approvedVersions = t.approvedVersions ?? [], approvedOutfits = t.approvedOutfits ?? []
   const pairs = t.pairs ?? [], overviews = t.overviews ?? []
   const width = m.assets[0]?.width ?? 525, height = m.assets[0]?.height ?? 700, face = m.faces[0]?.width ?? 224
   const sixteen = numberWord(m.expressions.length)
-  const looks = [...m.fullBodyAssets].sort((a, b) => Number(b.outfit === lead) - Number(a.outfit === lead))
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(t.title)}</title><style>
 ${CHARACTER_CSS}${splash ? splash.css + '.splash-caption .badge{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#4e6947;background:#e7eddf;padding:4px 6px;border-radius:4px}' : ''}
 </style></head><body><main><div class="eyebrow">${escape(t.eyebrow)}</div><h1>${escape(t.heading)}</h1><p>${t.intro}</p><div class="summary">${(t.summary ?? []).map((s) => `<span>${fill(s, values)}</span>`).join('')}</div><p class="links">${t.links ?? ''}</p>
 <nav aria-label="Review sections"><button type="button" id="tab-outfits" aria-selected="true">Outfits</button><button type="button" id="tab-dialogue" aria-selected="false">Dialogue &amp; Expressions</button><button type="button" id="tab-overviews" aria-selected="false">Overview Sheets</button>${splash ? `<button type="button" id="tab-splash" aria-selected="false">Splash Art · ${splash.count}</button>` : ''}</nav>
-<section class="panel" id="panel-outfits"><p class="small">${t.outfitsNote ?? ''}</p><div class="grid">${looks.map((a) => `<article class="look" id="look-${a.outfit}"><figure><a href="${a.image}" target="_blank" rel="noopener"><img src="${a.image}" loading="lazy" alt="${escape(name)} ${title(a.outfit)} approved outfit"></a><figcaption><strong>${title(a.outfit)}</strong><span class="status">${a.ownerApproved || a.approval?.status === 'approved' ? (approvedVersions.includes(a.sourceVersion) ? 'Approved by owner' : 'Accepted unchanged by owner') : (a.reviewStatus ?? 'Awaiting owner review')}</span>${a.previousImage ? `<a href="${a.previousImage}" target="_blank" rel="noopener">Previous look</a> · ` : ''}<a href="${a.image}" target="_blank" rel="noopener">Full PNG</a>${a.prompt ? ` · <a href="${a.prompt}" target="_blank" rel="noopener">Exact prompt</a>` : ''}${portraitOutfits.includes(a.outfit) ? `<br><a href="#dialogue" class="open-dialogue" data-outfit="${a.outfit}">View dialogue expressions</a>` : ''}</figcaption></figure></article>`).join('')}</div></section>
+<section class="panel" id="panel-outfits"><p class="small">${t.outfitsNote ?? ''}</p>${outfitGrids(looks, farm, a => `<article class="look" id="look-${a.outfit}"><figure><a href="${a.image}" target="_blank" rel="noopener"><img src="${a.image}" loading="lazy" alt="${escape(name)} ${escape(label(a))} approved outfit"></a><figcaption><strong>${escape(label(a))}</strong><span class="status">${a.ownerApproved || a.approval?.status === 'approved' ? (approvedVersions.includes(a.sourceVersion) ? 'Approved by owner' : 'Accepted unchanged by owner') : (a.reviewStatus ?? 'Awaiting owner review')}</span>${a.previousImage ? `<a href="${a.previousImage}" target="_blank" rel="noopener">Previous look</a> · ` : ''}<a href="${a.image}" target="_blank" rel="noopener">Full PNG</a>${a.prompt ? ` · <a href="${a.prompt}" target="_blank" rel="noopener">Exact prompt</a>` : ''}${portraitOutfits.includes(a.outfit) ? `<br><a href="#dialogue" class="open-dialogue" data-outfit="${a.outfit}">View dialogue expressions</a>` : ''}</figcaption></figure></article>`)}</section>
 <section class="panel" id="panel-dialogue" hidden><div class="controls"><label>Outfit<select id="outfit">${options(portraitOutfits, d.outfit)}</select></label><label>Expression<select id="expression">${options(m.expressions, d.expression)}</select></label><label>Reference<select id="reference"><option value="neutral">This outfit · neutral</option><option value="${ref}">${title(ref)} · same expression</option><option value="expression">Compare another expression</option></select></label><label id="reference-expression-label" hidden>Compare with<select id="reference-expression">${options(m.expressions, d.referenceExpression)}</select></label><label>Width<select id="size"><option value="300">300 px · dialogue</option><option value="240">240 px · phone</option><option value="${width}">${width} px · native</option></select></label></div>
 <div class="controls"><button type="button" id="previous-outfit">Previous outfit</button><button type="button" id="next-outfit">Next outfit</button><button type="button" id="previous-expression">Previous expression</button><button type="button" id="next-expression">Next expression</button><label><input type="checkbox" id="mask-toggle"> Show edited area</label></div><div class="shortcuts"><span class="small">Compare:</span>${pairs.map(([id, label]) => `<button type="button" id="${id}">${escape(label)}</button>`).join('')}</div>
 <div class="pair" id="pair" style="--portrait-width:300px">${['left', 'right'].map((s) => `<figure class="portrait-card"><div class="portrait"><img id="${s}-image" alt="Dialogue portrait"><div class="mask" id="${s}-mask" hidden></div></div><figcaption><strong id="${s}-title"></strong><span class="status" id="${s}-status"></span><a id="${s}-png" target="_blank" rel="noopener" href="#">Portrait PNG</a> · <a id="${s}-source" target="_blank" rel="noopener" href="#">Full-body source</a></figcaption></figure>`).join('')}</div><div class="note" id="evidence" aria-live="polite"></div><p class="links" id="face-links" hidden><a id="face-link" target="_blank" rel="noopener" href="#">Transparent face layer</a> · <a id="mask-link" target="_blank" rel="noopener" href="#">Saved alpha mask</a> · <a id="face-prompt" target="_blank" rel="noopener" href="#">Exact face-edit prompt</a></p>
@@ -69,16 +89,20 @@ el('outfit').value='${d.outfit}';el('expression').value='${d.expression}';el('re
 }
 
 /** A character's album when she has looks but no dialogue portraits yet: her outfits, lead outfit first. */
-async function renderLooksOnly({ file, m, v, t, name }) {
+async function renderLooksOnly({ file, m, v, t, name, looks, farm, label }) {
   const values = { fullBody: m.fullBodyAssets.length, outfits: (m.outfits ?? []).length, verification: v }
-  const lead = t.leadOutfit ?? null, approvedVersions = t.approvedVersions ?? []
-  const looks = [...m.fullBodyAssets].sort((a, b) => Number(b.outfit === lead) - Number(a.outfit === lead))
-  const label = (a) => a.title ?? title(a.outfit)
+  const approvedVersions = t.approvedVersions ?? []
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(t.title)}</title><style>
 ${CHARACTER_CSS}
 </style></head><body><main><div class="eyebrow">${escape(t.eyebrow)}</div><h1>${escape(t.heading)}</h1><p>${t.intro}</p><div class="summary">${(t.summary ?? []).map((s) => `<span>${fill(s, values)}</span>`).join('')}</div><p class="links">${t.links ?? ''}</p>
-<section class="panel" id="panel-outfits"><p class="small">${t.outfitsNote ?? ''}</p><div class="grid">${looks.map((a) => `<article class="look" id="look-${a.outfit}"><figure><a href="${a.image}" target="_blank" rel="noopener"><img src="${a.image}" loading="lazy" alt="${escape(name)} ${escape(label(a))} approved outfit"></a><figcaption><strong>${escape(label(a))}</strong><span class="status">${a.ownerApproved || a.approval?.status === 'approved' ? (approvedVersions.includes(a.sourceVersion) ? 'Approved by owner' : 'Accepted unchanged by owner') : (a.reviewStatus ?? 'Awaiting owner review')}</span><a href="${a.image}" target="_blank" rel="noopener">Full PNG</a>${a.prompt ? ` · <a href="${a.prompt}" target="_blank" rel="noopener">Exact prompt</a>` : ''}</figcaption></figure></article>`).join('')}</div></section>
+<section class="panel" id="panel-outfits"><p class="small">${t.outfitsNote ?? ''}</p>${outfitGrids(looks, farm, a => `<article class="look" id="look-${a.outfit}"><figure><a href="${a.image}" target="_blank" rel="noopener"><img src="${a.image}" loading="lazy" alt="${escape(name)} ${escape(label(a))} approved outfit"></a><figcaption><strong>${escape(label(a))}</strong><span class="status">${a.ownerApproved || a.approval?.status === 'approved' ? (approvedVersions.includes(a.sourceVersion) ? 'Approved by owner' : 'Accepted unchanged by owner') : (a.reviewStatus ?? 'Awaiting owner review')}</span><a href="${a.image}" target="_blank" rel="noopener">Full PNG</a>${a.prompt ? ` · <a href="${a.prompt}" target="_blank" rel="noopener">Exact prompt</a>` : ''}</figcaption></figure></article>`)}</section>
 ${fill(t.footer ?? '', values)}
 </main></body></html>`
   return pageResult(file, keepFlags(html, await readText(file)))
+}
+
+function outfitGrids(looks, farm, card) {
+  const grid = list => list.length ? '<div class="grid">' + list.map(card).join('') + '</div>' : ''
+  return farm ? baseArtGroups('farm-life', looks).map(({ title, works }) =>
+    `<section aria-label="${title}"><h2>${title}</h2>${grid(works)}</section>`).join('') : grid(looks)
 }

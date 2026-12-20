@@ -1,6 +1,7 @@
 import type { ArtType, Universe } from './gallery-data.js'
 
-export const artWorlds = { 'farm-life': 'uma-farm', cyberpunk: 'uma-cyberpunk', 'high-fantasy': 'uma-quest' } as const
+export { universeFolders as artWorlds } from './workspace-layout.mjs'
+import { universeFolders } from './workspace-layout.mjs'
 export const artRoles = [
   { slug: 'uma', label: 'Uma', type: 'characters' },
   { slug: 'human', label: 'Human', type: 'bosses' },
@@ -10,7 +11,7 @@ export const artRoles = [
 ] as const satisfies readonly { slug: string; label: string; type: ArtType }[]
 
 export const artRoleOf = (type: ArtType) => artRoles.find(role => role.type === type)
-export const worldSlug = (world: Universe) => artWorlds[world.slug]
+export const worldSlug = (world: Universe) => universeFolders[world.slug]
 export const artSection = (section: string) => ({
   art: 'base-art', splash: 'splash-art', 'character-sprites': 'sprites', 'combat-sprites': 'sprites', 'duo-splash': 'duos',
 } as Record<string, string>)[section] ?? section

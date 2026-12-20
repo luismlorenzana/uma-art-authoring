@@ -32,11 +32,35 @@ it('uses one canonical pair for both characters, rejects reverse duplicates and 
   const { universeDir, roster, folder, put } = fixture()
   expect(roster.pairs[0]!.key).toBe('9001:s900102')
   expect(() => farmDuoRoster(members, [['9001', 's900102'], ['s900102', '9001']])).toThrow(/repeats/)
-  expect(() => farmDuoRoster(members, [['9001', 'unknown']])).toThrow(/ranked cast/)
+  expect(() => farmDuoRoster(members, [['9001', 'unknown']])).toThrow(/Farm authoring albums/)
   put(join(folder, 'manifest.json'), { assets: [{ id: 'existing-selection' }] })
   expect(prepareDuos(universeDir, roster).changed).toEqual([])
   expect(JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')).assets[0].id).toBe('existing-selection')
   expect(readdirSync(folder).sort()).toEqual(['manifest.json', 'pair.json'])
+})
+
+it('keeps authored duo members in the Farm roster after they become unranked', () => {
+  const { root, universeDir, put } = fixture()
+  const participants = Array.from({ length: 50 }, (_, i) => ({
+    id: String(9100 + i), name: 'Fixture ' + i, key: 'fixture-' + i,
+    tier: i === 0 ? 'Unranked' : 'T' + Math.ceil(i / 10), order: i + 1,
+  }))
+  const retired = participants[0]!, active = participants.slice(1)
+  const pairs = participants.flatMap((member, i) => [[member.id, participants[(i + 1) % 50]!.id],
+    ...(i < 25 ? [[member.id, participants[i + 25]!.id]] : [])])
+  const household = join(root, 'household.json')
+  put(household, { duos: pairs })
+  put(join(universeDir, 'cast/roster.json'), { characters: active.map(member => ({
+    ...member, record: '../characters/' + member.key + '/character.json',
+  })) })
+  put(join(universeDir, 'cast/ranker-albums.json'), { schemaVersion: 1, kind: 'ranker-albums', albums: {
+    characters: [{ ...retired, identity: retired.id, folder: 'characters/' + retired.key }],
+  } })
+  put(join(universeDir, 'characters', retired.key, 'character.json'), { id: retired.id, outfitId: 910001 })
+  const next = buildDuoRoster(universeDir, 'farm-life', household)
+  expect(next.pairs).toHaveLength(75)
+  expect(next.members.at(-1)).toMatchObject({ id: retired.id, tier: 'Unranked', outfitId: 910001 })
+  expect(next.pairs.filter(pair => pair.members.includes(retired.id))).toHaveLength(3)
 })
 
 it('requires exactly one unique Boss Ally per Cyberpunk character', () => {

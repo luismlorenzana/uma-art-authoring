@@ -6,7 +6,7 @@ Existing Boss Ally links open the matching Bosses page and retain the selected t
 
 ## Where to save work
 
-Paths below are relative to `content/authoring/character-universes/cyberpunk/`.
+Paths below are relative to `content/uma-cyberpunk/roster/`.
 
 | Work | Location |
 | --- | --- |
@@ -26,7 +26,7 @@ look key when replacing a look. Use a fresh image filename and preserve the earl
 The existing enemy publisher translates these kinds to the existing Platform index contract.
 
 The gallery reads a generated cast roster so it can open the Bosses list without loading each identity file separately.
-`pnpm cast cyberpunk` updates the roster after syncing with the Ranker. Use `pnpm cast cyberpunk --index-only` after
+`pnpm cast uma-cyberpunk` updates the roster after syncing with the Ranker. Use `pnpm cast uma-cyberpunk --index-only` after
 editing cast identities locally to refresh the gallery roster from the existing files.
 
 Combat sprite studies can use `off-duty/vNNN/` under the same unit folder when their art differs by role.
@@ -37,7 +37,7 @@ The [Combat Sprites workflow](cyberpunk-combat-sprites.md#compatible-palette-bat
 with the armored dragon tail omitted. For compatible standard Boss loadouts, start with a recolor of the existing
 complete animations.
 
-External splash studies live under `content/authoring/splash-art/cyberpunk/bosses/`.
+External splash studies live under `content/uma-cyberpunk/work/splash-art/bosses/`.
 
 ## Off-duty wardrobe and splashes
 
@@ -80,5 +80,5 @@ Use original links when opening historical reviews. They preserve relative refer
 Use the paths in the table for new work. For example, `enemies/casual/approved/manifest.json` is the preserved
 pre-migration record, and `enemies/approved/manifest.json` is the active record.
 
-After moving a workspace, refresh Cyberpunk Duo metadata with `pnpm duos cyberpunk` and the static reviews with
-`pnpm albums cyberpunk`. Verify them with the same commands plus `--check`.
+After moving a workspace, refresh Cyberpunk Duo metadata with `pnpm duos uma-cyberpunk` and the static reviews with
+`pnpm albums uma-cyberpunk`. Verify them with the same commands plus `--check`.

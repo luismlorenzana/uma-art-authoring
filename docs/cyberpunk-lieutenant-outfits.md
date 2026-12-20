@@ -2,7 +2,7 @@
 
 Start with the private lieutenant `handoff.md`, `README.md`, and
 `outfit-standard-v001/standard.json` under
-`content/authoring/character-universes/cyberpunk/enemies/lieutenants/`.
+`content/uma-cyberpunk/roster/enemies/lieutenants/`.
 The owner-locked standard pins the approved images, their versions, SHA-256 values,
 approval evidence, and reusable prompts. Character names, IDs, palettes, references,
 exact prompts and verdicts stay in ignored content.
@@ -10,13 +10,12 @@ exact prompts and verdicts stay in ignored content.
 ## The selected set
 
 Each lieutenant has one current approved image per look. Her approved pilot suit is
-the identity and palette baseline. Add four front-view looks from the locked masters:
+the identity and palette baseline. Add three front-view looks from the locked masters:
 
 | Look key | Construction |
 | --- | --- |
 | `combat-station` | Existing approved pilot suit, with the original open chest diamond and her accepted elf identity. |
-| `full-combat-armor` | Unhelmeted core plate armor, with a closed opaque chest diamond, articulated abdomen, shoulder/hip/knee/shin plates, forearm sockets, gloves and armored boots. Omit wings, tail, appendage mounts, horns, mantle and weapon. |
-| `helmeted-full-combat-armor` | The same subject's armor with the selected compact sealed helmet: small broad dark visor, rounded crown, short chin seal, and one low tapered protective housing per elf ear. Enclose hair, ears, earrings and head accessories. |
+| `full-combat-armor` | Core plate armor with a closed opaque chest diamond, articulated abdomen, shoulder/hip/knee/shin plates, forearm sockets, gloves and armored boots. Keep the face and hair visible. Omit wings, tail, appendage mounts, horns, mantle and weapon. |
 | `outdoor-elf-monokini-jacket` | Continuous leaf-cut one-piece, fitted jacket fully open, and high-heel ankle boots. |
 | `quarters-front` | Simple soft two-piece quarters outfit, barefoot, following the approved regular quarters cut. |
 
@@ -47,9 +46,7 @@ accepted pilot identity governs face, hair, eye color, small retained accessorie
 adult proportions and personal palette. Source references support likeness; they
 do not restore removed hats, horns, animal ears or oversized ornaments.
 
-Keep one anatomical elf-ear pair in every adult Lieutenant's open-head looks
-across all Cyberpunk Ranker classes. Accommodate that pair inside the selected
-helmet's side housings.
+Keep one anatomical elf-ear pair in every adult Lieutenant's look across all Cyberpunk Ranker classes.
 Keep an upright head, level eyeline, direct gaze and neutral closed-mouth expression.
 Preserve intentional identity features such as an eye hidden by the fringe.
 
@@ -61,17 +58,13 @@ does not acquire combat equipment or extra badges.
 
 ## Inputs and sequence
 
-1. For unhelmeted armor, outdoor and regular quarters, use the subject's own approved
+1. For body armor, outdoor and regular quarters, use the subject's own approved
    pilot first, then the matching approved construction master. The pilot controls
    identity, palette, body and frame; the master controls construction only.
-2. For the helmeted version, use her exact newly authored unhelmeted armor first,
-   then the approved helmeted master. Change the head covering while preserving the
-   body armor. Record the parent's exact hash and approval state. A trial parent may
-   be provisional; this never implies owner approval of either image.
-3. Use local source art for intake and likeness checks. Add a source image to a
+2. Use local source art for intake and likeness checks. Add a source image to a
    generation request only with a clear recorded role. Do not import another
    character's head, ornaments, palette or body build from a garment reference.
-4. Use built-in ImageGen, one native image per requested asset. Use a fresh version
+3. Use built-in ImageGen, one native image per requested asset. Use a fresh version
    for each new image and each revision. A new subject is a fresh render using her
    own identity, not a pasted head on the master.
 
@@ -90,7 +83,7 @@ feet slightly apart. Omit props, environment, floor shadow, haze, text and guide
 
 Inspect full-body and equal-scale head views, plus light/dark cutouts. Check
 likeness, neutral face and head angle, elf ears, rank, palette, master construction,
-anatomy, hands, feet and framing. Check the helmet against its own body parent.
+anatomy, hands, feet and framing.
 Native alpha-1 residue must be reported separately from a strict-zero border;
 preserve the original PNG bytes and never silently clean an approved image.
 
@@ -112,7 +105,7 @@ Ally, crew or universe approval directories, or move cast folders by hand.
 
 Keep `cast/album.json` on `approvedOnly: true`, with one current approved PNG per
 look. Review pending work in separate study/batch pages. After an authorized album
-update, run `pnpm albums cyberpunk`, then `pnpm albums cyberpunk --check`, and verify
+update, run `pnpm albums uma-cyberpunk`, then `pnpm albums uma-cyberpunk --check`, and verify
 the character page selects the approved image. Update the private handoff with the
 selected versions, hashes and next task. Publication and publication flags remain
 a separate owner-directed operation.
@@ -134,7 +127,6 @@ Use the current approved look hashes and the same expression set per outfit key.
 | --- | --- |
 | `combat-station` | `neutral`, `determined`, `angry`, `relieved`, `stern`, `guarded`, `defiant` |
 | `full-combat-armor` | `neutral`, `determined`, `angry`, `relieved`, `stern`, `guarded`, `defiant`, `startled`, `distant` |
-| `helmeted-full-combat-armor` | `neutral` |
 | `outdoor-elf-monokini-jacket` | `neutral`, `guarded`, `relieved`, `tender`, `determined`, `defiant` |
 | `quarters-front` | `neutral`, `relieved`, `guarded`, `tender`, `loving` |
 
@@ -144,9 +136,9 @@ Resolve one commanded squad from the live cast roster. Follow its three unit IDs
 in roster order. Record each current approval, approved full-body source ID and
 SHA-256, the active portrait library revision and record hashes, and any recent
 verdict or promotion receipt. Check the current standard for the requested pairs.
-A full squad has 84 outfit states, including 15 neutral crops and 69 edited states.
+A full squad has 81 outfit states, including 12 neutral crops and 69 edited states.
 
-Resolve Raiden Shogun (`gi-10000052`) from the active portrait library. Compose her
+Resolve the expression reference wearer from the pinned local standard. Compose the
 approved neutral and matching expression at their recorded placements. Use the
 matching outfit where available. For Outdoor, record the actual reference outfit
 per pose. Her biker look supplies Guarded, Relieved, Determined and Defiant, and
@@ -155,7 +147,7 @@ requires the corresponding reference neutral. Use the assigned Boss's approved
 art for squad context when available.
 
 Start with the first Lieutenant's station Defiant, Angry and Relieved. Compare
-how Raiden's brows, lids, gaze, lips and blush move from neutral to each expression.
+how the reference brows, lids, gaze, lips and blush move from neutral to each expression.
 Calibrate the acting and brow cleanup on the actual assembled portraits before
 applying that approach to the rest of the squad. Defiant uses a restrained lip
 asymmetry, Angry uses tighter lids and a frown, and Determined uses a steady gaze
@@ -168,17 +160,15 @@ tension, attentiveness, lip shape and cheek warmth.
 Extract a literal 525 × 700 neutral crop from each approved look. Measure the
 224 × 224 face origin per visible outfit. Use built-in ImageGen for one face-only
 edit per distinct expression and compatible fit. Submit the Lieutenant's own
-native neutral tile first, then Raiden's neutral and approved expression in that
+native neutral tile first, then the reference neutral and approved expression in that
 order. Archive the submitted prompt and request, ordered input hashes, original
 output bytes and hash, and retry history. Register generated art against unchanged
-landmarks and record any single resample to native size. Keep the sealed helmet
-on its literal neutral crop.
+landmarks and record any single resample to native size.
 
 Check the eyes, mouth, fringe, scale, head angle and lighting before a layer is
 shared. A different eye-to-mouth fit calls for a native layer even if the outfit
-uses the same face origin. In the first squad, Alice and Arkhangelsk each used
-five shared station and armor layers, while Mogador needed her own armor set.
-Use the actual fit for each subsequent character. Reserve `distant` for a scripted
+uses the same face origin. Verify each wearer’s fit before sharing a layer between station
+and armor, and save a separate layer where the fit differs. Reserve `distant` for a scripted
 override and bind `loving` where Story supports it.
 
 Measure the exposed original and replacement feature footprints. Replace the
@@ -193,7 +183,7 @@ alpha-matching mask. The gallery compositor applies the face layer once.
 
 Review each distinct layer and materially different outfit fit on the normal
 composite at dialogue size. Compare the neutral, current approved expression,
-candidate, and Raiden neutral-to-expression pair. Inspect high-risk brow, fringe
+candidate, and the pinned neutral-to-expression pair. Inspect high-risk brow, fringe
 and mouth joins at 2×. Record findings by character, outfit and expression, fix
 visual failures, and inspect the replacement. Check Defiant beside Determined and
 Angry, and Relieved beside Tender and Loving.

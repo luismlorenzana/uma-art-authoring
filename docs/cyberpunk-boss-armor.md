@@ -1,8 +1,11 @@
 # Cyberpunk boss armor authoring
 
-Use the private [armor workflow](../content/authoring/character-universes/cyberpunk/enemies/armor-workflow-v001/README.md)
+For numbered [Body Armor](workflows/uma-cyberpunk.md#body-armor) and
+[Armored Awakened](workflows/uma-cyberpunk.md#armored-awakened), use the Cyberpunk character workflow.
+
+Use the private [armor workflow](../content/uma-cyberpunk/roster/enemies/armor-workflow-v001/README.md)
 for the approved reference images, hash pins, reusable prompts, subject profile and study template.
-The private workspace is `content/authoring/character-universes/cyberpunk/enemies/`.
+The private workspace is `content/uma-cyberpunk/roster/enemies/`.
 
 ## Resolve the subject
 
@@ -21,7 +24,6 @@ separately from the existing album grouping key used by her approved pilot.
 | --- | --- | --- | --- |
 | Space body armor | Pinned shared body armor | Subject's current approved pilot | `space-body-armor`, 1024 × 1536 RGBA |
 | Full combat armor | Pinned shared dragon combat armor | Subject's approved body armor | `full-combat-armor`, 1536 × 1024 RGBA |
-| Helmeted full combat armor | Pinned shared helmeted armor | Subject's approved full combat armor | `helmeted-full-combat-armor`, 1536 × 1024 RGBA |
 
 Use built-in image generation and preserve the generated PNG bytes. Each stage uses its own
 geometry master first. Expand the corresponding private prompt with the subject's approved colors
@@ -30,8 +32,7 @@ gets a fresh study and its own owner verdict.
 
 Keep the shared plate boundaries, modular mounts and armor proportions. Full combat armor uses
 the same rear-mounted dragon wings, hinge collars, weapon rails, heavy tail segments and tail curve
-for every boss. The sealed helmet uses the same two broad inward-curving armored horns, narrow
-V visor, pointed cheeks, chin and collar connection. All character hair is enclosed in helmeted art.
+for every boss. Keep each wearer's hair, face, and head accessories visible.
 
 The pilot's roomier frame governs pilot authoring. Match each armor stage to its own pinned
 canvas and composition, using the subject's current pilot for identity and palette.
@@ -44,9 +45,8 @@ paths and SHA-256 hashes, output hash, dimensions, owner request, and review not
 in the study manifest are relative to that study folder.
 
 Compare the subject with the same-stage master and her approved preceding stage. Review likeness
-and current head accessories for unhelmeted armor, palette zoning, the centered chest-diamond mark,
+and current head accessories, palette zoning, the centered chest-diamond mark,
 body and equipment contours, and framing. Keep the closed chest diamond and modular sockets legible.
-For the helmet, inspect the complete silhouette for stray hair and check both horn profiles.
 
 Inspect transparency on both a light and a dark flat background. Check the spaces around the
 horns, shoulders, arms, legs, wings and inside the tail curve. Record measurable alpha residue and
@@ -62,7 +62,7 @@ filename and retain the earlier entry in `previousAssets`.
 
 The Bosses album shows the pilot base once and groups armor under Combat.
 
-After an authorized album update, run `pnpm albums cyberpunk`, then `pnpm albums cyberpunk --check`.
+After an authorized album update, run `pnpm albums uma-cyberpunk`, then `pnpm albums uma-cyberpunk --check`.
 Verify the subject's local character page and update the private handoff with the exact selection
 and next concrete step. Claude handles publication and publication flags on the owner's instruction.
 
@@ -74,7 +74,7 @@ verdicts under ignored `content/`. Generic workflow guidance belongs in this doc
 Start from the current approved armor PNGs and the [Cyberpunk facial-expression workflow](../README.md#cyberpunk-facial-expression-workflow).
 Use the active outfit standard for exact expression tags. Space-combat body armor uses a literal neutral
 crop. Full dragon armor uses Neutral, Determined, Angry, Relieved, Stern, Guarded, Defiant, Startled,
-and Distant. The sealed helmet uses its approved neutral art.
+and Distant.
 
 Measure one neutral crop and one integer face placement on the full armor. Compare facial scale, head
 angle, and fringe occlusion with the approved combat-station face before reusing a layer. Reuse its exact

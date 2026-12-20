@@ -9,9 +9,7 @@ export const cyberpunkCategories = {
   'combat-sprites': { label: 'Combat Sprites', kind: 'look' },
 } as const
 
-export const questCategories = {
-  'character-sprites': { label: 'Character Sprites', kind: 'look' },
-} as const
+export const questCategories = { 'character-sprites': { label: 'Character Sprites', kind: 'look' } } as const
 
 export const artCategories = { ...farmCategories, ...cyberpunkCategories }
 export type ArtCategory = keyof typeof artCategories

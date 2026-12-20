@@ -1,7 +1,7 @@
 # Cyberpunk character splash authoring
 
 Use this after the subject's required wardrobe and expressions are approved. Author the scenes requested by the owner.
-The private `content/authoring/character-universes/cyberpunk/splash-workflow-v004/README.md` contains the accepted
+The private `content/uma-cyberpunk/roster/splash-workflow-v004/README.md` contains the accepted
 examples, exact prompts, hashes, scene index, templates and verifier. The Platform character packet links here.
 
 ## Crew scene sequence
@@ -87,7 +87,7 @@ Use `characters/<key>/splash-studies/<scene>/vNNN/` within the private Cyberpunk
 requests, generation records, manifests and review pages together. A selection names every reviewed version and hash.
 
 Present full images and their source records. Record the owner's exact words, date, scope, output hash and size for
-each accepted image. Copy only selected native PNGs byte for byte into the private `cyberpunk/splash-art/` collection,
+each accepted image. Copy only selected native PNGs byte for byte into the private `content/uma-cyberpunk/roster/splash-art/` collection,
 along with exact prompts and resolvable provenance. Preserve prior studies and approvals. Complete-scene approval
 does not change a wardrobe master or approve intermediate references independently.
 
@@ -141,7 +141,7 @@ prompts remain unchanged. A new render still requires its own exact-image approv
 ## Crew expression comparison
 
 Author each Tier 1 character's S02 and S08 as one review. Before rendering either scene, compare the prepared
-full-body base's face with the approved Determined Pilot or Defiant armor reference at the same pupil
+full-body base's face with the pinned Determined Pilot or Defiant Armor reference at the same pupil
 spacing. Record the reference paths, hashes and visual findings. Check the brow and lid tension, mouth curve
 and cheek tint. When the expression needs alignment, prepare a versioned face fit using the subject's own
 features and outfit, then verify the pixels outside the face mask. Include the base comparison with the rendered
@@ -149,7 +149,7 @@ scenes for review.
 
 ## Seated Battle Station
 
-Use the private [S02 scene recipe](../content/authoring/character-universes/cyberpunk/splash-workflow-v004/recipes/s02.txt)
+Use the private [S02 scene recipe](../content/uma-cyberpunk/roster/splash-workflow-v004/recipes/s02.txt)
 with the verified Determined Pilot base first and the pinned seated S02 master second. Match the head-on wide frame,
 with ceiling above both ears and deck below the footplates. Seat the pilot against the padded back, with both hands
 on the separate side sticks and each boot braced on its own footplate. Mount the shorter center control to the front
@@ -162,7 +162,7 @@ master before presenting a candidate.
 
 ## Lieutenant ship combat
 
-Use the private [Lieutenant Front Seat standard](../content/authoring/character-universes/cyberpunk/enemies/lieutenants/ship-combat-splash-standard-v001/README.md)
+Use the private [Lieutenant Front Seat standard](../content/uma-cyberpunk/roster/enemies/lieutenants/ship-combat-splash-standard-v001/README.md)
 for the S05 ship-combat scene. Resolve the lieutenant by `unitId`. Prepare and verify her own approved Determined
 expression on her current `combat-station` pilot suit. Give ImageGen that full-body base first and the exact
 approved Lieutenant scene master second. Author a complete scene and record the base preparation separately.
@@ -173,17 +173,17 @@ and stays free. Match the approved bridge layout and lighting. Review the subjec
 and supported hand and boot contacts beside the master before requesting exact-image approval.
 
 Save the native PNG, exact prompt and request, and reference hashes in the lieutenant's versioned splash study.
-Promote the approved bytes to `cyberpunk/enemies/lieutenants/splash-art/manifest.json` using `role: "lieutenant"`,
+Promote the approved bytes to `content/uma-cyberpunk/roster/enemies/lieutenants/splash-art/manifest.json` using `role: "lieutenant"`,
 the stable scene key `ship-combat-seated-front-reclined`, and character-local S05 after S01–S04. Verify the
 Lieutenant's Splash Art tab against the approved hash.
 
 ## Lieutenant special attacks
 
-Use the [Lieutenant S06 class standard](../content/authoring/character-universes/cyberpunk/enemies/lieutenants/special-attack-splash-standard-v006/README.md)
+Use the [Lieutenant S06 class standard](../content/uma-cyberpunk/roster/enemies/lieutenants/special-attack-splash-standard-v006/README.md)
 for new special-attack art. Each Lieutenant has one character-local S06, selected by her current Ranker class.
 
 1. Find the subject's `unitId` as `identity` in the ranked `elves`, `tieflings`, or `aasimar` entries in
-   `cyberpunk/cast/ranker-albums.json`. Match her cast `character.json.id` to that ID. Record the album, class,
+   `content/uma-cyberpunk/roster/cast/ranker-albums.json`. Match her cast `character.json.id` to that ID. Record the album, class,
    and Ranker revision. For an absent or ambiguous match, reconcile the assignment before choosing a recipe.
 2. Select the scene and equipped set below. Use the class-specific master pinned in the S06 catalog.
 
@@ -227,7 +227,7 @@ Select the requested scene and pose, then resolve the approved outfit, expressio
 
 ## Boss Enemy ship combat
 
-Use the [seated ship-combat standard](../content/authoring/character-universes/cyberpunk/enemies/ship-combat-splash-standard-v001/README.md)
+Use the [seated ship-combat standard](../content/uma-cyberpunk/roster/enemies/ship-combat-splash-standard-v001/README.md)
 when the owner requests a Boss Enemy operating her ship's fire-control station. The scene uses the boss's approved
 `combat-station` pilot suit with her own approved Determined expression. Prepare and verify the full-body expression
 base first. Supply it as input 1 and the exact approved shot master as input 2 for a fresh, complete ImageGen scene.
@@ -244,7 +244,7 @@ album with `role: "boss-enemy"`. Resolve the shot by catalog namespace, semantic
 
 ## Crew special attacks
 
-Use the private [Laser Rifle Beam standard](../content/authoring/character-universes/cyberpunk/crew-special-attack-standard-v001/README.md)
+Use the private [Laser Rifle Beam standard](../content/uma-cyberpunk/roster/crew-special-attack-standard-v001/README.md)
 for the scoped two-handed laser rifle. Resolve the master by catalog namespace, scene key, asset ID and SHA-256.
 This scene has its own `special-attack` group after Quarters bed. Assign the next available character-local short ID.
 
@@ -265,7 +265,7 @@ the character's local album.
 
 ## Boss Enemy special attacks
 
-Use the [Great blade charge standard](../content/authoring/character-universes/cyberpunk/enemies/special-attack-splash-standard-v002/README.md)
+Use the [Great blade charge standard](../content/uma-cyberpunk/roster/enemies/special-attack-splash-standard-v002/README.md)
 for the held-blade charge. Start with the subject's approved Defiant expression on her unhelmeted full combat armor
 as input 1. Use the exact approved charge master as input 2 for the low camera, planted stance, two-handed grip,
 alien skyline, ambient lighting and charge shape. Check the weapon against Character Sprite Authoring and use its

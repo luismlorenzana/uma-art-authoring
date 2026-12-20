@@ -2,40 +2,53 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { root, content } from '../paths.mjs'
-import { planFarmExpressions, readActorExpressionExceptions, readReviewManifest, readSceneRequirements, standardExpressionReviews } from '../src/farm-expression-plan.ts'
-import { ownerPrivatePath } from '../src/owner-private-boundary.ts'
-const usage = 'pnpm farm:expressions plan|check [--manifest <file> | --outfits <keys>] [--actor <id> --exceptions <file>] [--requirements <file>] [--approved] [--out <new-content-file>]'
+import { normalSourceFile } from '../src/private-art.ts'
+import { additionalFarmLooks, planFarmExpressions, readFarmWardrobeOutfits, readReviewManifest, readSceneRequirements, standardExpressionReviews } from '../src/farm-expression-plan.ts'
+const usage = 'pnpm farm:expressions plan|check [--manifest <file> | --outfits <keys> | --all-looks] [--wardrobe <file>]... [--requirements <file>] [--approved] [--out <new-content-file>]'
 try {
   const [command, ...args] = process.argv.slice(2)
   if (!command || command === '--help') { console.log(usage); process.exit(0) }
   if (!['plan', 'check'].includes(command)) throw Error(usage)
   const flags = new Map()
+  const wardrobes = []
   for (let i = 0; i < args.length; i++) {
     const flag = args[i]
+    if (flag === '--wardrobe' && args[i + 1] && !args[i + 1].startsWith('--')) {
+      wardrobes.push(args[++i])
+      continue
+    }
     if (flags.has(flag)) throw Error('Repeated flag: ' + flag)
-    if (['--approved'].includes(flag)) flags.set(flag, true)
-    else if (['--manifest', '--outfits', '--actor', '--exceptions', '--requirements', '--out'].includes(flag) && args[i + 1] && !args[i + 1].startsWith('--')) flags.set(flag, args[++i])
+    if (['--all-looks', '--approved'].includes(flag)) flags.set(flag, true)
+    else if (['--manifest', '--outfits', '--requirements', '--out'].includes(flag) && args[i + 1] && !args[i + 1].startsWith('--')) flags.set(flag, args[++i])
     else throw Error(usage)
   }
   if (['--manifest', '--outfits', '--all-looks'].filter(k => flags.has(k)).length > 1) throw Error('Choose one manifest or outfit selection')
   if (command === 'check' && !flags.has('--manifest')) throw Error('check requires --manifest')
   if (flags.has('--approved') && command !== 'check') throw Error('--approved belongs to check')
-  if (flags.has('--actor') !== flags.has('--exceptions')) throw Error('Pass --actor and --exceptions together')
-  const json = async file => {
-    const filename = path.resolve(file)
-    if (ownerPrivatePath(filename)) throw Error('Choose a standard authoring input')
-    const actual = await fs.realpath(filename)
-    if (ownerPrivatePath(actual)) throw Error('Choose a standard authoring input')
-    return JSON.parse(await fs.readFile(actual, 'utf8'))
+  if (wardrobes.length && (flags.has('--outfits') || flags.has('--all-looks'))) throw Error('--wardrobe supplies the outfit selection')
+  const json = async f => JSON.parse((await fs.readFile(path.resolve(f), 'utf8')).replace(/^\uFEFF/, ''))
+  const selected = flags.has('--manifest') ? readReviewManifest(await json(flags.get('--manifest'))) : undefined
+  let manifest
+  if (wardrobes.length) {
+    const outfits = new Set()
+    for (const filename of wardrobes) {
+      const file = normalSourceFile(content, path.resolve(filename))
+      const folderCategory = /(?:^|[\\/])categories[\\/](pajama-outfits|wedding-anniversary-outfits)[\\/]/.exec(file)?.[1]
+      for (const outfit of readFarmWardrobeOutfits(await json(file), folderCategory)) {
+        if (outfits.has(outfit)) throw Error('More than one selected wardrobe manifest includes ' + outfit)
+        outfits.add(outfit)
+      }
+    }
+    if (!outfits.size) throw Error('The selected wardrobe manifests have no active approved outfits')
+    manifest = { ...selected, outfits: [...new Set([...(selected?.outfits ?? []), ...outfits])] }
+  } else {
+    manifest = selected ?? readReviewManifest({ outfits: flags.has('--outfits') ? flags.get('--outfits').split(',') : [...Object.keys(standardExpressionReviews), ...(flags.has('--all-looks') ? additionalFarmLooks : [])] })
   }
-  const manifest = flags.has('--manifest') ? readReviewManifest(await json(flags.get('--manifest'))) : readReviewManifest({ outfits: flags.has('--outfits') ? flags.get('--outfits').split(',') : Object.keys(standardExpressionReviews) })
   const scenes = flags.has('--requirements') ? readSceneRequirements(await json(flags.get('--requirements'))) : {}
-  const audited = flags.has('--exceptions') ? readActorExpressionExceptions(await json(flags.get('--exceptions')), flags.get('--actor')) : undefined
-  const plan = planFarmExpressions(manifest, scenes, audited)
+  const plan = planFarmExpressions(manifest, scenes)
   const problems = command === 'check' ? plan.rows.flatMap(row => [
     ...row.missingCompositions.map(e => row.outfit + '/' + e + ': missing composition'),
-    ...row.missingSharedFaces.map(e => row.outfit + '/' + e + ': missing compatible face'),
-    ...row.ambiguousFaces.map(e => row.outfit + '/' + e + ': multiple eligible faces'),
+    ...row.missingSharedFaces.map(e => row.outfit + '/' + e + ': missing shared face'),
     ...(flags.has('--approved') ? row.pendingOwnerApproval.map(e => row.outfit + '/' + e + ': owner approval pending') : []),
   ]) : []
   const report = { ...plan, ...(command === 'check' ? { passed: problems.length === 0, problems } : {}) }

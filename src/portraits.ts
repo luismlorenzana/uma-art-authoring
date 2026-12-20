@@ -7,32 +7,35 @@
 // Each character's own collection (`characters/<key>/`, P174) adds hers, so a universe may have no shared folder at all.
 // A push changes only the characters it reads (all held here, or those `--only` names); every other character's pieces
 // and states stay in the recipe as the bucket has them (P189).
-import { retiredNightOutfit } from './farm-night-art.mjs'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { rosterPath } from './workspace-layout.mjs'
+import { retiredPajamaOutfit } from './farm-night-art.mjs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
+import { ownerPrivatePath } from './owner-private-boundary.js'
 import {
   authoring, BUCKET, characterStudies, encode, FLAGGED, isUniverse, md5, newest, pngSize, PORTRAIT_RECORD, RECORD, RECORD_SCRIPT, sha256, slashed, stable, studyFile,
-  tagGalleries, universesIn, write, writeStudyScript, type CharacterStudy, type Remote,
+  tagGalleries, universesIn, uploadMissingMedia, write, writeStudyScript, type CharacterStudy, type Remote,
 } from './lib.js'
 
 export const PORTRAITS_INDEX = 'portraits/index.json'
 /** A universe's dialogue portrait collection, beside its approved looks. */
-export const portraitsDir = (universe: string, base = authoring): string => join(base, universe, FLAGGED.portraits)
+export const portraitsDir = (universe: string, base = authoring): string => rosterPath(base, universe, FLAGGED.portraits)
 /** A universe's shared portrait collection: its manifest and the owner's approval record, both there. */
 const hasShared = (dir: string) => existsSync(join(dir, 'manifest.json')) && existsSync(join(dir, 'approval.json'))
 /** A character's own collection that holds dialogue portrait crops (P174). */
 const hasPortraits = (study: CharacterStudy) => Array.isArray(study.manifest.assets) && study.manifest.assets.length > 0
 /** The universes with dialogue portraits: a shared approved collection, or a character's own collection with crops. */
 export const portraitUniverses = (base = authoring): string[] =>
-  universesIn(base).filter((u) => hasShared(portraitsDir(u, base)) || characterStudies(join(base, u)).some(hasPortraits))
+  universesIn(base).filter((u) => hasShared(portraitsDir(u, base)) || characterStudies(rosterPath(base, u)).some(hasPortraits))
 
 /** How a state is put together, written into the index for the games. */
 export const BLEND = 'The neutral state is the base alone. Any other state draws its face over the base with its top-left corner at (x, y), no scaling or rotation: for each face pixel with alpha a > 0, each colour channel becomes round(base × (1 − a/255) + face × a/255), and pixels outside the face are the base unchanged.'
 
 interface Piece { id: string; character: string; path: string; bytes: number; sha256: string; width: number; height: number }
-export interface PortraitBase extends Piece { outfit: string }
+interface PortraitFrame { x: number; y: number; width: number; height: number }
+export interface PortraitBase extends Piece { outfit: string; commandFrame?: PortraitFrame }
 export interface PortraitFace extends Piece { expression: string }
+export interface PortraitReplacement extends Piece { outfit: string; expression: string }
 export interface PortraitState {
   character: string
   outfit: string
@@ -43,10 +46,15 @@ export interface PortraitState {
   face: string | null
   /** Where the face's top-left corner goes on the base; null for the neutral state. */
   at: { x: number; y: number } | null
-  /** The approved flattened PNG's SHA-256, kept in private authoring: provenance, not a file the games get. */
+  /** SHA-256 of the approved finished PNG. Whole-portrait delivery sends those same bytes. */
   approvedSha256: string | null
   /** Cyberpunk's sparse workflow approves composite RGBA pixels without a flattened PNG. */
   approvedHashKind?: 'rgba'
+  /** A whole-portrait replacement and its approved neutral. Both are optional for legacy tile states. */
+  portrait?: string
+  baseSha256?: string
+  /** A tile verified against a finished portrait using source-over. */
+  delivery?: 'tile'
 }
 /** The bucket's `art/universes/<universe>/portraits/index.json`: the pieces and the recipe. Paths are under `portraits/`. */
 export interface PortraitIndex {
@@ -64,6 +72,7 @@ export interface PortraitIndex {
   expressions: string[]
   bases: PortraitBase[]
   faces: PortraitFace[]
+  portraits?: PortraitReplacement[]
   states: PortraitState[]
 }
 /** The approved collection as it is on this machine, with each piece's local file and every reason it can't go out. */
@@ -78,6 +87,7 @@ export interface PortraitSet {
   faceSize: { width: number; height: number }
   bases: (PortraitBase & { file: string })[]
   faces: (PortraitFace & { file: string })[]
+  portraits: (PortraitReplacement & { file: string })[]
   states: PortraitState[]
   problems: string[]
 }
@@ -93,10 +103,17 @@ const json = (file: string): Record<string, unknown> => {
 }
 const at = (v: unknown): { x: number; y: number } | null =>
   object(v) && Number.isSafeInteger(v.x) && Number.isSafeInteger(v.y) ? { x: v.x as number, y: v.y as number } : null
+function frame(v: unknown, size: { width: number; height: number }): PortraitFrame | null {
+  const position = at(v)
+  if (!position || !object(v) || !Number.isSafeInteger(v.width) || !Number.isSafeInteger(v.height)) return null
+  const width = v.width as number, height = v.height as number
+  if (position.x < 0 || position.y < 0 || width < 1 || height < 1 || position.x + width > size.width || position.y + height > size.height) return null
+  return { ...position, width, height }
+}
 /** A local file inside the collection's folder, or null. */
 const inside = (dir: string, rel: unknown): string | null => {
   const p = text(rel)
-  if (!p || p.split('/').some((s) => s === '..' || s === '' || s.startsWith('.')) || !p.endsWith('.png')) return null
+  if (!p || p.includes('\\') || p.includes(':') || p.split('/').some((s) => s === '' || s.startsWith('.')) || !p.endsWith('.png') || ownerPrivatePath(join(dir, p))) return null
   return p
 }
 
@@ -117,7 +134,8 @@ export function readPortraits(universe: string, dir: string, only: readonly stri
   const dates: string[] = []
   const problems: string[] = []
   const characters: { id: string; name: string }[] = [], outfits: string[] = [], expressions: string[] = []
-  const bases: PortraitSet['bases'] = [], faces = new Map<string, PortraitSet['faces'][number]>(), states: PortraitState[] = []
+  const bases: PortraitSet['bases'] = [], faces = new Map<string, PortraitSet['faces'][number]>()
+  const portraits: PortraitSet['portraits'] = [], states: PortraitState[] = []
   let size: { width: number; height: number } | null = null, faceSize: { width: number; height: number } | null = null
   const union = (into: string[], from: string[]) => { for (const v of from) if (!into.includes(v)) into.push(v) }
 
@@ -134,7 +152,7 @@ export function readPortraits(universe: string, dir: string, only: readonly stri
     const mine = Object.entries(names).filter(([id, n]) => KEBAB.test(id) && typeof n === 'string' && wanted(id)).map(([id, n]) => ({ id, name: n as string }))
     for (const c of mine) if (!characters.some((x) => x.id === c.id)) characters.push(c)
     const retired = new Set(strings(src.manifest.retiredOutfits))
-    const retiredByScope = (outfit: string) => universe === 'farm-life' && retiredNightOutfit(outfit)
+    const retiredByScope = (outfit: string) => universe === 'farm-life' && retiredPajamaOutfit(outfit)
     const ownOutfits = strings(src.manifest.outfits).filter((o) => !retired.has(o) && !retiredByScope(o)), ownExpressions = strings(src.manifest.expressions)
     if (mine.length) { union(outfits, ownOutfits); union(expressions, ownExpressions) }
     const neutral = ownExpressions[0] ?? 'neutral'
@@ -146,6 +164,7 @@ export function readPortraits(universe: string, dir: string, only: readonly stri
       const found = src.locate(rel)
       if (!found || typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)) { problems.push(`${what}: no PNG or no approved hash`); return null }
       if (!existsSync(found.abs)) { problems.push(`${what}: ${found.file} is missing`); return null }
+      if (ownerPrivatePath(realpathSync(found.abs))) { problems.push(`${what}: unavailable source PNG`); return null }
       const bytes = readFileSync(found.abs)
       if (sha256(bytes) !== hash) { problems.push(`${what}: ${found.file} changed since it was approved`); return null }
       const dims = pngSize(bytes)
@@ -169,11 +188,46 @@ export function readPortraits(universe: string, dir: string, only: readonly stri
       if (base.width !== size.width || base.height !== size.height) { problems.push(`${what} crop: ${base.width}×${base.height}, not ${size.width}×${size.height}`); continue }
       const id = `${character}-${outfit}`
       if (bases.some((b) => b.id === id)) { problems.push(`${what}: approved twice`); continue }
-      bases.push({ id, character, outfit, path: `bases/${id}.${base.sha256.slice(0, 16)}.png`, ...base })
+      const commandFrame = universe === 'cyberpunk' ? frame(entry.commandFrame, base) : null
+      if (universe === 'cyberpunk' && entry.commandFrame !== undefined && !commandFrame) {
+        problems.push(`${what}: invalid approved Command frame`)
+        continue
+      }
+      bases.push({ id, character, outfit, path: `bases/${id}.${base.sha256.slice(0, 16)}.png`, ...base,
+        ...(commandFrame ? { commandFrame } : {}) })
       states.push({ character, outfit, expression: neutral, base: id, face: null, at: null, approvedSha256: null })
+      const seen = new Set<string>()
       for (const output of (Array.isArray(entry.outputs) ? (entry.outputs as unknown[]) : []).filter(object)) {
-        const expression = text(output.expression), position = at(output.position)
-        if (!expression || !KEBAB.test(expression) || !ownExpressions.includes(expression) || !position) { problems.push(`${what}: a state without a known expression or position`); continue }
+        const expression = text(output.expression)
+        if (!expression || !KEBAB.test(expression) || expression === neutral || !ownExpressions.includes(expression) || seen.has(expression)) {
+          problems.push(`${what}: a state without a unique known expression`)
+          continue
+        }
+        seen.add(expression)
+        if (output.delivery === 'portrait') {
+          if (universe !== 'cyberpunk' || !commandFrame || output.faceSha256 != null || output.position != null) {
+            problems.push(`${what} ${expression}: portrait replacement requires an approved Cyberpunk Command frame and no face layer`)
+            continue
+          }
+          const recordOutput = (Array.isArray(record.outputs) ? record.outputs.filter(object) : [])
+            .find(candidate => candidate.expression === expression)
+          const full = piece(recordOutput?.image ?? output.image, output.sha256, `${what} ${expression} portrait`)
+          if (!full) continue
+          if (full.width !== base.width || full.height !== base.height) {
+            problems.push(`${what} ${expression}: portrait replacement dimensions differ from neutral`)
+            continue
+          }
+          const portrait = `${id}--${expression}`
+          portraits.push({ id: portrait, character, outfit, expression, path: `portraits/${portrait}.${full.sha256.slice(0, 16)}.png`, ...full })
+          states.push({ character, outfit, expression, base: id, face: null, at: null,
+            portrait, baseSha256: base.sha256, approvedSha256: full.sha256 })
+          continue
+        }
+        const position = at(output.position)
+        if (!position || output.delivery !== undefined && output.delivery !== 'tile') {
+          problems.push(`${what}: a tile state without a valid delivery and position`)
+          continue
+        }
         const matching = faceRecords.filter((f) => f.character === character && f.expression === expression)
         const scoped = matching.filter((f) => strings(f.outfitScope).includes(outfit))
         const available = scoped.length ? scoped : matching.filter((f) => f.outfitScope === undefined)
@@ -202,6 +256,7 @@ export function readPortraits(universe: string, dir: string, only: readonly stri
           continue
         }
         states.push({ character, outfit, expression, base: id, face: faceId, at: position, approvedSha256,
+          ...(output.delivery === 'tile' ? { delivery: 'tile' as const } : {}),
           ...(!text(output.sha256) && rgbaHash ? { approvedHashKind: 'rgba' as const } : {}) })
       }
     }
@@ -224,7 +279,7 @@ export function readPortraits(universe: string, dir: string, only: readonly stri
     ingest({
       label: `${study.key}'s manifest`, manifest: study.manifest,
       entries: (study.manifest.assets as unknown[]).filter(object).map((a) => ({
-        character: a.character, outfit: a.outfit, baseSha256: a.neutralOwnerApproved === true ? a.baseSha256 : null,
+        character: a.character, outfit: a.outfit, baseSha256: a.neutralOwnerApproved === true ? a.baseSha256 : null, commandFrame: a.commandFrame,
         outputs: (Array.isArray(a.outputs) ? (a.outputs as unknown[]) : []).filter(object).filter((o) => o.ownerApproved === true),
       })),
       locate: (rel) => { const abs = studyFile(study, rel); return abs ? { abs, file: slashed(relative(dir, abs)) } : null },
@@ -240,14 +295,15 @@ export function readPortraits(universe: string, dir: string, only: readonly stri
   return {
     universe, revision: typeof manifest.revision === 'number' ? manifest.revision : null, approvedOn: text(approval.date) ?? (dates.sort().at(-1) ?? null),
     characters, outfits, expressions,
-    size: size ?? { width: 0, height: 0 }, faceSize: faceSize ?? { width: 0, height: 0 }, bases, faces: faceList, states, problems,
+    size: size ?? { width: 0, height: 0 }, faceSize: faceSize ?? { width: 0, height: 0 }, bases, faces: faceList, portraits, states, problems,
   }
 }
 
 export function parsePortraitIndex(source: string | null, universe: string): PortraitIndex | null {
   if (source === null) return null
   const value = JSON.parse(source) as unknown
-  if (!object(value) || value.kind !== 'universe-portraits' || value.universe !== universe || !Array.isArray(value.bases) || !Array.isArray(value.faces) || !Array.isArray(value.states)) {
+  if (!object(value) || value.kind !== 'universe-portraits' || value.universe !== universe || !Array.isArray(value.bases) || !Array.isArray(value.faces) ||
+    (value.portraits !== undefined && !Array.isArray(value.portraits)) || !Array.isArray(value.states)) {
     throw new Error(`The bucket's ${PORTRAITS_INDEX} isn't the ${universe} universe's portraits index.`)
   }
   return value as unknown as PortraitIndex
@@ -256,7 +312,7 @@ export function parsePortraitIndex(source: string | null, universe: string): Por
 const strip = <T extends { file: string }>({ file: _, ...rest }: T): Omit<T, 'file'> => rest
 export interface PortraitPlan {
   index: PortraitIndex
-  upload: (PortraitSet['bases'][number] | PortraitSet['faces'][number])[]
+  upload: (PortraitSet['bases'][number] | PortraitSet['faces'][number] | PortraitSet['portraits'][number])[]
   unchanged: number
   same: boolean
   /** Characters of the bucket's recipe this push leaves as they are: not read here (not on this machine, or not named). */
@@ -276,8 +332,8 @@ export function sizeConflict(set: PortraitSet, remote: PortraitIndex | null): st
  * every other character of the bucket's recipe exactly as it was (P189), in the bucket's order with new ones after.
  */
 export function planPortraits(set: PortraitSet, remote: PortraitIndex | null, now: string): PortraitPlan {
-  const there = new Set([...(remote?.bases ?? []), ...(remote?.faces ?? [])].map((p) => `${p.path}:${p.sha256}`))
-  const pieces = [...set.bases, ...set.faces]
+  const there = new Set([...(remote?.bases ?? []), ...(remote?.faces ?? []), ...(remote?.portraits ?? [])].map((p) => `${p.path}:${p.sha256}`))
+  const pieces = [...set.bases, ...set.faces, ...set.portraits]
   const upload = pieces.filter((p) => !there.has(`${p.path}:${p.sha256}`))
   const ours = new Set(set.characters.map((c) => c.id)), theirs = <T extends { character: string }>(list: T[] = []) => list.filter((p) => !ours.has(p.character))
   const characters = [...(remote?.characters ?? []).map((c) => set.characters.find((s) => s.id === c.id) ?? c), ...set.characters.filter((c) => !remote?.characters.some((r) => r.id === c.id))]
@@ -289,18 +345,20 @@ export function planPortraits(set: PortraitSet, remote: PortraitIndex | null, no
   const byCharacter = (a: { character: string }, b: { character: string }) => rank(who, a.character) - rank(who, b.character)
   const bases = [...theirs(remote?.bases), ...set.bases.map(strip)].sort((a, b) => byCharacter(a, b) || rank(outfits, a.outfit) - rank(outfits, b.outfit))
   const faces = [...theirs(remote?.faces), ...set.faces.map(strip)].sort((a, b) => byCharacter(a, b) || rank(expressions, a.expression) - rank(expressions, b.expression))
+  const portraits = [...theirs(remote?.portraits), ...set.portraits.map(strip)].sort((a, b) => byCharacter(a, b) || rank(outfits, a.outfit) - rank(outfits, b.outfit) || rank(expressions, a.expression) - rank(expressions, b.expression))
   const states = [...theirs(remote?.states), ...set.states].sort((a, b) => byCharacter(a, b) || rank(outfits, a.outfit) - rank(outfits, b.outfit) || rank(expressions, a.expression) - rank(expressions, b.expression))
   const kept = (remote?.characters ?? []).filter((c) => !ours.has(c.id)).map((c) => c.id)
   const later = (a: string | null, b: string | null | undefined) => (a && b ? (a > b ? a : b) : a ?? b ?? null)
   const body = {
     universe: set.universe, revision: newest(set.revision, remote?.revision), approvedOn: kept.length ? later(set.approvedOn, remote?.approvedOn) : set.approvedOn,
     size: set.bases.length || !remote ? set.size : remote.size, faceSize: set.faces.length || !remote ? set.faceSize : remote.faceSize, blend: BLEND,
-    characters, outfits, expressions, bases, faces, states,
+    characters, outfits, expressions, bases, faces, ...(portraits.length ? { portraits } : {}), states,
   }
   // The bucket's index without its own stamps, in the same key order, so equal collections give equal text.
   const same = remote !== null && JSON.stringify(body) === JSON.stringify({
     universe: remote.universe, revision: remote.revision, approvedOn: remote.approvedOn, size: remote.size, faceSize: remote.faceSize, blend: remote.blend,
-    characters: remote.characters, outfits: remote.outfits, expressions: remote.expressions, bases: remote.bases, faces: remote.faces, states: remote.states,
+    characters: remote.characters, outfits: remote.outfits, expressions: remote.expressions, bases: remote.bases, faces: remote.faces,
+    ...(remote.portraits?.length ? { portraits: remote.portraits } : {}), states: remote.states,
   })
   return {
     index: { schemaVersion: 1, kind: 'universe-portraits', ...body, publishedAt: same ? remote.publishedAt : now } as PortraitIndex,
@@ -337,8 +395,8 @@ export function portraitPublicationOf(set: PortraitSet, remote: PortraitIndex | 
   const own = (c: string): PortraitPublication['state'] => {
     if (problems.length) return 'refused'
     if (!remote || !remote.bases.some((b) => b.character === c)) return 'unpublished'
-    const local = [hers(c, set.bases.map(strip)), hers(c, set.faces.map(strip)), hers(c, set.states)]
-    return JSON.stringify(local) === JSON.stringify([hers(c, remote.bases), hers(c, remote.faces), hers(c, remote.states)]) ? 'published' : 'changed'
+    const local = [hers(c, set.bases.map(strip)), hers(c, set.faces.map(strip)), hers(c, set.portraits.map(strip)), hers(c, set.states)]
+    return JSON.stringify(local) === JSON.stringify([hers(c, remote.bases), hers(c, remote.faces), hers(c, remote.portraits ?? []), hers(c, remote.states)]) ? 'published' : 'changed'
   }
   return {
     schemaVersion: 1, kind: 'universe-portraits-publication', universe: set.universe, destination: `gs://${bucket}/art/universes/${set.universe}/portraits/`,
@@ -412,20 +470,14 @@ export function pushPortraits(universe: string, dir: string, mirrorDir: string, 
   }
   if (options.dryRun) return result
   const home = join(mirrorDir, 'universes', universe)
-  const pieces = [...set.bases, ...set.faces]
+  const pieces = [...set.bases, ...set.faces, ...set.portraits]
   for (const p of pieces) {
     const to = join(home, 'portraits', p.path)
     if (existsSync(to) && sha256(readFileSync(to)) === p.sha256) continue
     mkdirSync(dirname(to), { recursive: true })
     copyFileSync(join(dir, p.file), to)
   }
-  if (plan.upload.length) {
-    const stage = mkdtempSync(join(tmpdir(), 'art-portraits-'))
-    try {
-      for (const p of plan.upload) { const to = join(stage, 'portraits', p.path); mkdirSync(dirname(to), { recursive: true }); copyFileSync(join(dir, p.file), to) }
-      remote.uploadFolder(stage)
-    } finally { rmSync(stage, { recursive: true, force: true }) }
-  }
+  result.uploaded = uploadMissingMedia(remote, home, plan.upload.map(piece => ({ id: piece.id, path: 'portraits/' + piece.path })))
   const inBucket = new Map(remote.list(pieces.map(piece => `portraits/${piece.path}`)).map((f) => [f.path, f]))
   for (const p of pieces) {
     const file = inBucket.get(`portraits/${p.path}`)

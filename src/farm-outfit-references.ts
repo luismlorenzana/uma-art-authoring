@@ -1,0 +1,62 @@
+import { readFile } from 'node:fs/promises'
+import { library, mediaFileAsync, universes, type FranchiseBoardEntry, type Mounts } from './gallery-data.js'
+import { pngSize } from './lib.js'
+import { digest, hash, normalSourceFile, row } from './private-art.js'
+
+export function farmOutfitVariantFor(board: string, spot: number) {
+  return `${board.toUpperCase()}VAR0${(spot - 1) % 5 + 1}`
+}
+
+export function outfitPngPin(value: unknown) {
+  const { path, sha256, width, height } = row(value)
+  if (typeof path !== 'string' || !/^uma-farm\/roster\/(?:[\w-]+\/)+[\w-]+\.png$/.test(path) || !hash(sha256) ||
+      typeof width !== 'number' || !Number.isSafeInteger(width) || width < 1 ||
+      typeof height !== 'number' || !Number.isSafeInteger(height) || height < 1) {
+    throw new Error('Invalid Farm outfit PNG reference.')
+  }
+  return { path, sha256, width, height }
+}
+
+type OutfitPngPin = ReturnType<typeof outfitPngPin>
+
+export function assertApprovedOutfitTrial(trial: Record<string, unknown>, pattern: OutfitPngPin, fit: OutfitPngPin, label: string) {
+  const approval = row(trial.approval)
+  const candidate = row(trial.candidate)
+  if (trial.variantStatus !== 'approved' || approval.status !== 'approved' || approval.by !== 'owner' ||
+      approval.imageSha256 !== pattern.sha256 || candidate.sha256 !== pattern.sha256 ||
+      candidate.width !== pattern.width || candidate.height !== pattern.height || candidate.image !== pattern.path.split('/').at(-1)) {
+    throw new Error(`The pinned ${label} review approval has changed.`)
+  }
+  const generation = row(trial.generation)
+  const fitPins = [generation.references, generation.designReferences].flatMap(value => Array.isArray(value) ? value.map(row) : [])
+  if (!fitPins.some(pin => pin.role === 'shared-figure-fit' && pin.sha256 === fit.sha256 && pin.path === fit.path)) {
+    throw new Error(`The shared fit differs from the approved ${label} study.`)
+  }
+}
+
+export async function inspectOutfitPng(file: string, label: string, expectedSha?: string) {
+  const bytes = await readFile(file)
+  const size = pngSize(bytes)
+  const sha256 = digest(bytes)
+  if (!size || (expectedSha && sha256 !== expectedSha)) throw new Error(`${label} PNG or SHA-256 changed.`)
+  return { file, ...size, sha256 }
+}
+
+export async function verifyOutfitPng(work: string, pin: OutfitPngPin, label: string) {
+  const png = await inspectOutfitPng(normalSourceFile(work, pin.path), label, pin.sha256)
+  if (png.width !== pin.width || png.height !== pin.height) throw new Error(`${label} dimensions changed.`)
+  return { ...pin, ...png }
+}
+
+export async function approvedFarmWardrobePng(mounts: Mounts, content: string, actor: FranchiseBoardEntry, outfit: string) {
+  const farm = universes.find(universe => universe.slug === 'farm-life')!
+  const type = actor.album === 'franchise' ? 'characters' : actor.album
+  const look = await library(mounts, farm, type).wardrobeLook(actor, outfit)
+  if (look?.status !== 'Approved' || !look.wardrobeSelection) return
+  const [, , , mount, ...parts] = look.url.split('/').map(decodeURIComponent)
+  const media = mount === 'work' ? await mediaFileAsync(mounts.work, parts) : null
+  if (!media) return
+  const selection = look.wardrobeSelection
+  const png = await inspectOutfitPng(normalSourceFile(content, media), `${actor.identity} ${outfit}`, selection.sha256)
+  return { ...png, ...selection, sha256: png.sha256, url: look.url }
+}

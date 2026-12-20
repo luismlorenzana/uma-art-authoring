@@ -111,6 +111,39 @@ it('preserves authored section manifests, current pointers and approvals when re
   expect(existsSync(join(folder, 'v001/manifest.json'))).toBe(false)
 })
 
+it('groups Quest Base Art by outfit key and keeps seasons in calendar order', () => {
+  const f = fixture(), actor = f.actors[0], version = join(actor.folder, 'v003')
+  const outfits = [
+    ['winter', 'Lined Coat'],
+    ['night-ball', 'Night Ball · Midnight Long-Panel Gown', 'date'],
+    ['field-kit', 'Field Kit', 'combat'],
+    ['fall', 'Riding Coat'],
+    ['evening-look', 'Evening Look', 'date'],
+    ['legacy-outfit', 'Legacy Outfit'],
+    ['summer', 'Linen Crop'],
+    ['spring', 'Curved Coat'],
+    ['sleepwear', 'Deep Crossover Set', 'date'],
+    ['work-outfit', 'Mining Workwear', 'date'],
+    ['swimwear', 'Swimwear', 'date'],
+    ['knight-armor', 'Crystal Armor · Wingless', 'combat'],
+    ['knight-armor-arcane-wings', 'Crystal Armor · Arcane Wings', 'combat'],
+  ]
+  f.put(join(version, 'manifest.json'), { fullBodyAssets: outfits.map(([outfit, title, baseArtGroup], index) => {
+    const image = outfit + '.png', bytes = png(index)
+    f.put(join(version, image), bytes)
+    return { id: outfit, outfit, title, image, width: 20, height: 30, sha256: digest(bytes), baseArtGroup,
+      characterKey: actor.id, ownerApproved: true, approval: { status: 'approved', by: 'owner' } }
+  }) })
+
+  const route = '/gallery/high-fantasy/characters/' + actor.id
+  const base = galleryPage(f.mounts, route, new URLSearchParams())!
+  expect([...base.matchAll(/<h2>([^<]+)<\/h2>|<figcaption><strong>([^<]+)<\/strong>/g)].map(([, group, outfit]) => group ?? outfit))
+    .toEqual(['Seasonal Outfits', 'Spring', 'Summer', 'Fall', 'Winter',
+      'Date Outfits', 'Pajamas', 'Swimwear', 'Mining Work', 'Evening Look', 'Night Ball',
+      'Combat', 'Knight Armor', 'Knight Awakened', 'Field Kit', 'Other Base Art', 'Legacy Outfit'])
+  expect(galleryPage(f.mounts, route, new URLSearchParams('view=splash'))).not.toContain('<h2>Seasonal Outfits</h2>')
+})
+
 it('refuses changed or private bases before writing any section', () => {
   const f = fixture()
   f.put(join(f.actors[1].folder, 'v003/native/base.png'), png(9))
@@ -127,4 +160,111 @@ it('keeps the same relative references when the content root is reached through 
   const alias = join(f.root, 'linked-content')
   symlinkSync(f.work, alias, process.platform === 'win32' ? 'junction' : 'dir')
   expect(prepareQuestAlbums({ work: alias, check: true }).changedFiles).toBe(0)
+})
+
+it('shows the original Quest source followed by the same actor’s verified Farm Spring plate during intake', () => {
+  const f = fixture(), actor = f.actors[0]
+  f.put(join(actor.folder, 'v003/manifest.json'), { fullBodyAssets: [] })
+  const farm = join(f.work, 'farm-life'), farmFolder = 'characters/farm-only-key', member = join(farm, farmFolder)
+  f.put(join(actor.folder, 'character.json'), { id: actor.actorId, references: [
+    { kind: 'art', sourceUniverse: 'cyberpunk', file: 'references/old-pilot.png' },
+    { kind: 'art', file: 'references/original.png' }, { kind: 'face', file: 'references/profile.png' },
+  ] })
+  for (const file of ['old-pilot.png', 'original.png', 'profile.png']) f.put(join(actor.folder, 'references', file), png())
+  f.put(join(farm, 'cast/ranker-albums.json'), { schemaVersion: 1, kind: 'ranker-albums', revision: 1,
+    albums: { characters: [{ identity: actor.actorId, key: 'farm-only-key', name: actor.name, folder: farmFolder, tier: 'T1' }] } })
+  f.put(join(member, 'character.json'), { id: actor.actorId })
+  f.put(join(member, 'active-study.json'), { activeVersion: 'v004', ownerApproved: true })
+  const plate = { outfit: 'spring', characterKey: 'farm-only-key', image: 'spring.png', sha256: digest(png(1)), width: 20, height: 30,
+    approval: { status: 'approved', by: 'owner' } }
+  f.put(join(member, 'v004/manifest.json'), { fullBodyAssets: [plate] })
+  f.put(join(member, 'v004/spring.png'), png(1))
+  const render = (tab = '') => galleryPage(f.mounts, '/character-art/uma-quest/uma/pilot-one' + tab, new URLSearchParams())!
+  const art = render()
+  expect(art).not.toContain('old-pilot.png')
+  expect(art).toContain('farm-life/characters/farm-only-key/v004/spring.png')
+  expect(art.indexOf('Original full-body reference')).toBeLessThan(art.indexOf('Approved Uma Farm Spring base'))
+  expect(art.indexOf('Approved Uma Farm Spring base')).toBeLessThan(art.indexOf('Original profile portrait'))
+  expect(render('/sprites')).not.toContain('spring.png')
+
+  f.put(join(member, 'v004/spring.png'), png(2))
+  expect(render()).toContain('Farm Spring reference pending.')
+  expect(render()).not.toContain('spring.png')
+
+  f.put(join(member, 'v004/manifest.json'), { fullBodyAssets: [{ ...plate, outfit: 'summer' }] })
+  const { characterKey: _key, ...approved } = plate
+  f.put(join(farm, 'approved/manifest.json'), { assets: [{ ...approved, character: 'Farm Only Key' }] })
+  f.put(join(farm, 'approved/spring.png'), png(1))
+  expect(render()).toContain('farm-life/approved/spring.png')
+
+  f.put(join(farm, 'approved/manifest.json'), { assets: [{ ...approved, character: 'Another Person' }] })
+  expect(render()).toContain('Farm Spring reference pending.')
+})
+
+it('hides intake references in a franchise album once the Quest rendition is approved', () => {
+  const f = fixture(), roster = join(f.work, 'uma-quest/roster')
+  const member = { identity: 'fixture-actor', key: 'fixture-actor', name: 'Fixture Actor', tier: 'T1', spot: 1,
+    folder: 'franchise-cast/fixture-actor' }
+  const album = join(roster, member.folder)
+  f.put(join(roster, 'cast/ranker-albums.json'), { schemaVersion: 1, kind: 'ranker-albums', revision: 1,
+    questLayout: 'franchise-cast', albums: { characters: [member] },
+    franchiseBoards: [{ id: 'uma', label: 'UMA', members: [{ ...member, album: 'characters' }] }],
+  })
+  f.put(join(album, 'character.json'), { id: member.identity, key: member.key, name: member.name,
+    references: [{ kind: 'art', file: 'references/original.png' }],
+  })
+  f.put(join(album, 'references/original.png'), png())
+  f.put(join(album, 'active-study.json'), { activeVersion: 'v003', ownerApproved: false })
+  f.put(join(album, 'v003/native/base.png'), png())
+  const manifest = join(album, 'v003/manifest.json')
+  const draft = { id: 'fixture-village', outfit: 'village', title: 'Villager', image: 'native/base.png',
+    width: 20, height: 30, sha256: digest(png()), ownerApproved: false }
+  f.put(manifest, { fullBodyAssets: [draft] })
+  const pin = { width: 20, height: 30, sha256: digest(png(1)) }
+  const farmSpring = { ...pin, path: 'uma-farm/roster/approved/fixture/spring.png' }
+  const cyberpunkOutdoors = { ...pin, path: 'uma-cyberpunk/roster/approved/fixture/outdoors.png' }
+  f.put(join(f.work, farmSpring.path), png(1))
+  f.put(join(f.work, cyberpunkOutdoors.path), png(1))
+  f.put(join(album, 'base-references.json'), {
+    kind: 'quest-base-references', schemaVersion: 1, actorId: member.identity, farmSpring, cyberpunkOutdoors,
+  })
+  const render = () => galleryPage(f.mounts, '/character-art/uma-quest/uma/' + member.identity, new URLSearchParams())!
+  const withPins = render()
+  expect(withPins).toContain(farmSpring.path)
+  expect(withPins).toContain(cyberpunkOutdoors.path)
+  expect(withPins).toContain('Original full-body reference')
+  expect(withPins).toContain('In progress')
+
+  f.put(manifest, { fullBodyAssets: [{ ...draft, ownerApproved: true, approval: { status: 'approved', by: 'owner' } }] })
+  f.put(join(album, 'active-study.json'), { activeVersion: 'v003', ownerApproved: true })
+  const selected = render()
+  expect(selected).toContain('native/base.png')
+  expect(selected).toContain('Approved')
+  expect(selected).not.toContain('Base references')
+  expect(selected).not.toContain('Original references')
+  expect(selected).not.toContain(farmSpring.path)
+  expect(selected).not.toContain(cyberpunkOutdoors.path)
+})
+
+
+
+it('hides parked Quest bands in browsing and keeps direct albums and DLC 1 preparation working', () => {
+  const f = fixture(), roster = join(f.work, 'uma-quest/roster')
+  const members = ['T4', 'T5', 'T6', 'T7', 'T8'].map(tier => {
+    const identity = 'parked-' + tier.toLowerCase(), folder = 'franchise-cast/' + identity
+    f.put(join(roster, folder, 'character.json'), { id: identity, name: identity, key: identity })
+    return { identity, name: identity, key: identity, tier, spot: 1, folder, album: 'franchise' }
+  })
+  f.put(join(roster, 'cast/ranker-albums.json'), { schemaVersion: 1, kind: 'ranker-albums', revision: 4,
+    questLayout: 'franchise-cast', albums: {}, franchiseBoards: [{ id: 'uma', label: 'UMA', members,
+      tierLabels: { T4: 'Tier 4', T5: 'DLC 1', T6: 'DLC 2', T7: 'DLC 3', T8: 'DLC 4' } }] })
+  const gallery = (suffix: string) => galleryPage(f.mounts, '/character-art/uma-quest/uma' + suffix, new URLSearchParams())
+  expect(gallery('')).toContain('<h2>Tier 4</h2>')
+  expect(gallery('')).not.toMatch(/<h2>DLC [1-4]<\/h2>|parked-t[5-8]/)
+  for (const tier of ['t5', 't6', 't7', 't8']) {
+    expect(gallery('/parked-' + tier)).toContain('<h1>parked-' + tier + '</h1>')
+  }
+  expect(prepareQuestAlbums({ work: f.work, dlc1: true })).toMatchObject({ actors: 1, pendingQuestCharacters: 1 })
+  expect(existsSync(join(roster, 'franchise-cast/parked-t5/splash-art/inputs.json'))).toBe(true)
+  expect(existsSync(join(roster, 'franchise-cast/parked-t6/splash-art/inputs.json'))).toBe(false)
 })

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, realpathSync, statSync } from 'node:fs'
-import { isAbsolute, relative, sep } from 'node:path'
-import { fileFor } from './gallery-lib.js'
+import { readFileSync, statSync } from 'node:fs'
+
+import { fileFor, workFileURL } from './gallery-lib.js'
 import { cachedGalleryFile, galleryDocument } from './gallery-documents.js'
 import { spriteAlbumFiles } from './sprite-album-files.js'
 
@@ -167,11 +167,10 @@ export function completeSpriteAlbum(work: string, folder: string, character: str
     const file = fileFor(folder, '/' + name), pin = hashes[name]
     if (!file || typeof pin !== 'string' || !hash.test(pin) || digest(file) !== pin) return null
   }
-  const workRoot = realpathSync(work)
   const urls = Object.fromEntries(checkedPages(folder, bundle).map(([key, file]) => {
-    const path = relative(workRoot, file)
-    if (!path || isAbsolute(path) || path.split(sep).includes('..')) throw new Error('Texture is outside the Art workspace')
-    return [key, '/_gallery/media/work/' + path.split(sep).map(encodeURIComponent).join('/')]
+    const url = workFileURL(work, file, true)
+    if (!url) throw new Error('Texture is outside the Art workspace')
+    return [key, url]
   }))
   return { bundle: { ...bundle, status: 'approved' as const }, urls, documents: spriteAlbumFiles(work, folder) }
 }
