@@ -38,7 +38,7 @@ function fixture(universe: 'farm-life' | 'cyberpunk' | 'high-fantasy') {
   const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'))
   const original = (name: string) => {
     const bytes = Buffer.from('fixture original ' + name), sha256 = digest(bytes)
-    const file = `assets/enemies/${name}.${sha256.slice(0, 8)}.webp`
+    const file = `assets/cast/${name}.${sha256.slice(0, 8)}.webp`
     put(join(ranker, file), bytes)
     return { file, sha256 }
   }
@@ -111,7 +111,7 @@ test('needs verified originals for a DLC newcomer', () => {
   const f = fixture('farm-life'), identity = 'ak-endfield-fixture'
   const splash = f.original('operator-splash'), face = f.original('operator-face')
   const plan = examplePlan()
-  const newcomer = { id: identity, identity, name: 'Fixture operator', franchise: 'arknights', art: 'assets/enemies/absent.00000000.webp', face: face.file }
+  const newcomer = { id: identity, identity, name: 'Fixture operator', franchise: 'arknights', art: 'assets/cast/absent.00000000.webp', face: face.file }
   plan.rankerCanon.franchiseRankings[1]!.tiers.push({ tier: 'T6', slots: [{ spot: 2, pick: newcomer }] })
   expect(() => f.run(plan)).toThrow('Both original Ranker references are required for GEN DLC 2 spot 2.')
   f.put(join(f.ranker, 'imports/arknights.json'), { units: [{ id: identity, images: { splash: splash.file } }] })

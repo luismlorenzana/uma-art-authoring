@@ -16,7 +16,7 @@ const mounts: Mounts = { work: authoring, art: mirror, enemy: enemyMirror,
   farmSpring: join(content, 'reference-cache', 'farm-spring'),
   profiles: process.env.UMA_PROFILE_RELEASE_DIR ?? join(platformContent, 'release'),
   rankerPlan: join(platformContent, 'authoring/ranker/plan.json'),
-  rankerEnemies: join(platformContent, 'authoring/ranker/assets/enemies'),
+  rankerCast: join(platformContent, 'authoring/ranker/assets/cast'),
   rankerMaster: join(platformContent, 'authoring/ranker/master-releases') }
 const assets: Readonly<Record<string, string>> = {
   '/_gallery/style.css': fileURLToPath(new URL('./gallery.css', import.meta.url)),

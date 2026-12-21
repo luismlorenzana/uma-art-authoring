@@ -31,7 +31,7 @@ export const artTypes = {
 
 export type Universe = typeof universes[number]
 export type ArtType = keyof typeof artTypes
-export type Mounts = Record<'work' | 'art' | 'enemy', string> & { profiles?: string; rankerEnemies?: string; rankerMaster?: string; rankerPlan?: string; farmSpring?: string }
+export type Mounts = Record<'work' | 'art' | 'enemy', string> & { profiles?: string; rankerCast?: string; rankerMaster?: string; rankerPlan?: string; farmSpring?: string }
 type Row = Record<string, unknown>
 
 export interface Entry {
@@ -369,8 +369,8 @@ export function franchiseGalleryBoards(mounts: Mounts, universe: Universe, inclu
 }
 
 export function franchiseReference(mounts: Mounts, file: string, release: string) {
-  if (file.startsWith('assets/enemies/') && mounts.rankerEnemies) {
-    return image(mounts, { mount: 'rankerEnemies', dir: mounts.rankerEnemies }, file.slice('assets/enemies/'.length), false)
+  if (file.startsWith('assets/cast/') && mounts.rankerCast) {
+    return image(mounts, { mount: 'rankerCast', dir: mounts.rankerCast }, file.slice('assets/cast/'.length), false)
   }
   if (/^art\/outfit-(?:faces|busts|renders)\//.test(file)) {
     if (mounts.rankerMaster && /^[a-f0-9]{12}$/.test(release)) {

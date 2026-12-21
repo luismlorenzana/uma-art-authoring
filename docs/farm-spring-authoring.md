@@ -13,12 +13,11 @@ pnpm farm:spring --actor <actor-id> --board <board>
 pnpm farm:spring --board zzz --tier 2 --spot 6
 pnpm farm:spring --intake --actor <actor-id>
 pnpm farm:spring --intake --board zzz --tier 2 --spot 6
-pnpm farm:spring --intake --role elf --actor <actor-id>
 ```
 
 Match the installed within-tier spot to `VAR01`–`VAR10` on every board. `--check` verifies the ten assignments, their exact images and statuses, and the locked fit references. `--styles` lists the shared references. Use `--queue` with `--tier 1` through `--tier 4` for an official batch. A pending master uses its verified mapped construction pattern, with the candidate identified separately.
 
-`--intake` verifies both original images, loads the wearer's authoring notes and palette, and returns the assigned Spring design, shared figure fit, jacket reference, and locked construction references including the eye-and-nose crop. An unranked wearer uses their role brief and the [outside-character workflow](farm-character-authoring.md#outside-character-intake).
+`--intake` verifies both original images, loads the wearer's authoring notes and palette, and returns the assigned Spring design, shared figure fit, jacket reference, and locked construction references including the eye-and-nose crop. A wearer no board places uses their own brief and the [outside-character workflow](farm-character-authoring.md#outside-character-intake).
 
 ## Author the full-body Spring look
 

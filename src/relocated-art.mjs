@@ -11,7 +11,7 @@ if (!Object.hasOwn(scopes, world) || !scopes[world].includes(prefix) || !/^[a-z0
 }
 const leaf = '[a-z0-9][a-z0-9-]*\\.[a-f0-9]{16}\\.(?:png|webp)'
 const legacy = new RegExp(`^(?:images|portraits/(?:bases|faces))/(${leaf})$`)
-const canonical = new RegExp(`^character-art/${world}/(?:uma|human|elf|devil|angel)/(?:base-art|expressions|splash-art|sprites|duos|weapons|pajama-outfits|wedding-anniversary-outfits|pajama-splash|wedding-anniversary-splash)/images/(${leaf})$`)
+const canonical = new RegExp(`^character-art/${world}/(?:uma|gen|hsr|wuwa|zzz)/(?:base-art|expressions|splash-art|sprites|duos|weapons|pajama-outfits|wedding-anniversary-outfits|pajama-splash|wedding-anniversary-splash)/images/(${leaf})$`)
 const wanted = new Set(paths)
 if ([...wanted].some(path => !legacy.test(path))) throw new Error('Invalid legacy art key')
 const args = ['--configuration=default', '--project=uma-rpg', 'auth', 'print-access-token', '--quiet']

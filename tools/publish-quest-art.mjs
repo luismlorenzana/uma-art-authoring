@@ -65,7 +65,7 @@ for (const data of plan.catalogs.values()) {
 }
 console.log(JSON.stringify({ albums: plan.catalogs.size, files: plan.media.size, ...plan.counts, retired: retiredHashes.size, dryRun, verifyOnly }))
 if (!dryRun) {
-  const safe = /^character-art\/uma-quest\/(?:uma|human|elf|devil|angel)\/(?:base-art|expressions|splash-art|sprites)\/(?:index\.json|images\/[a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.png)$/
+  const safe = /^character-art\/uma-quest\/(?:uma|gen|hsr|wuwa|zzz)\/(?:base-art|expressions|splash-art|sprites)\/(?:index\.json|images\/[a-z0-9][a-z0-9-]*\.[a-f0-9]{16}\.png)$/
   const put = async (key, data, contentType, generation) => {
     if (!safe.test(key)) throw new Error('Publishing path leaves the canonical Quest art library')
     const url = query(`https://storage.googleapis.com/upload/storage/v1/b/${bucket}/o`, {
