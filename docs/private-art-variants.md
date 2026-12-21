@@ -3,9 +3,9 @@
 One optional private alternative can accompany an existing approved base or splash, preserving its exact universe,
 collection, actor identity and published image ID. Standard character collections in every universe and independent
 original casts use the same contract. Approved additional outfit/splash categories and duo splashes retain their
-published IDs. Expressions, weapons and sprites are outside this workflow.
+published IDs.
 
-There is no unlock key, encryption setup, model installation or game-setting change. Private PNGs use a separate
+There is no unlock key, encryption setup or model installation. Private PNGs use a separate
 outbox and cloud feed. The owner edits and approves them privately on the Mac; an agent may run the dedicated
 publisher as an opaque transfer. No generation prompts or refusal fallback are implemented here.
 
@@ -24,7 +24,50 @@ Do not replace these commands with ad hoc scripts, raw manifest dumps or recursi
 These are agent-conduct restrictions. They do not establish OS access control, cloud authentication or encryption.
 The normal gallery rejects reserved private directories and `.private.` filenames, including resolved links. The
 normal publishing feed stays separate. A future private-mode switch must be understood as a display preference,
-not an access-security guarantee. Existing bucket permissions remain unchanged by this bootstrap.
+not an access-security guarantee. The Farm route also requires the signed-in owner account, and the Farm bucket retains its existing private access policy.
+
+## Farm splash workflow
+
+Farm supports private replacements for full-size standard splashes, including shared duo images. In the game, open
+**Menu → Account → Private mode**. The switch applies to the current session, with standard art as the fallback.
+The Library keeps standard thumbnails and shows the matching replacement in the full-size viewer or replay.
+
+In the Art checkout, export standard references for the exact release. The cloud command copies only verified,
+published standard WebPs. It works with the existing scoped gcloud sign-in. Add `--actor <art-key>` for a smaller
+seed when you only want one character's scenes. An actor key is the master-data art key, such as a numeric character
+ID or `outfit:<id>`.
+
+```text
+pnpm private-art export --farm-live --out content/private-art-control/farm-seed-v001
+pnpm private-art export --farm-release <standard-release-dir> --version <version> --out content/private-art-control/farm-seed-v001
+```
+
+Copy the resulting **standard-only** seed folder to your Mac. Create an unshared, unsynced directory outside the
+repository and seed for the private PNGs. Run the album yourself. Open the loopback address printed in the terminal.
+
+```text
+pnpm private-art:owner --owner-run --album --seed <seed-dir> --owner-root <private-dir>
+```
+
+The album shows the standard splash on the left and its private PNG on the right. Choose **Import PNG**, or copy
+the finished PNG to the relative path shown under the right panel. Select **Approve current image** to approve the
+exact PNG. Save the standard WebP from the left panel as a reference for Draw Things. Use your existing model and
+export a matching-size PNG, then import it or save it to the indicated path. The album runs locally and uses no
+network generation service.
+
+On the Mac, package only the approved replacements with the owner-only command below. Then transfer the designated
+outbox for the count-only check and publish commands. Farm packages automatically target the existing private
+`gs://uma-farm-content/art-private/farm-life/farm-runtime/` feed. Standard images keep their regular master release.
+The album pairs them by the exact standard image SHA-256, and both books for a shared duo use one replacement.
+After publishing, reopen a scene or Library replay with Private mode on. The game refreshes the private index within
+about a minute.
+
+```text
+pnpm private-art:owner --owner-run --plan <seed-dir/plan.json> --source-root <seed-dir> --owner-root <private-dir> --approvals approvals.json --out <private-art-outbox/v001>
+pnpm private-art check --package <private-art-outbox/v001>
+pnpm private-art publish --package <private-art-outbox/v001> --dry-run
+pnpm private-art publish --package <private-art-outbox/v001>
+```
 
 ## Agent: prepare normal references
 
@@ -103,13 +146,13 @@ The normal art index, master data and game publisher are not invoked. For origin
 not fill in their missing normal Platform publishing integration or disguise them as ranked character IDs. No actual
 private image is uploaded by preparing a plan or running synthetic tests.
 
-## IDs and later game support
+## IDs and game support
 
 The private feed contains the same `actorId`, `id` and `kind` (`base` or `splash`) as the normal selection, plus its
 normal `sourceSha256`. Its `slot` is SHA-256 of JSON `[universe, collection, actorId, kind, id]`. The separate image
 path includes the slot and file hash so uploads never overwrite a current image before the index is updated.
 Select a private image only when the current normal source hash still matches; otherwise use normal art. Missing
-variants likewise use normal art. Game settings/readers remain separate work for the game sessions.
+variants likewise use normal art. The Farm switch reads only the dedicated Farm runtime splash feed.
 
 Real identities, plans, seed packs, outboxes, receipts and art remain ignored. Commit only generic source,
 documentation and small invented fixtures. Do not add private previews to the normal gallery or story sandbox.

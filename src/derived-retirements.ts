@@ -44,7 +44,8 @@ export function parseDerivedRetirements(source: string | null, universe: string)
 interface PortraitPieces {
   bases: { id: string; sha256: string }[]
   faces: { id: string; sha256: string }[]
-  states: { base: string; face: string | null }[]
+  portraits?: { id: string; sha256: string }[]
+  states: { base: string; face: string | null; portrait?: string | null }[]
 }
 
 /** Keep the newer pieces. An approved state can publish when both exact parts are available. */
@@ -54,6 +55,9 @@ export function retirePortraitPieces<T extends PortraitPieces>(set: T, retired: 
   const faces = set.faces.filter((piece) => !retired.has(piece.sha256))
   const baseIds = new Set(bases.map((piece) => piece.id))
   const faceIds = new Set(faces.map((piece) => piece.id))
-  const states = set.states.filter((state) => baseIds.has(state.base) && (state.face === null || faceIds.has(state.face)))
-  return { ...set, bases, faces, states }
+  const portraits = set.portraits?.filter((piece) => !retired.has(piece.sha256))
+  const portraitIds = new Set(portraits?.map((piece) => piece.id))
+  const states = set.states.filter((state) => baseIds.has(state.base) &&
+    (state.face === null || faceIds.has(state.face)) && (!state.portrait || portraitIds.has(state.portrait)))
+  return { ...set, bases, faces, ...(portraits ? { portraits } : {}), states }
 }

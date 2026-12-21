@@ -43,13 +43,54 @@ export async function decodePortraitPNG(bytes) {
   return { width, height, data }
 }
 
-export function composePortraitRGBA(base, face, position) {
+export function composePortraitRGBA(base, face, position, { sourceOver = false } = {}) {
   const out = new Uint8ClampedArray(base.data)
   if (!face) return out
   if (!Number.isInteger(position?.x) || !Number.isInteger(position?.y) || position.x < 0 || position.y < 0 || position.x + face.width > base.width || position.y + face.height > base.height) throw Error('Face placement outside portrait')
   for (let y = 0; y < face.height; y++) for (let x = 0; x < face.width; x++) {
-    const i = (y * face.width + x) * 4, j = ((position.y + y) * base.width + position.x + x) * 4, alpha = face.data[i + 3] / 255
-    for (let c = 0; c < 3; c++) out[j + c] = Math.round(base.data[j + c] * (1 - alpha) + face.data[i + c] * alpha)
+    const i = (y * face.width + x) * 4, j = ((position.y + y) * base.width + position.x + x) * 4
+    const alpha = face.data[i + 3] / 255
+    if (alpha === 0) continue
+    // Historical approval digests retain the base alpha. New delivery uses the game's source-over.
+    const underlying = (1 - alpha) * (sourceOver ? base.data[j + 3] / 255 : 1)
+    const combined = sourceOver ? alpha + underlying : 1
+    for (let c = 0; c < 3; c++) out[j + c] = Math.round((base.data[j + c] * underlying + face.data[i + c] * alpha) / combined)
+    if (sourceOver) out[j + 3] = Math.round(255 * combined)
   }
   return out
+}
+
+/**
+ * Prepare one image or one pixel buffer. An adapter supplies asset loading and the final display surface.
+ * A whole portrait takes precedence over its optional legacy tile fallback.
+ */
+export function createPortraitRenderer({ loadImage, loadPixels, present }) {
+  let latest = 0
+
+  async function prepare({ image, base, face, at, sourceOver = true }) {
+    if (image) {
+      try {
+        return { kind: 'image', image: await loadImage(image) }
+      } catch (error) {
+        if (!face || !at) throw error
+      }
+    }
+    if (!base || !face || !at) throw new Error('Portrait frame has no image or complete tile recipe')
+    const [neutral, tile] = await Promise.all([loadPixels(base), loadPixels(face)])
+    return { kind: 'pixels', width: neutral.width, height: neutral.height,
+      data: composePortraitRGBA(neutral, tile, at, { sourceOver }) }
+  }
+
+  return async function render(request, label) {
+    const version = ++latest
+    try {
+      const frame = await prepare(request)
+      if (version !== latest) return false
+      present(frame, label)
+      return true
+    } catch (error) {
+      if (version !== latest) return false
+      throw error
+    }
+  }
 }

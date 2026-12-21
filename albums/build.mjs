@@ -12,36 +12,51 @@ import { renderCharacterAlbum } from './character-album.mjs'
 import { renderEnemyAlbum } from './enemy-album.mjs'
 import { castApps, renderCastAlbum } from './cast-album.mjs'
 import { unifiedBosses } from '../src/bosses-layout.mjs'
+import { content } from '../paths.mjs'
+import { roleCastFolder, rosterDirectories, universeId, rosterPath } from '../src/workspace-layout.mjs'
+import { ownerPrivatePath } from '../src/owner-private-boundary.mjs'
 
 const args = process.argv.slice(2).filter((a) => a !== '--')
 const check = args.includes('--check')
 const named = args.filter((a) => !a.startsWith('--'))
-const all = (await fs.readdir(authoring, { withFileTypes: true }).catch(() => [])).filter((e) => e.isDirectory() && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(e.name)).map((e) => e.name).sort()
-const universes = named.length ? named : all
+const all = rosterDirectories(content, authoring)
+const universes = named.length ? named.map(name => universeId(name) ?? name) : all
 for (const u of universes) if (!all.includes(u)) throw new Error(`No universe "${u}" in ${authoring}. There: ${all.join(', ') || 'none'}.`)
 
 /** Each character's active version with an album.json. */
 async function characterAlbums(universeDir) {
-  const root = path.join(universeDir, 'characters'), out = []
+  const actors = path.join(universeDir, 'actors')
+  const root = await exists(actors) ? actors : path.join(universeDir, 'characters'), out = []
   for (const e of await fs.readdir(root, { withFileTypes: true }).catch(() => [])) {
-    if (!e.isDirectory()) continue
+    if (!e.isDirectory() || e.name.startsWith('.') || ownerPrivatePath(e.name)) continue
     const active = path.join(root, e.name, 'active-study.json')
     if (!(await exists(active))) continue
     const { activeVersion } = await readJson(active)
     const dir = path.join(root, e.name, activeVersion ?? '')
-    if (activeVersion && (await exists(path.join(dir, 'album.json')))) out.push(dir)
+    if (/^v\d+$/.test(activeVersion ?? '') && (await exists(path.join(dir, 'album.json')))) out.push(dir)
   }
   return out.sort()
 }
 
 let differs = 0
 for (const universe of universes) {
-  const dir = path.join(authoring, universe)
+  const dir = rosterPath(authoring, universe)
   const pages = [...await renderUniverseAlbums(dir)]
-  for (const version of await characterAlbums(dir)) pages.push(await renderCharacterAlbum(version))
-  if (await exists(path.join(dir, 'enemies', 'approved', 'album.json'))) pages.push(await renderEnemyAlbum(dir))
-  if (!unifiedBosses(path.join(dir, 'enemies')) && await exists(path.join(dir, 'enemies', 'casual', 'approved', 'album.json'))) pages.push(await renderEnemyAlbum(dir, 'enemies/casual'))
-  if (await exists(path.join(dir, 'enemies', 'lieutenants', 'approved', 'album.json'))) pages.push(await renderEnemyAlbum(dir, 'enemies/lieutenants'))
+  for (const version of await characterAlbums(dir)) {
+    try {
+      pages.push(await renderCharacterAlbum(version, { farm: universe === 'farm-life' }))
+    } catch (error) {
+      if (!check) throw error
+      console.error(`${universe}/${path.relative(dir, version)}: album input could not be verified (${error.code ?? error.message})`)
+      differs++
+    }
+  }
+  const castFolder = roleCastFolder(universe, dir)
+  const collections = [castFolder, castFolder + '/lieutenants']
+  if (!unifiedBosses(path.join(dir, castFolder))) collections.push(castFolder + '/casual')
+  for (const collection of collections) {
+    if (await exists(path.join(dir, collection, 'approved', 'album.json'))) pages.push(await renderEnemyAlbum(dir, collection))
+  }
   for (const app of await castApps(dir)) pages.push(await renderCastAlbum(app))
   if (pages.length === 0) { console.log(`${universe}: no album.json, nothing to build`); continue }
   const rel = (f) => path.relative(dir, f).split(path.sep).join('/')

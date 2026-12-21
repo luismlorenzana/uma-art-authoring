@@ -3,6 +3,7 @@ import { closeSync, copyFileSync, mkdirSync, mkdtempSync, openSync, readSync, re
 import { tmpdir } from 'node:os'
 import { join, sep } from 'node:path'
 import { type Remote } from './lib.js'
+import { FARM_PRIVATE_COLLECTION, FARM_PRIVATE_UNIVERSE } from './farm-private-seed.js'
 import { containedFile, exactKeys, fail, jsonFile, parsePrivatePackage, row, type PrivateArtPackage, type PublishedPrivateAsset } from './private-art.js'
 
 export interface PrivateArtIndex {
@@ -29,6 +30,9 @@ export function readPrivatePackageMetadata(folder: string): PrivateArtPackage {
 }
 export function checkPrivatePackage(folder: string): PrivateArtPackage {
   const pkg = readPrivatePackageMetadata(folder)
+  const farm = pkg.universe === FARM_PRIVATE_UNIVERSE && pkg.collection === FARM_PRIVATE_COLLECTION
+  if (farm && (pkg.assets.some(asset => asset.kind !== 'splash' || asset.bytes > 16 * 1024 * 1024)
+    || new Set(pkg.assets.map(asset => asset.sourceSha256)).size !== pkg.assets.length)) fail('INVALID_FARM_VARIANTS')
   for (const asset of pkg.assets) {
     const file = containedFile(folder, asset.path)
     if (statSync(file).size !== asset.bytes) fail('PRIVATE_FILE_CHANGED')
@@ -53,7 +57,12 @@ export function publishPrivatePackage(folder: string, remote: Remote, receiptFol
   const old = parsePrivateIndex(before?.text ?? null, pkg.universe, pkg.collection)
   const assets = new Map((old?.assets ?? []).map(asset => [asset.slot, asset]))
   const changed = pkg.assets.filter(asset => JSON.stringify(assets.get(asset.slot)) !== JSON.stringify(asset))
-  for (const asset of pkg.assets) assets.set(asset.slot, asset)
+  for (const asset of pkg.assets) {
+    if (pkg.universe === FARM_PRIVATE_UNIVERSE && pkg.collection === FARM_PRIVATE_COLLECTION) {
+      for (const previous of assets.values()) if (previous.sourceSha256 === asset.sourceSha256) assets.delete(previous.slot)
+    }
+    assets.set(asset.slot, asset)
+  }
   const index: PrivateArtIndex = { schemaVersion: 1, kind: 'private-art-index', universe: pkg.universe, collection: pkg.collection, publishedAt: changed.length ? now : old?.publishedAt ?? now, assets: [...assets.values()].sort((a, b) => a.slot.localeCompare(b.slot)) }
   if (dryRun || (!changed.length && old)) return { uploaded: 0, planned: changed.length, indexed: false }
   const there = new Map(remote.list().map(file => [file.path, file])), expected = new Map<string, string>()

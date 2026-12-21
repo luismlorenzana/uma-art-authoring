@@ -13,6 +13,7 @@ import { renderEnemyAlbum } from './enemy-album.mjs'
 import { castApps, renderCastAlbum } from './cast-album.mjs'
 import { fill, jsList, keepFlags } from './lib.mjs'
 import { renderUniverseAlbums } from './universe-album.mjs'
+import { renderSplashContent } from './splash.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const folders = []
@@ -128,6 +129,16 @@ describe('the universe albums', () => {
     for (const [, script] of pages[1].html.matchAll(/<script>([\s\S]*?)<\/script>/g)) expect(() => new Script(script)).not.toThrow()
   })
 
+  it('applies the same Farm splash selection from the canonical roster', async () => {
+    const dir = join(temp(), 'uma-farm/roster/splash-art')
+    const scene = id => ({ id, order: 1, title: id, character: 'Rider One', expression: 'neutral', image: `${id}.png`, sha256: 'a'.repeat(64), approval: APPROVED })
+    put(join(dir, 'manifest.json'), { assets: [scene('arrival'), scene('pajamas-window')] })
+    const page = await renderSplashContent({ dir, text: { expectedCount: 1 } })
+    expect(page.count).toBe(1)
+    expect(page.markup).toContain('data-splash-id="arrival"')
+    expect(page.markup).not.toContain('pajamas-window')
+  })
+
   it('refuses a scene count album.json doesn’t expect', async () => {
     const { u } = universe()
     put(join(u, 'splash-art/album.json'), { expectedCount: 3 })
@@ -221,6 +232,36 @@ describe('a looks-only album and the enemy album (P182)', () => {
     expect(page.html).not.toContain('<script>')
     expect(page.html).toContain('<footer>2 pictures</footer>')
     expect(page.html.split(FLAGS).length - 1).toBe(1)
+  })
+
+  it.each([false, true])('uses the Farm Base Art sequence with dialogue portraits set to %s', async (dialogue) => {
+    const { v } = universe()
+    const manifest = JSON.parse(readFileSync(join(v, 'manifest.json'), 'utf8'))
+    const outfits = ['wedding', 'dinner', 'kimono', 'winter', 'spring', 'pajamas-1', 'garden-party',
+      'farm-work', 'swimsuit', 'pajamas', 'magical-transformation-var02', 'magical-transformation-var01']
+    put(join(v, 'manifest.json'), {
+      ...manifest, outfits,
+      assets: dialogue ? ['spring', 'dinner', 'kimono'].map(outfit => ({ ...manifest.assets[0], outfit })) : undefined,
+      fullBodyAssets: outfits.map(outfit => ({ id: 'sample-' + outfit, outfit, image: `${outfit}.png`, ownerApproved: true })),
+    })
+    const config = JSON.parse(readFileSync(join(v, 'album.json'), 'utf8'))
+    put(join(v, 'album.json'), { ...config, splashArt: { dir: '../../../splash-art', text: { expectedCount: 5 } } })
+    const { html } = await renderCharacterAlbum(v, { farm: true })
+    for (const label of ['Spring', 'Winter', 'Wedding', 'Garden Party']) {
+      expect(html).toContain('<strong>' + label + '</strong>')
+    }
+    expect(html).not.toMatch(/<strong>BASE\d{2}/)
+    expect([...html.matchAll(/<section aria-label="([^"]+)"><h2>/g)].map(([, heading]) => heading))
+      .toEqual(['Seasonal Outfits', 'Date Outfits', 'Combat', 'Other Base Art'])
+    expect(html).not.toContain('id="look-pajamas-1"')
+    const dates = html.match(/<section aria-label="Date Outfits">([\s\S]*?)<\/section>/)?.[1]
+    expect(dates).toContain('id="look-pajamas"')
+    expect(dates).toContain('id="look-garden-party"')
+    expect([...dates.matchAll(/id="look-([^"]+)"/g)].map(([, outfit]) => outfit))
+      .toEqual(['pajamas', 'swimsuit', 'farm-work', 'garden-party'])
+    expect(html).not.toMatch(/id="look-(dinner|kimono)"|href="(dinner|kimono)\.png"|data-outfit="(dinner|kimono)"/)
+    expect(html).not.toContain('id="tab-splash"')
+    if (dialogue) expect(html).toContain('data-outfit="spring"')
   })
 
   it('builds the enemy album faction by faction from the approved records, and keeps its flag block', async () => {

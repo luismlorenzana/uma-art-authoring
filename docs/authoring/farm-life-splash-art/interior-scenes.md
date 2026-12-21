@@ -1,17 +1,7 @@
 # Farm interiors: scene studies and character authoring
 
-These original, character-free environments establish the shared look for married-life scenes. **The solo armchair and dual armchairs v002 are owner approved (2026-11-19)**, bound to the unchanged image hashes below. The bedroom remains in review for mattress-to-frame alignment and fit. Earlier room studies remain historical.
-
-| Scene | Candidate | Native size | SHA-256 |
-|---|---|---|---|
-| Solo armchair · v002 · approved | [PNG](../../../assets/farm-life/scene-studies/v002/solo-armchair.png) | 1672 × 941 | `9f6f007fa8530902b660a63aa169cfad0ee56de6917cb14d9bf5552959c1de92` |
-| Dual armchairs · v002 · approved | [PNG](../../../assets/farm-life/scene-studies/v002/dual-armchairs.png) | 1672 × 941 | `57bb9d044f251f691a1421ff260eca1848244585232a05ec671499acf9983645` |
-
-![Solo armchair study](../../../assets/farm-life/scene-studies/v002/solo-armchair.png)
-
-![Dual armchair study](../../../assets/farm-life/scene-studies/v002/dual-armchairs.png)
-
-The current bedroom v004 is a private review candidate at `content/authoring/scene-studies/farm-life/married-life-interiors/v004/bedroom/image.png`; it is not an approved room reference yet. Both approved chair images already exist in the pushed repository and remain byte for byte unchanged.
+Use the selected room studies in `content/uma-farm/work/scene-studies/` for married-life scenes.
+Their local records pin the approved version and exact PNG for each selected environment.
 
 ## Visual direction
 
@@ -23,9 +13,7 @@ The solo scene places the familiar rust-red, rolled-arm single chair near the ce
 
 ### Bedroom construction: prompt the fit before the fabric
 
-The owner clarified that the first mattress's soft fabric style was fine. The problem was an off-center mattress wider than its supporting frame. The v003 flattening edit addressed the wrong issue and is superseded.
-
-For the next bedroom generation, construct one coherent wooden frame and fitted mattress together:
+Construct one coherent wooden frame and fitted mattress together.
 
 - Use one longitudinal centerline for the headboard, posts, mattress and pillows.
 - Fit the rear mattress corners between the posts with equal side margins.
@@ -33,7 +21,7 @@ For the next bedroom generation, construct one coherent wooden frame and fitted 
 - Give the rails and mattress the same perspective and vanishing point. Foreground widening must apply to both together.
 - Retain the first version's soft floral sheet, gentle folds and padded bedding style.
 
-The current v004 prompt leads with these relationships and uses the first soft bedroom as a material/furniture reference, explicitly excluding its flawed geometry. Its full exact prompt and provenance are saved privately for review.
+Use the selected study for bedding material and furniture references. Compare the frame and mattress alignment before reviewing the final room.
 
 ## Scene purpose and posing
 
@@ -43,7 +31,8 @@ The current v004 prompt leads with these relationships and uses the first soft b
 | Dual armchairs | Shared conversation with two characters | Two seated characters on separate chairs, with readable faces mainly toward the viewer; duo selection remains an owner/story decision |
 | Bedroom | Quiet bedside/resting and waking-up beats | Pillow-supported rest or a bed-edge seated shot when requested; maintain the familiar furniture and credible mattress support |
 
-Use the regular Spring and Wedding outfit-date splashes when a Farm night scene calls for an illustration.
+Use the regular Spring outfit-date splash for household nights and the regular Wedding splash for the wedding night.
+For a pajama-specific splash, use the bedroom composition selected in the [Farm pajama workflow](../../farm-life-night-wardrobe.md).
 
 ## Map a selected scene to a character study
 
@@ -57,18 +46,12 @@ Use the regular Spring and Wedding outfit-date splashes when a Farm night scene 
 
 The common room design leaves character outfits, personal details, expression and gesture open to individual art direction. The empty duo reference establishes two-chair staging; it does not select characters, author a duo event or mandate identical poses.
 
-## Married-life delivery
+## Married-life slots and delivery
 
-Use the selected regular Spring or Wedding base and publish its matching outfit-date splash. For the solo night
-scenes and saved replays, the game will use the new slot as it becomes available.
-See the [Farm publishing guide](../../farm-life-publishing.md).
+Record the selected regular Base Art asset, the matching outfit-date splash and the intended scene ID in the local handoff.
 
-## Complete prompt and provenance handoff
+The sitting beat can use the solo or dual armchair setting; bedside and morning beats can use the bedroom. A numbered story slot currently names one illustration scene ID, so these settings do not imply a separate required image for every dialogue beat. The wedding-day scene remains its own event. Numbered portrait resolution and category illustration delivery still require their planned game-integration mapping; no runtime or gallery wiring is introduced by these studies.
 
-Ignored `content/authoring/scene-studies/farm-life/married-life-interiors/purpose-and-prompts.md` contains the full exact submitted prompts for the solo chair, duo chairs, original close bedroom, superseded flattening edit and fresh geometry-focused v004 generation. It also records each scene's purpose, input roles and SHA-256 values, image hash, prompt hash and version lineage. Individual `prompt.txt`, `inputs.json` and `generation.json` files remain beside every private image; `active-study.json` identifies the exact mixed-version selection and its approvals. `v002/scene-approvals.json` binds both owner-approved chair PNGs to the dated verdict. All earlier bedroom records remain as history.
+## Prompt and provenance handoff
 
-The committed PNGs are byte-for-byte native built-in image-generation outputs with no transforms. The exact-path Git exceptions cover the current and historical original environment files. Private character art, references, full prompts and source records retain their existing ignored storage rules.
-
-Historical studies: [v001 wide sofa](../../../assets/farm-life/scene-studies/v001/fireplace-sofa.png), [v001 whole-bed room](../../../assets/farm-life/scene-studies/v001/bedroom.png), and [v003 flattened mattress](../../../assets/farm-life/scene-studies/v003/bedroom.png). They are superseded, with their files and provenance retained.
-
-Next: owner review of bedroom v004 geometry. The two approved chair references are ready for the first requested character/outfit pilot. Commit the selected new bedroom image when its review is complete.
+Keep the exact submitted prompt, ordered input paths and hashes, and the image approval in the versioned local study. Record selected versions in `active-study.json`. The ignored `approved-interiors/` collection retains the native references and historical rooms.

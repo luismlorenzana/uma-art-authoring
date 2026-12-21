@@ -5,14 +5,15 @@
 // publishes the universe's approved dialogue portraits as their pieces instead (CA5, P169), and leaves the looks alone.
 // `--only` takes a character's key (`--only character-one,character-two`) for her whole set: looks and splash art, or with
 // `--portraits` her pieces and states, every other character's staying as the bucket has them (P189).
-// With `--enemies` it publishes the universe's approved enemy looks (`enemies/approved/`, P182) to Uma Enemy Art instead,
-// `gs://uma-platform-content/enemy-art/<game>/` (EA1, P183); `--only` then names looks by id, faction or enemy name.
+// With `--enemies` it publishes Cyberpunk's approved Human and lieutenant roster. The installed source layout places
+// their media in Character Art. `--only` selects looks by ID, faction or published name.
 // A push of looks or portraits then runs `pnpm art:release <universe>` (P203): a universe master data ships (farm-life)
 // goes on to master data `latest` (portraits, illustrations, the candidate read back, promoted, profile pictures), so
 // publishing her art ends with the games able to read it. `--no-release` stops at Character Art; a dry run never goes on.
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { platform, content } from '../paths.mjs'
 import { publishCyberpunkGame, type GamePublishOptions } from './game-release.js'
 import { enemiesDir, enemyMirror, enemyPrefix, enemySlice, enemyUniverses, pushEnemies } from './enemies.js'
@@ -21,6 +22,7 @@ import { portraitsDir, portraitUniverses, pushPortraits } from './portraits.js'
 import { isArtCategory, supportsCategory } from './art-categories.js'
 import { derivedRetirementIndex, parseDerivedRetirements } from './derived-retirements.js'
 import { unifiedBosses } from './bosses-layout.mjs'
+import { universeId } from './workspace-layout.mjs'
 
 const initial = process.argv.slice(2).filter((a) => a !== '--')
 const categoryAt = initial.findIndex((arg) => arg === '--category' || arg.startsWith('--category='))
@@ -33,11 +35,20 @@ const onlyAt = raw.findIndex((a) => a === '--only' || a.startsWith('--only='))
 const only = onlyAt === -1 ? [] : (raw[onlyAt]!.includes('=') ? raw[onlyAt]!.slice('--only='.length) : raw[onlyAt + 1] ?? '').split(',').map((s) => s.trim()).filter(Boolean)
 if (onlyAt !== -1 && only.length === 0) throw new Error('--only needs look ids or outfits, joined by commas.')
 const args = onlyAt === -1 ? raw : raw.filter((_, i) => i !== onlyAt && !(i === onlyAt + 1 && !raw[onlyAt]!.includes('=')))
-const dryRun = args.includes('--dry-run'), portraits = args.includes('--portraits'), enemies = args.includes('--enemies'), release = !args.includes('--no-release')
+const dryRun = args.includes('--dry-run'), portraits = args.includes('--portraits'), enemies = args.includes('--guest-cast') || args.includes('--enemies'), release = !args.includes('--no-release')
 if (category && (portraits || enemies)) throw new Error('--category selects outfit or splash collections.')
-if (portraits && enemies) throw new Error('--portraits and --enemies are separate pushes; run them one at a time.')
-const named = args.filter((a) => !a.startsWith('--'))
-const all = portraits ? portraitUniverses() : enemies ? enemyUniverses() : universesIn()
+if (portraits && enemies) throw new Error('--portraits and --guest-cast are separate pushes; run them one at a time.')
+const named = [...new Set(args.filter(a => !a.startsWith('--')).map(id => universeId(id) ?? id))]
+if (named.includes('high-fantasy')) {
+  if (named.length !== 1 || args.includes('--all') || portraits || enemies || category || only.length) {
+    throw new Error('Use pnpm quest:publish [--dry-run] for current Quest character art.')
+  }
+  const publisher = fileURLToPath(new URL('../tools/publish-quest-art.mjs', import.meta.url))
+  const result = spawnSync(process.execPath, [...process.execArgv, publisher, ...(dryRun ? ['--dry-run'] : [])], { stdio: 'inherit' })
+  if (result.error) throw result.error
+  process.exit(result.status ?? 1)
+}
+const all = (portraits ? portraitUniverses() : enemies ? enemyUniverses() : universesIn()).filter(id => id !== 'high-fantasy')
 const universes = args.includes('--all') ? all : named
 if (universes.length === 0) throw new Error(`Name a universe, or --all: pnpm run publish <${all.join('|') || 'universe'}>… [--dry-run]`)
 for (const u of universes) if (!isUniverse(u) || !all.includes(u)) throw new Error(`No approved ${portraits ? 'dialogue portraits' : enemies ? 'enemy collection' : 'collection'} for "${u}" in ${authoring}. There: ${all.join(', ') || 'none'}.`)
@@ -161,8 +172,4 @@ for (const universe of universes) {
   console.log(`  Flags: ${c.published} published, ${c.changed} changed, ${c.unpublished} not published, ${c.refused} refused${r.flagged.length ? `; wrote ${r.flagged.join(', ')}` : ''}`)
 }
 synchronizeLibrary()
-if (refused) { process.exitCode = 1; console.log(`\n${refused} look${refused === 1 ? '' : 's'} refused: master data not touched until the push is clean.`) }
-else {
-  toCyberpunk(universes, category === 'combat-sprites' ? category : 'looks')
-  toMasterData(universes)
-}
+if (refused) { process.exitCode = 1; console.log(`\n${refused} look${refused === 1 ? '' : 's'} refused: master data not touched until the push is clean.`) } else { toCyberpunk(universes, category === 'combat-sprites' ? category : 'looks'); toMasterData(universes) }

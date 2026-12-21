@@ -1,7 +1,7 @@
 # Cyberpunk character splash authoring
 
 Use this after the subject's required wardrobe and expressions are approved. Author the scenes requested by the owner.
-The private `content/authoring/character-universes/cyberpunk/splash-workflow-v004/README.md` contains the accepted
+The private `content/uma-cyberpunk/roster/splash-workflow-v004/README.md` contains the accepted
 examples, exact prompts, hashes, scene index, templates and verifier. The Platform character packet links here.
 
 ## Crew scene sequence
@@ -35,20 +35,15 @@ selection history outside active albums. This retirement does not remove portrai
 standard includes an owner-approved transfer using the required character base and matched scene master.
 The [crew special-attack catalog](#crew-special-attacks) supplies an additional scene when requested.
 
-## Expression-correct base, then fresh scene
+## Outfit and expression references for a fresh scene
 
 1. Read the character's brief, handoff, approved wardrobe and facial-expression selection. Verify reference hashes
    and inspect the images. Use the current Hardline Anime direction and approved modern ship/city environment.
-2. Resolve the existing approved expression on the correct full-body outfit before generating a scene. Reuse that
-   state literally, or export its exact approved face/mask/placement recipe onto the original full-body source
-   without generative redraw. Verify its approved rendered pixels and unchanged pixels outside the approved face
-   region, using that subject's measured placement. Inspect the export. If the approved state is absent, complete
-   the character-expression workflow first; do not invent the expression in the splash prompt. Save preparation
-   inputs, hashes, approval and verification separately. An export does not create a new wardrobe approval.
-3. Inspect that base, then author a complete fresh scene with built-in ImageGen. Required inputs are the subject's
-   expression-correct full-body base and the exact approved same-ID scene master, with asset ID and SHA-256 pinned.
-   The base controls identity, own proportions, outfit and expression; the master controls pose, camera, crop, layout
-   and lighting. An empty environment or equipment reference is optional subordinate support.
+2. Resolve the exact approved full-body outfit and the actor’s active Cyberpunk emote for the expression. Use the
+   [face emote workflow](workflows/face-emotes.md) if the actor’s set is pending. Record the emote and outfit hashes in the scene study.
+3. Author a complete fresh scene with built-in ImageGen. Use the approved full-body plate for identity, proportions and outfit,
+   the emote for the expression, and the exact approved same-ID scene master for pose, camera, crop, layout and lighting.
+   Pin each reference by asset ID where available and SHA-256. An empty environment or equipment reference is optional support.
 4. Apply the complete private same-ID scene recipe, including its fixed pose, camera/crop, object sides and lighting.
    Fit machinery and furniture to natural anatomy. Check human-scaled
    cabin furniture, coherent arms/legs/hands, supported feet/knees, intact pelvis and a plain tail rooted at the rear
@@ -75,7 +70,7 @@ Compare each complete candidate beside that master before marking it ready for o
 the composition checklist. Wrong camera/crop, mirrored layout, moved bedside furniture, changed support contacts,
 wrong viewport contents, flattened night lighting or an incorrect tail route require a fresh revision.
 Explicitly inspect signature outfit details, including head accessories, chest emblems and footwear, against the
-expression-correct base. Missing outfit details require revision. A correct face and valid PNG hashes do not establish
+approved full-body outfit. Missing outfit details require revision. A correct face and valid PNG hashes do not establish
 scene fidelity.
 
 Do this check after each scene. Resolve material drift before expanding the pose to more expressions or characters.
@@ -83,11 +78,11 @@ Small subject-specific differences in hair volume, anatomy and wardrobe stay fai
 
 ## Study and approval
 
-Use `characters/<key>/splash-studies/<scene>/vNNN/` within the private Cyberpunk collection. Keep PNGs, exact prompts,
+Use `actors/<actor-id>/splash-studies/<scene>/vNNN/` within the private Cyberpunk collection. Keep PNGs, exact prompts,
 requests, generation records, manifests and review pages together. A selection names every reviewed version and hash.
 
 Present full images and their source records. Record the owner's exact words, date, scope, output hash and size for
-each accepted image. Copy only selected native PNGs byte for byte into the private `cyberpunk/splash-art/` collection,
+each accepted image. Copy only selected native PNGs byte for byte into the private `content/uma-cyberpunk/roster/splash-art/` collection,
 along with exact prompts and resolvable provenance. Preserve prior studies and approvals. Complete-scene approval
 does not change a wardrobe master or approve intermediate references independently.
 
@@ -122,12 +117,9 @@ prompt templates, exact historical provenance, a new-character brief and a compo
 Read the entire matched recipe: setting and fixed left/right props, camera/crop and scale, torso/pelvis and limb
 pose, support contacts, furniture/equipment geometry and materials, lighting/exposure/palette, outfit/expression
 authority, identity substitutions and scene-specific checks. Inspect its pinned native master. Use the subject's
-own approved expression-correct full-body outfit as input 1 and that exact scene master as input 2, then generate
-a complete fresh scene. Preserve each variant's distinct framing and furnishings.
+own approved full-body outfit first, the active Cyberpunk emote second, and that exact scene master third. Generate a complete fresh scene. Preserve each variant's distinct framing and furnishings.
 
-Historical edit prompts describe how an accepted master was made; they do not replace the current expression-first
-method. A descriptive emotion in an older approved scene does not establish a reusable expression-library state.
-New sessions must resolve the new subject's own approved expression before authoring. Preserve native PNGs,
+Resolve the new subject’s own approved emote before scene authoring. Preserve native PNGs,
 original prompts, requests, ordered input hashes and exact approvals. Keep all private scene details and cast
 examples under ignored `content/`; this guide contains only the general process.
 
@@ -140,16 +132,11 @@ prompts remain unchanged. A new render still requires its own exact-image approv
 
 ## Crew expression comparison
 
-Author each Tier 1 character's S02 and S08 as one review. Before rendering either scene, compare the prepared
-full-body base's face with the approved Determined Pilot or Defiant armor reference at the same pupil
-spacing. Record the reference paths, hashes and visual findings. Check the brow and lid tension, mouth curve
-and cheek tint. When the expression needs alignment, prepare a versioned face fit using the subject's own
-features and outfit, then verify the pixels outside the face mask. Include the base comparison with the rendered
-scenes for review.
+Author each Tier 1 character's S02 and S08 as one review. Use the wearer’s approved Determined emote and direct any Defiant acting from the scene brief in the full render. Compare brow and lid tension, mouth curve, and cheek color against the acting reference at matched face scale. Check likeness against the wearer’s Neutral emote. Record the reference paths, hashes and visual findings with the rendered scenes.
 
 ## Seated Battle Station
 
-Use the private [S02 scene recipe](../content/authoring/character-universes/cyberpunk/splash-workflow-v004/recipes/s02.txt)
+Use the private [S02 scene recipe](../content/uma-cyberpunk/roster/splash-workflow-v004/recipes/s02.txt)
 with the verified Determined Pilot base first and the pinned seated S02 master second. Match the head-on wide frame,
 with ceiling above both ears and deck below the footplates. Seat the pilot against the padded back, with both hands
 on the separate side sticks and each boot braced on its own footplate. Mount the shorter center control to the front
@@ -162,7 +149,7 @@ master before presenting a candidate.
 
 ## Lieutenant ship combat
 
-Use the private [Lieutenant Front Seat standard](../content/authoring/character-universes/cyberpunk/enemies/lieutenants/ship-combat-splash-standard-v001/README.md)
+Use the private [Lieutenant Front Seat standard](../content/uma-cyberpunk/roster/guest-cast/lieutenants/ship-combat-splash-standard-v001/README.md)
 for the S05 ship-combat scene. Resolve the lieutenant by `unitId`. Prepare and verify her own approved Determined
 expression on her current `combat-station` pilot suit. Give ImageGen that full-body base first and the exact
 approved Lieutenant scene master second. Author a complete scene and record the base preparation separately.
@@ -173,17 +160,17 @@ and stays free. Match the approved bridge layout and lighting. Review the subjec
 and supported hand and boot contacts beside the master before requesting exact-image approval.
 
 Save the native PNG, exact prompt and request, and reference hashes in the lieutenant's versioned splash study.
-Promote the approved bytes to `cyberpunk/enemies/lieutenants/splash-art/manifest.json` using `role: "lieutenant"`,
+Promote the approved bytes to `content/uma-cyberpunk/roster/guest-cast/lieutenants/splash-art/manifest.json` using `role: "lieutenant"`,
 the stable scene key `ship-combat-seated-front-reclined`, and character-local S05 after S01–S04. Verify the
 Lieutenant's Splash Art tab against the approved hash.
 
 ## Lieutenant special attacks
 
-Use the [Lieutenant S06 class standard](../content/authoring/character-universes/cyberpunk/enemies/lieutenants/special-attack-splash-standard-v006/README.md)
+Use the [Lieutenant S06 class standard](../content/uma-cyberpunk/roster/guest-cast/lieutenants/special-attack-splash-standard-v006/README.md)
 for new special-attack art. Each Lieutenant has one character-local S06, selected by her current Ranker class.
 
 1. Find the subject's `unitId` as `identity` in the ranked `elves`, `tieflings`, or `aasimar` entries in
-   `cyberpunk/cast/ranker-albums.json`. Match her cast `character.json.id` to that ID. Record the album, class,
+   `content/uma-cyberpunk/roster/ranker/character-index.json`. Match her cast `character.json.id` to that ID. Record the album, class,
    and Ranker revision. For an absent or ambiguous match, reconcile the assignment before choosing a recipe.
 2. Select the scene and equipped set below. Use the class-specific master pinned in the S06 catalog.
 
@@ -227,7 +214,7 @@ Select the requested scene and pose, then resolve the approved outfit, expressio
 
 ## Boss Enemy ship combat
 
-Use the [seated ship-combat standard](../content/authoring/character-universes/cyberpunk/enemies/ship-combat-splash-standard-v001/README.md)
+Use the [seated ship-combat standard](../content/uma-cyberpunk/roster/guest-cast/ship-combat-splash-standard-v001/README.md)
 when the owner requests a Boss Enemy operating her ship's fire-control station. The scene uses the boss's approved
 `combat-station` pilot suit with her own approved Determined expression. Prepare and verify the full-body expression
 base first. Supply it as input 1 and the exact approved shot master as input 2 for a fresh, complete ImageGen scene.
@@ -244,13 +231,11 @@ album with `role: "boss-enemy"`. Resolve the shot by catalog namespace, semantic
 
 ## Crew special attacks
 
-Use the private [Laser Rifle Beam standard](../content/authoring/character-universes/cyberpunk/crew-special-attack-standard-v001/README.md)
+Use the private [Laser Rifle Beam standard](../content/uma-cyberpunk/roster/crew-special-attack-standard-v001/README.md)
 for the scoped two-handed laser rifle. Resolve the master by catalog namespace, scene key, asset ID and SHA-256.
 This scene has its own `special-attack` group after Quarters bed. Assign the next available character-local short ID.
 
-Prepare the subject's own Defiant expression on her approved unhelmeted combat armor and inspect the full-body
-result. Pin the equipped sprite frame and any supporting weapon profile. The expression-correct base controls the
-character and armor colors. The approved scene master fixes the front-facing, upright step, low camera, alien-planet
+Pin the subject’s approved unhelmeted combat armor and Determined emote. Apply the Defiant acting cue in the full scene. Pin the equipped sprite frame and any supporting weapon profile. The full-body plate controls the character and armor colors. The approved scene master fixes the front-facing, upright step, low camera, alien-planet
 landmarks and broad beam composition. The sprite controls the rifle silhouette and grip. Use the subject's armor
 colors for the solid rifle housing, panels and trim. Record the beam hue separately. Use an established approved
 effect color when available, or pin a signature accent from the subject's approved armor or equipped sprite palette.
@@ -265,7 +250,7 @@ the character's local album.
 
 ## Boss Enemy special attacks
 
-Use the [Great blade charge standard](../content/authoring/character-universes/cyberpunk/enemies/special-attack-splash-standard-v002/README.md)
+Use the [Great blade charge standard](../content/uma-cyberpunk/roster/guest-cast/special-attack-splash-standard-v002/README.md)
 for the held-blade charge. Start with the subject's approved Defiant expression on her unhelmeted full combat armor
 as input 1. Use the exact approved charge master as input 2 for the low camera, planted stance, two-handed grip,
 alien skyline, ambient lighting and charge shape. Check the weapon against Character Sprite Authoring and use its

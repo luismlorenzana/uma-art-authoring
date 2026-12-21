@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { rosterPath } from './workspace-layout.mjs'
 import { join, relative, resolve, sep } from 'node:path'
 import { decodePortraitPNG, composePortraitRGBA } from '../albums/portrait-pixels.mjs'
 import { encodePortraitPNG } from '../albums/encode-portrait-png.mjs'
@@ -31,7 +32,7 @@ interface QuestPublicationScope {
 export async function planQuestPublication(authoring: string, retired: DerivedRetirements, scope: QuestPublicationScope) {
   if (scope.officialIds.size !== 200) throw new Error('Quest publication requires the current official Ranker placements')
   const stable = Boolean(scope.installedRoster)
-  const root = realpathSync(scope.installedRoster ?? join(authoring, 'high-fantasy'))
+  const root = realpathSync(scope.installedRoster ?? rosterPath(authoring, 'high-fantasy'))
   const selections = new Map<string, string>()
   const read = (file: string, optional = false) => {
     if (optional && !existsSync(file)) return {}
@@ -90,7 +91,7 @@ export async function planQuestPublication(authoring: string, retired: DerivedRe
         excluded.add(text(record.key))
         continue
       }
-      if (!safeAlbumId(record.identity) || !safeAlbumId(record.key) || !text(record.name) || !isSafeAlbumFolder(record.folder, type) || roster.has(record.identity)) {
+      if (!safeAlbumId(record.identity) || !safeAlbumId(record.key) || !text(record.name) || !isSafeAlbumFolder(record.folder, type, record.identity) || roster.has(record.identity)) {
         throw new Error('Invalid or duplicate Quest album member')
       }
       roster.set(record.identity, { id: record.identity, name: text(record.name), role: roles[type], key: record.key, folder: join(root, text(record.folder)) })
@@ -188,7 +189,8 @@ export async function planQuestPublication(authoring: string, retired: DerivedRe
       }
     }
     const categoryRoot = actor.role === 'uma' ? root : join(root, actor.role === 'human' ? 'enemies' : 'enemies/lieutenants')
-    const spriteHome = join(categoryRoot, 'categories/character-sprites/characters', actor.role === 'uma' ? actor.key : actor.id)
+    const spriteHome = stable || actor.folder === join(root, 'franchise-cast', actor.id) ? join(actor.folder, 'character-sprites')
+      : join(categoryRoot, 'categories/character-sprites/characters', actor.role === 'uma' ? actor.key : actor.id)
     for (const [home, category, field, count] of [[join(actor.folder, 'splash-art'), 'splash-art', 'assets', 'splash'],
       [spriteHome, 'sprites', 'fullBodyAssets', 'sprite']] as const) {
       const selected = study(home)

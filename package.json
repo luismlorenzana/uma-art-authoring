@@ -8,9 +8,24 @@
     "node": ">=22"
   },
   "scripts": {
+    "layout:move": "node tools/relocate-universe.mjs",
     "quest:publish": "node --import tsx tools/publish-quest-art.mjs",
     "farm:sections": "node --import tsx tools/prepare-farm-sections.ts",
+    "farm:garden-party": "node --import tsx tools/farm-garden-party.ts",
+    "farm:spring": "node --import tsx tools/farm-spring.ts",
+    "farm:summer": "node --import tsx tools/farm-summer.ts",
+    "farm:fall": "node --import tsx tools/farm-fall.ts",
+    "farm:winter": "node --import tsx tools/farm-winter.ts",
+    "farm:swimsuit": "node --import tsx tools/farm-swimsuit.ts",
+    "farm:work": "node --import tsx tools/farm-work.ts",
+    "farm:pajamas": "node --import tsx tools/farm-pajamas.ts",
+    "farm:kimono": "node --import tsx tools/farm-kimono.ts",
+    "farm:dinner": "node --import tsx tools/farm-dinner.ts",
+    "farm:wedding": "node --import tsx tools/farm-wedding.ts",
+    "farm:transformation": "node --import tsx tools/farm-transformation.ts",
     "quest:albums": "node --import tsx tools/prepare-quest-albums.ts",
+    "quest:layout": "node --import tsx tools/migrate-quest-layout.ts",
+    "roster:check": "node --import tsx tools/check-shared-roster.ts",
     "ranker:albums": "node --import tsx tools/prepare-ranker-albums.ts",
     "quest:cast": "node --import tsx tools/prepare-quest-cast.ts",
     "private-art": "node --import tsx tools/private-art.ts",
@@ -18,19 +33,18 @@
     "originals": "node --import tsx tools/prepare-originals.ts",
     "duos": "node --import tsx tools/prepare-duos.ts",
     "gallery": "node --import tsx src/gallery.ts",
+    "profile:frame": "node --import tsx tools/profile-frame.ts",
     "albums": "node albums/build.mjs",
     "test": "node --test tools/beach.check.mjs tools/migrate-cyberpunk-bosses.check.mjs && vitest run --exclude \"content/**\"",
     "lint": "tsc --noEmit",
     "publish": "node --import tsx src/push.ts",
     "status": "node --import tsx src/status.ts",
     "cast": "node --import tsx src/cast.ts",
-    "study": "node --import tsx tools/splash-study.mjs",
-    "rosters": "node tools/prepare-rosters.mjs",
+    "study": "node tools/splash-study.mjs",
+    "rosters": "node --import tsx tools/prepare-rosters.mjs",
     "farm:humans": "node --import tsx tools/prepare-farm-humans.ts",
     "farm:categories": "node --import tsx tools/prepare-farm-categories.ts",
-    "farm:expressions": "node --import tsx tools/farm-expressions.mjs",
-    "cyberpunk:categories": "node --import tsx tools/prepare-character-categories.ts --universe cyberpunk",
-    "farm:wardrobe": "node tools/farm-wardrobe.mjs"
+    "cyberpunk:categories": "node --import tsx tools/prepare-character-categories.ts --universe cyberpunk"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
@@ -42,5 +56,8 @@
     "onlyBuiltDependencies": [
       "esbuild"
     ]
+  },
+  "dependencies": {
+    "sharp": "0.34.5"
   }
 }

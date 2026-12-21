@@ -6,18 +6,18 @@ Existing Boss Ally links open the matching Bosses page and retain the selected t
 
 ## Where to save work
 
-Paths below are relative to `content/authoring/character-universes/cyberpunk/`.
+Paths below are relative to `content/uma-cyberpunk/roster/`.
 
 | Work | Location |
 | --- | --- |
-| Identity, references, pilot and combat studies | `enemies/cast/tier-<n>/<NN>-<crew>/<boss>/` |
-| Off-duty studies | `enemies/cast/tier-<n>/<NN>-<crew>/<boss>/off-duty/` |
-| Approved wardrobe | `enemies/approved/manifest.json` |
-| Facial expressions | `dialogue-portraits/manifest.json` |
-| Approved splashes | `enemies/splash-art/manifest.json` |
-| Combat sprite studies | `enemies/categories/combat-sprites/characters/<unit-id>/` |
-| Approved sprite stills | `enemies/categories/combat-sprites/approved/manifest.json` |
-| Off-duty standards and handoff | `enemies/off-duty/` |
+| Identity, references, pilot and combat studies | `actors/<actor-id>/` |
+| Off-duty studies | `actors/<actor-id>/off-duty/` |
+| Approved wardrobe | `guest-cast/approved/manifest.json` |
+| Facial expressions | `actors/<actor-id>/dialogue-portraits/emotes/index.json` |
+| Approved splashes | `guest-cast/splash-art/manifest.json` |
+| Combat sprite studies | `actors/<actor-id>/categories/combat-sprites/` |
+| Approved sprite stills | `guest-cast/categories/combat-sprites/approved/manifest.json` |
+| Off-duty standards and handoff | `guest-cast/off-duty/` |
 
 Use the cast record's `id` as `unitId` on approved rows. Save versioned PNGs, exact prompts, source hashes,
 and explicit owner approvals. A wardrobe row carries `kind: "base"` for the shared pilot, `kind: "combat"`
@@ -26,7 +26,7 @@ look key when replacing a look. Use a fresh image filename and preserve the earl
 The existing enemy publisher translates these kinds to the existing Platform index contract.
 
 The gallery reads a generated cast roster so it can open the Bosses list without loading each identity file separately.
-`pnpm cast cyberpunk` updates the roster after syncing with the Ranker. Use `pnpm cast cyberpunk --index-only` after
+`pnpm ranker:albums --universe cyberpunk` updates the roster from the current Ranker export. Use `pnpm cast uma-cyberpunk --index-only` after
 editing cast identities locally to refresh the gallery roster from the existing files.
 
 Combat sprite studies can use `off-duty/vNNN/` under the same unit folder when their art differs by role.
@@ -37,7 +37,7 @@ The [Combat Sprites workflow](cyberpunk-combat-sprites.md#compatible-palette-bat
 with the armored dragon tail omitted. For compatible standard Boss loadouts, start with a recolor of the existing
 complete animations.
 
-External splash studies live under `content/authoring/splash-art/cyberpunk/bosses/`.
+External splash studies live under `content/uma-cyberpunk/work/splash-art/bosses/`.
 
 ## Off-duty wardrobe and splashes
 
@@ -46,7 +46,7 @@ The [boss outfit workflow](../README.md#cyberpunk-boss-outfit-workflow) covers f
 boss: Reform, regular Quarters, Deep-V dress and jacket, and the open-zip biker suit with racing jacket.
 
 For the [ten-scene catalog](cyberpunk-character-splash-art.md#additional-scene-catalogs), approve each required
-outfit and its expression-on-outfit references before generating its scenes. S01–S04 Spa Recovery use Reform,
+outfit and the actor’s face emote set before generating scenes. S01–S04 Spa Recovery use Reform,
 S05–S08 Quarters use regular Quarters, and S09–S10 Motorcycle use the biker outfit. Track these scenes and
 S11–S12 in the same Bosses album.
 
@@ -66,19 +66,11 @@ camera, two-handed grip, full wing and tail silhouette, and soft energy around t
 hue from the boss's approved color identity and use it for the charge, motes and nearby reflections. Save the
 palette source, full-scene prompt, native PNG and exact owner verdict in the boss's versioned special-attack study.
 
-## Existing workspace migration
+## Roster paths and saved reviews
 
-Run `node tools/migrate-cyberpunk-bosses.mjs` for a read-only plan. Run the same command with `--apply` to move
-the existing directories, keep local compatibility links, and write the consolidated manifests. Close active
-authoring scripts against the affected folders during the move. The migration checks every source and destination
-under the private authoring root and records the original metadata and moves in `enemies/.bosses-migration-v1/`.
-If a core move fails, the tool reverses completed steps. If Windows holds open an external splash
-study or the historical off-duty packet, its new path links to its current location until the lock clears.
-A run after completion verifies the aliases. Run with `--apply` again to retry any locked folders.
+Human and Lieutenant studies live under `content/uma-cyberpunk/roster/actors/<actor-id>/`. The Local Art Gallery
+redirects saved review links to their current paths and resolves older media URLs. Use the current paths
+in the table for new work. The retired casual collection remains in the guest-cast folder as study history.
 
-Use original links when opening historical reviews. They preserve relative references in the original review files.
-Use the paths in the table for new work. For example, `enemies/casual/approved/manifest.json` is the preserved
-pre-migration record, and `enemies/approved/manifest.json` is the active record.
-
-After moving a workspace, refresh Cyberpunk Duo metadata with `pnpm duos cyberpunk` and the static reviews with
-`pnpm albums cyberpunk`. Verify them with the same commands plus `--check`.
+After updating the roster, verify Duo Splash metadata with `pnpm duos uma-cyberpunk --check` and review pages
+with `pnpm albums uma-cyberpunk --check`.

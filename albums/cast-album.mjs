@@ -15,6 +15,9 @@ import path from 'node:path'
 import { escape, fill, pageResult, readJson, readText } from './lib.mjs'
 import { ALBUM_CSS } from './styles.mjs'
 import { unifiedBosses } from '../src/bosses-layout.mjs'
+import { ownerPrivatePath } from '../src/owner-private-boundary.mjs'
+import { retiredCyberpunkBaseArt, retiredCyberpunkOutfit } from '../src/base-art-groups.mjs'
+import { universeId } from '../src/workspace-layout.mjs'
 
 const IMAGE = /\.(png|webp|jpe?g)$/i
 const CAST_CSS = '.tier{margin-top:30px}.umas{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--block,240px),1fr));gap:16px}'
@@ -46,7 +49,7 @@ async function characterFolders(dir, maxDepth = 4, depth = 0) {
   const out = []
   if (depth > maxDepth) return out
   for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
-    if (!e.isDirectory() || e.name.startsWith('.') || e.name === 'references') continue
+    if (!e.isDirectory() || e.name.startsWith('.') || ownerPrivatePath(e.name) || e.name === 'references') continue
     const folder = path.join(dir, e.name), record = await readText(path.join(folder, 'character.json'))
     if (record !== null) out.push({ folder, record: JSON.parse(record) })
     else out.push(...await characterFolders(folder, maxDepth, depth + 1))
@@ -59,7 +62,7 @@ async function workOf(folder) {
   const walk = async (dir, depth) => {
     if (depth > 5) return
     for (const e of await fs.readdir(dir, { withFileTypes: true }).catch(() => [])) {
-      if (e.name.startsWith('.')) continue
+      if (e.name.startsWith('.') || ownerPrivatePath(e.name) || e.isSymbolicLink()) continue
       const file = path.join(dir, e.name)
       if (e.isDirectory()) { if (!(depth === 0 && e.name === 'references')) await walk(file, depth + 1) }
       else if (IMAGE.test(e.name)) { const stat = await fs.stat(file); out.push({ file, stat }) }
@@ -92,8 +95,10 @@ export async function renderCastAlbum(appDir) {
   const text = await readJson(path.join(castDir, 'album.json'))
   const playable = text.kind === 'playable-cast-album'
   const approvedOnly = playable || text.approvedOnly === true
+  const cyberpunk = appDir.split(path.sep).some(part => universeId(part) === 'cyberpunk')
+  const visible = a => !cyberpunk || !retiredCyberpunkBaseArt(a)
   const manifestText = await readText(path.join(appDir, 'approved', 'manifest.json'))
-  const approvedAssets = manifestText ? (JSON.parse(manifestText).assets ?? []).filter(ownerApproved) : []
+  const approvedAssets = manifestText ? (JSON.parse(manifestText).assets ?? []).filter(a => ownerApproved(a) && visible(a)) : []
   const recordText = await readText(path.join(appDir, 'approved', 'publication.json'))
   const published = new Map(recordText ? (JSON.parse(recordText).looks ?? []).filter((l) => l.state === 'published').map((l) => [l.id, l.sha256]) : [])
   const isPublished = (a) => published.has(a.id) && (!playable || published.get(a.id) === a.sha256)
@@ -105,13 +110,14 @@ export async function renderCastAlbum(appDir) {
     const rel = path.relative(castDir, folder).split(path.sep).join('/')
     const approved = approvedAssets.filter((a) => playable ? a.character === record.name : a.unitId === record.id)
       .map((a) => ({ ...a, src: `../approved/${a.image}` }))
-    if (playable) approved.push(...await studyLooks(folder, castDir))
+    if (playable) approved.push(...(await studyLooks(folder, castDir)).filter(visible))
     const approvedHashes = new Set(approved.map((a) => a.sha256))
     const retiredWork = new Set((Array.isArray(record.retiredWork) ? record.retiredWork : [])
       .filter((file) => typeof file === 'string').map((file) => path.resolve(folder, file)))
     const work = []
     for (const w of approvedOnly ? [] : await workOf(folder)) {
       if (retiredWork.has(w.file)) continue
+      if (cyberpunk && w.file.split(path.sep).some(part => retiredCyberpunkOutfit(part.replace(/-studies$/, '')))) continue
       // A work picture identical to an approved one shows once, as the approved one.
       if (approved.length && approvedHashes.has(await sha256Of(w.file, w.stat))) continue
       work.push(path.relative(castDir, w.file).split(path.sep).join('/'))

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, realpathSync, statSync } from 'node:fs'
-import { relative, sep } from 'node:path'
-import { contained, fileFor } from './gallery-lib.js'
+import { readFileSync, statSync } from 'node:fs'
+import { sep } from 'node:path'
+import { fileFor, workFileURL } from './gallery-lib.js'
 import { cachedGalleryFile, galleryDocument } from './gallery-documents.js'
 import { QUARTER_VIEWS } from './complete-combat-sprites.js'
 import { spriteAlbumFiles } from './sprite-album-files.js'
@@ -74,9 +74,9 @@ export function staticSpriteAlbum(work: string, folder: string, character: strin
       mapped[f.view as View] = { page: id, rect: [rect.x, rect.y, dimensions[0], dimensions[1]] }
     }
     pages[id] = { file: atlasPath, sha256: pin, bytes: bytes.length, width, height }
-    const workRoot = realpathSync(work)
-    if (!contained(workRoot, atlas)) throw new Error('Static texture is outside the Art workspace')
-    urls[id] = '/_gallery/media/work/' + relative(workRoot, atlas).split(sep).map(encodeURIComponent).join('/')
+    const url = workFileURL(work, atlas, true)
+    if (!url) throw new Error('Static texture is outside the Art workspace')
+    urls[id] = url
     sets.push({ id, label, frames: mapped })
   }
   if (!sets.length) return null
