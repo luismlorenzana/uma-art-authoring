@@ -1,6 +1,7 @@
+import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { authoring, platform } from '../paths.mjs'
+import { authoring, content, platform } from '../paths.mjs'
 import { digest } from '../src/private-art.ts'
 import { derivedRetirementIndex, parseDerivedRetirements } from '../src/derived-retirements.ts'
 import { planQuestPublication } from '../src/quest-publication.ts'
@@ -37,7 +38,25 @@ if (original) {
 const withdrawal = 'character-art/uma-quest/' + derivedRetirementIndex
 const withdrawalPin = await meta(withdrawal)
 const withdrawn = parseDerivedRetirements(withdrawalPin ? Buffer.from(await read(withdrawal, withdrawalPin.generation)).toString('utf8') : null, 'high-fantasy')
-const plan = await planQuestPublication(authoring, withdrawn)
+const rankerKey = 'ranker/plan.json'
+const rankerPin = await meta(rankerKey)
+if (!rankerPin) throw new Error('The published Ranker export is missing')
+const canon = JSON.parse(Buffer.from(await read(rankerKey, rankerPin.generation))).rankerCanon
+const official = canon?.officialRoster
+if (!Number.isSafeInteger(canon?.revision) || !Array.isArray(official) ||
+    official.map(board => board.id).join('/') !== 'uma/gen/hsr/wuwa/zzz' ||
+    official.some(board => board.tiers.map(band => band.tier).join('/') !== 'T1/T2/T3/T4')) {
+  throw new Error('Use the current Ranker official roster to publish Quest art')
+}
+const officialIds = new Set(official.flatMap(board => board.tiers.flatMap(band => band.slots.map(slot => slot.pick?.identity))))
+if (officialIds.size !== 200 || officialIds.has(undefined)) throw new Error('The official Quest roster must have 200 actors')
+const assertRanker = async () => {
+  if ((await meta(rankerKey))?.generation !== rankerPin.generation) throw new Error('Ranker changed during Quest publication')
+}
+const installed = resolve(content, 'uma-quest/roster')
+const installedRoster = existsSync(resolve(installed, 'ranker/character-index.json')) ? installed : undefined
+const plan = await planQuestPublication(authoring, withdrawn, { officialIds, rankerRevision: canon.revision, installedRoster })
+await assertRanker()
 if (((await meta(withdrawal))?.generation ?? null) !== (withdrawalPin?.generation ?? null)) {
   throw new Error('The Quest art retirement index changed. Review the current selection before publishing.')
 }
@@ -66,6 +85,7 @@ if (!dryRun) {
   }
   await mapLimit([...plan.media], 10, ([path, data]) => validate('character-art/' + path, data, 'image/png'))
   plan.assertCurrent()
+  await assertRanker()
   for (const [path, catalog] of plan.catalogs) {
     await validate('character-art/' + path, Buffer.from(JSON.stringify(catalog) + '\n'), 'application/json')
   }
