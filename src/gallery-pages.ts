@@ -1,6 +1,6 @@
 import { sharedEnemyArt, sharedEnemyIndex, sharedEnemySections, sharedEnemySlotId, sharedEnemySource, type SharedEnemySection } from './shared-enemy-albums.js'
-import { artRoleOf, artRoles, artSection, nativeSection, worldSlug } from './art-layout.js'
-import { isLieutenantAlbum, lieutenantAlbums, officialTiers, isOfficialTier, rankedAlbums } from './ranker-album-data.js'
+import { artSection, nativeSection, worldSlug } from './art-layout.js'
+import { officialTiers, isOfficialTier } from './ranker-album-data.js'
 import { franchiseBoardIds, franchiseTierBoards } from './franchise-tiers.js'
 import { farmSingleOutfitReference, verifyFarmSingleOutfitReference } from './farm-single-outfit.js'
 import { farmPajamaMediaPath, farmPajamaReview } from './farm-pajama-style.js'
@@ -12,7 +12,7 @@ import { galleryDocument } from './gallery-documents.js'
 import { platformContent } from '../paths.mjs'
 import { join } from 'node:path'
 import { relative } from 'node:path'
-import { artTypes, artTypePresentation, albumInputReferences, originalAuthoringReferences, questFarmSpringReference, questReferencePins, farmTranslationBaseline, farmSpringBaseReference, usesFarmSpringBase, castAlbumEntries, franchiseReference, franchiseGalleryBoards, categories, categoryEntry, entries, library, universes, type ArtType, type Entry, type Mounts, type FranchiseBoardEntry, type FranchiseGalleryBoard, type Universe, type Work, type Portrait } from './gallery-data.js'
+import { artTypes, albumInputReferences, originalAuthoringReferences, questFarmSpringReference, questReferencePins, farmTranslationBaseline, farmSpringBaseReference, usesFarmSpringBase, franchiseReference, franchiseGalleryBoards, categoryEntry, entries, library, universes, type ArtType, type Entry, type Mounts, type FranchiseBoardEntry, type FranchiseGalleryBoard, type Universe, type Work, type Portrait } from './gallery-data.js'
 import { artCategories, categoriesFor, isArtCategory, supportsCategory, type ArtCategory } from './art-categories.js'
 import { FACINGS, spriteAlbum } from './combat-sprites.js'
 import { QUARTER_VIEWS } from './complete-combat-sprites.js'
@@ -25,7 +25,7 @@ import { approvedFaceEmotes, profileCropGroups } from './profile-crops.js'
 
 const html = (value: string) => value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)
 const urlFor = (universe: Universe, type?: ArtType, id?: string) =>
-  '/character-art/' + [worldSlug(universe), type ? artRoleOf(type)?.slug ?? type : undefined, id]
+  '/character-art/' + [worldSlug(universe), type, id]
     .filter(Boolean).map(part => encodeURIComponent(part!)).join('/')
 const franchiseBoardURL = (universe: Universe, board: FranchiseGalleryBoard, id?: string) =>
   urlFor(universe) + '/' + board.id + (id ? '/' + encodeURIComponent(id) : '')
@@ -321,28 +321,6 @@ function artGrid(files: Work[], deferMedia = false) {
   }).join('')}</div>`
 }
 
-function pairing(entry: Entry, type: ArtType, universe?: Universe) {
-  if (universe?.slug === 'high-fantasy') {
-    const link = entry.relationships?.find(link => link.type === (type === 'characters' ? 'bosses' : 'characters'))
-    return link ? 'Paired with ' + link.name : ''
-  }
-  if (!entry.opponent) return ''
-  return (type === 'bosses' || universe?.slug === 'cyberpunk' ? 'Paired with ' : 'Opposes ') + entry.opponent
-}
-
-function relationships(mounts: Mounts, universe: Universe, entry: Entry) {
-  if (!entry.relationships?.length) return ''
-  const boards = franchiseGalleryBoards(mounts, universe, true)
-  return `<nav class="cast-relations" aria-label="Related cast">${entry.relationships.map(link => {
-    const board = boards.find(candidate => candidate.members.some(member => member.album === link.type && (member.identity === link.id || member.id === link.id)))
-    const member = board?.members.find(candidate => candidate.album === link.type && (candidate.identity === link.id || candidate.id === link.id))
-    const href = board && member ? franchiseBoardURL(universe, board, member.identity ?? member.id) : urlFor(universe, link.type, link.id)
-    const label = universe.slug === 'high-fantasy' ? board?.label
-      : universe.slug === 'cyberpunk' && link.type === 'bosses' ? 'Human' : link.label
-    return `<a href="${href}">${label ? `<span>${html(label)}</span> ` : ''}${html(link.name)}</a>`
-  }).join('')}</nav>`
-}
-
 function albumProfile(mounts: Mounts, universe: Universe, entry: Entry, lib: ReturnType<typeof library>) {
   if (universe.slug === 'high-fantasy') return ''
   return lib.baseProfile(entry) || originalAuthoringReferences(mounts, universe, entry).find(ref => ref.kind === 'face')?.url || ''
@@ -368,15 +346,12 @@ function universePage(mounts: Mounts, u: Universe) {
   const tiles = boards.length ? boards.map(board => {
     const members = visibleMembers(board)
     const first = members[0]
-    const type = first?.album && first.album !== 'franchise' ? first.album : 'characters'
-    const image = first ? albumProfile(mounts, u, first, library(mounts, u, type)) || (usesFarmSpringBase(mounts, u)
+    const image = first ? albumProfile(mounts, u, first, library(mounts, u, 'characters')) || (usesFarmSpringBase(mounts, u)
       ? farmSpringBaseReference(mounts, first)?.url ?? ''
       : originalAuthoringReferences(mounts, u, first).find(ref => ref.kind === 'face')?.url ?? '') : ''
     return tile({ label: board.label, detail: members.length + ' ranked', to: franchiseBoardURL(u, board), accent: u.accent, image })
-  }) : artRoles.map(({ type: kind }) => {
-    const people = visibleLegacyEntries(u, entries(mounts, u, kind)).filter(entry => entry.tier !== 'Unranked')
-    return tile({ label: artRoleOf(kind)!.label, detail: `${people.length} in the cast`, to: urlFor(u, kind), accent: u.accent, image: '' })
-  })
+  }) : [tile({ label: artTypes.characters.label, detail: `${visibleLegacyEntries(u, entries(mounts, u, 'characters')).filter(entry => entry.tier !== 'Unranked').length} in the cast`,
+    to: urlFor(u, 'characters'), accent: u.accent, image: '' })]
   if (u.slug === 'farm-life') {
     const duos = duoLibrary(mounts, u), first = duos.members[0]
     tiles.push(tile({ label: 'Duos', detail: `${duos.members.length} characters · ${duos.roster?.pairs.length ?? 0} shared pairs`, to: urlFor(u) + '/duos', accent: u.accent, image: first ? duos.profile(first) : '' }))
@@ -387,9 +362,8 @@ function universePage(mounts: Mounts, u: Universe) {
   let archive = ''
   if (boards.length && (u.slug === 'high-fantasy' || boards[0]?.canonical)) {
     const ranked = new Set(franchiseGalleryBoards(mounts, u, true).flatMap(board => board.members.map(member => member.identity)))
-    const earlier = (['characters', 'bosses', 'lieutenants'] as const).flatMap(type =>
-      visibleLegacyEntries(u, castAlbumEntries(mounts, u, type)).filter(entry => !ranked.has(entry.identity))
-        .map(entry => ({ name: entry.name, href: urlFor(u, type, entry.id) })))
+    const earlier = visibleLegacyEntries(u, entries(mounts, u, 'characters')).filter(entry => !ranked.has(entry.identity))
+      .map(entry => ({ name: entry.name, href: urlFor(u, 'characters', entry.identity ?? entry.id) }))
       .sort((a, b) => a.name.localeCompare(b.name))
     if (earlier.length) archive = `<details class="tier unranked"><summary>Earlier albums (${earlier.length})</summary><ul>${
       earlier.map(entry => `<li><a href="${entry.href}">${html(entry.name)}</a></li>`).join('')
@@ -403,22 +377,19 @@ function universePage(mounts: Mounts, u: Universe) {
 
 function listPage(mounts: Mounts, u: Universe, type: ArtType, roster: Entry[]) {
   const lib = library(mounts, u, type)
-  const deferredCovers = u.slug === 'cyberpunk' && type === 'bosses'
   const ranked = roster.filter(item => item.tier !== 'Unranked'), unranked = roster.filter(item => item.tier === 'Unranked')
   const tiers = new Map(ranked.map(entry => [entry.tier, entry.tierLabel || entry.tier]))
   const cards = (people: Entry[]) => people.map(item => {
-    const candidates = deferredCovers ? lib.coverCandidates(item) : undefined
-    const first = candidates ? candidates[0] : lib.cover(item)
+    const first = lib.cover(item)
     const image = albumProfile(mounts, u, item, lib) || (first?.url ?? (lib.approvedWardrobeOnly && !item.rankerReference ? '' : lib.baseline(item)))
-    const paired = pairing(item, type, u)
-    return `<a class="entry" href="${urlFor(u, type, item.id)}" data-entry data-search="${html([item.name, item.opponent ?? '', item.tier].join(' '))}"><div class="entry-image">${cover(image, '', candidates?.slice(1))}</div><div class="entry-text"><strong>${html(item.name)}</strong>${paired ? `<span>${html(paired)}</span>` : ''}<span data-cover-status>${first?.status ?? (image ? 'Baseline' : 'No image yet')}</span></div></a>`
+    return `<a class="entry" href="${urlFor(u, type, item.id)}" data-entry data-search="${html([item.name, item.tier].join(' '))}"><div class="entry-image">${cover(image, '')}</div><div class="entry-text"><strong>${html(item.name)}</strong><span data-cover-status>${first?.status ?? (image ? 'Baseline' : 'No image yet')}</span></div></a>`
   }).join('')
   const sections = [...tiers].map(([tier, label]) => `<section class="tier" data-tier><h2>${html(label || 'Cast')}</h2><div class="cast-grid">${cards(ranked.filter(item => item.tier === tier))}</div></section>`).join('')
   const archive = unranked.length ? `<details class="tier unranked" data-tier><summary>Unranked (${unranked.length})</summary><div class="cast-grid">${cards(unranked)}</div></details>` : ''
-  const { label, singular } = artTypePresentation(mounts, u, type)
+  const { label, singular } = artTypes[type]
   const search = roster.length ? `<div class="list-tools"><label for="search">Find a ${singular.toLowerCase()}</label><input id="search" type="search" autocomplete="off"><span id="search-count" role="status">${ranked.length} ranked</span></div>` : ''
   const heading = label
-  return frame(heading, [{ label: u.title, href: urlFor(u) }, { label }], headline(heading, u.slug === 'cyberpunk' && isLieutenantAlbum(type) ? `${lieutenantAlbums[type].duty} · ${ranked.length} in the cast` : `${ranked.length} in the cast`) +
+  return frame(heading, [{ label: u.title, href: urlFor(u) }, { label }], headline(heading, `${ranked.length} in the cast`) +
     search + (sections || archive ? sections + archive : '<p class="empty">No cast entries yet.</p>') + '<p class="empty" id="no-results" hidden>No matching entries.</p>',
     u.accent, 'gallery.mjs')
 }
@@ -426,12 +397,9 @@ function listPage(mounts: Mounts, u: Universe, type: ArtType, roster: Entry[]) {
 function franchiseBoardPage(mounts: Mounts, u: Universe, board: FranchiseGalleryBoard, dlc = false) {
   const members = dlc ? board.members.filter(member => !isOfficialTier(member.tier)) : visibleMembers(board)
   const tiers = new Map(members.map(entry => [entry.tier, entry.tierLabel ?? entry.tier]))
-  const libs = new Map<ArtType, ReturnType<typeof library>>()
+  const lib = library(mounts, u, 'characters')
   const springRoster = usesFarmSpringBase(mounts, u)
   const artFor = (entry: Entry | FranchiseBoardEntry) => {
-    const type = 'album' in entry && entry.album !== 'franchise' ? entry.album : 'characters'
-    const lib = libs.get(type) ?? library(mounts, u, type)
-    libs.set(type, lib)
     const authored = albumProfile(mounts, u, entry, lib)
     if (authored) return authored
     const spring = springRoster ? farmSpringBaseReference(mounts, entry, false) : undefined
@@ -470,13 +438,9 @@ function duoPanel(mounts: Mounts, u: Universe, key: string) {
   return `<div class="duo-grid">${lib.pairsFor(member).map(pair => {
     const partner = lib.roster!.members.find(item => pair.members.includes(item.id) && item.id !== member.id)!
     const files = lib.works(pair), photo = lib.profile(partner)
-    const partnerURL = partner.role === 'character' ? urlFor(u, 'characters', partner.key) + '?view=duo-splash' : urlFor(u, 'bosses', libEntryId(mounts, u, partner))
+    const partnerURL = urlFor(u, 'characters', partner.id) + '?view=duo-splash'
     return `<article class="duo-card" data-duo="${html(pair.id)}"><header><a class="duo-partner" href="${partnerURL}">${cover(photo, partner.name)}<span><strong>With ${html(partner.name)}</strong><small>${files[0]?.status ?? 'Not authored yet'}</small></span></a></header>${files.length ? `<div class="splash">${artGrid(files)}</div>` : '<div class="duo-empty">Duo splash not authored yet.</div>'}</article>`
   }).join('')}</div>`
-}
-
-function libEntryId(mounts: Mounts, u: Universe, member: DuoMember) {
-  return entries(mounts, u, 'bosses').find(entry => entry.id === member.id.slice('ally-'.length))?.id ?? ''
 }
 
 function duoListPage(mounts: Mounts, u: Universe, key?: string) {
@@ -597,17 +561,10 @@ function spriteSourceArchive(files: Work[]): string {
   return `<details class="sprite-source-archive"><summary>Source studies and contact sheets · ${files.length} ${files.length === 1 ? 'file' : 'files'}</summary><p>Approved authoring references and exports. Use the sprite viewer above to inspect poses and motion.</p><ul>${files.map(file => `<li><a href="${html(file.url)}" target="_blank" rel="noopener">${html(file.label)}</a> <span>${html(file.status)}</span></li>`).join('')}</ul></details>`
 }
 
-function combatSpritePanel(mounts: Mounts, entry: Entry, base = '', offDuty = false): string {
+function combatSpritePanel(mounts: Mounts, entry: Entry): string {
   try {
-    const primary = spriteAlbum(mounts.work, entry.folder, entry.id)
-    const other = entry.offDutyFolder ? spriteAlbum(mounts.work, entry.offDutyFolder, entry.id, primary?.bundle) : null
-    const distinct = primary && other
-    const data = (distinct && offDuty ? other : primary ?? other) ?? staticSpriteAlbum(mounts.work, entry.folder, entry.id)
+    const data = spriteAlbum(mounts.work, entry.folder, entry.id) ?? staticSpriteAlbum(mounts.work, entry.folder, entry.id)
     if (!data) return ''
-    const views = distinct ? `<nav class="tabs" aria-label="Combat sprite bundles">
-      <a href="${base}/sprites"${offDuty ? '' : ' aria-current="page"'}>Combat</a>
-      <a href="${base}/sprites?bundle=off-duty"${offDuty ? ' aria-current="page"' : ''}>Off duty</a>
-    </nav>` : ''
     const { bundle } = data
     const staticPoses = bundle.kind === 'complete-character-static-sprite-album'
     const complete = bundle.kind === 'complete-character-animation-bundle'
@@ -619,7 +576,7 @@ function combatSpritePanel(mounts: Mounts, entry: Entry, base = '', offDuty = fa
     const starter = bundle.reviewHeight
     const state = staticPoses ? 'Approved static poses' : bundle.status === 'draft' ? 'Draft bundle' : 'Approved bundle'
     const exportLinks = [...data.documents, ...Object.entries(bundle.pages).map(([id, page], i) => ({ label: `Atlas ${i + 1} · ${page.width} × ${page.height}`, url: data.urls[id]! }))]
-    return views + `<section class="combat-sprite-player" aria-label="Combat sprite player" data-sprite-version="${html(bundle.version)}">
+    return `<section class="combat-sprite-player" aria-label="Combat sprite player" data-sprite-version="${html(bundle.version)}">
       <p class="combat-sprite-version">${state} · ${html(bundle.version)}</p>
       <p class="combat-sprite-version">${loadouts.length} ${staticPoses ? loadouts.length === 1 ? 'pose set' : 'pose sets' : loadouts.length === 1 ? 'loadout' : 'loadouts'} · ${complete || staticPoses ? 'four quarter views' : 'legacy cardinal views'}${complete ? ` · ${Object.keys(bundle.sets[0]!.clips).length} actions` : ''}</p>
       <div class="portrait-controls combat-sprite-controls">
@@ -650,15 +607,14 @@ function combatSpritePanel(mounts: Mounts, entry: Entry, base = '', offDuty = fa
   }
 }
 
-function memberPage(mounts: Mounts, u: Universe, type: ArtType, entry: Entry, tab: Tab, offDuty: boolean, board?: FranchiseGalleryBoard) {
+function memberPage(mounts: Mounts, u: Universe, type: ArtType, entry: Entry, tab: Tab, board?: FranchiseGalleryBoard) {
   const springRoster = usesFarmSpringBase(mounts, u)
-  const deferMedia = u.slug === 'cyberpunk' && type === 'bosses' && tab !== 'combat-sprites'
   const newFranchiseAlbum = board?.members.some(member => member.identity === entry.identity && member.album === 'franchise')
-  const farmTranslation = u.slug === 'farm-life' && (newFranchiseAlbum || type === 'bosses' || isLieutenantAlbum(type))
+  const farmTranslation = u.slug === 'farm-life' && newFranchiseAlbum
   const cleanQuestAlbum = u.slug === 'high-fantasy' && /[/\\]franchise-cast[/\\]/.test(entry.folder)
-  const label = board?.label ?? (cleanQuestAlbum ? 'Characters' : artTypePresentation(mounts, u, type).label)
+  const label = board?.label ?? artTypes[type].label
   const extra = isArtCategory(tab) ? tab : undefined
-  const lib = library(mounts, u, type, extra, deferMedia)
+  const lib = library(mounts, u, type, extra)
   const sections: Readonly<Record<string, string>> = type === 'characters' || farmTranslation || u.slug === 'cyberpunk' || u.slug === 'high-fantasy'
     ? { ...tabs, ...Object.fromEntries(Object.entries(categoriesFor(u.slug)).filter(([key]) => newFranchiseAlbum ? franchiseAlbumCategories.has(key) : key !== 'duo-splash' || type === 'characters').map(([key, value]) => [key, value.label])) }
     : tabs
@@ -669,17 +625,17 @@ function memberPage(mounts: Mounts, u: Universe, type: ArtType, entry: Entry, ta
   const nav = `<nav class="tabs" aria-label="Album sections">${Object.entries(labels).map(([value, name]) =>
     `<a href="${base}${value === 'art' ? '' : '/' + artSection(value)}"${tab === value ? ' aria-current="page"' : ''}>${name}</a>`).join('')}</nav>`
   const splash = tab === 'splash' || (extra && artCategories[extra].kind === 'splash')
-  const subject = extra ? categoryEntry(mounts, u, type, entry, extra) : entry
+  const subject = extra ? categoryEntry(mounts, u, entry, extra) : entry
   const files = tab === 'expressions' ? [] : lib.files(subject, Boolean(splash))
   const showBaseReferences = tab === 'art' && (u.slug !== 'high-fantasy' || !files.some(file => file.status === 'Approved'))
   const numbered = tab === 'art' ? files.filter(file => file.baseArtNumber !== undefined) : []
   const completeCyberpunkWardrobe = u.slug === 'cyberpunk' && cyberpunkCoreBaseArtNumbers
     .every(number => numbered.some(file => file.baseArtNumber === number))
   const baseline = tab === 'art' && u.slug === 'cyberpunk' && !springRoster ? lib.baseline(entry) : ''
-  let panel = tab === 'art' ? '' : files.length ? artGrid(files, deferMedia)
+  let panel = tab === 'art' ? '' : files.length ? artGrid(files)
     : `<p class="empty">${extra ? 'No art in this collection yet.' : 'No splash art yet.'}</p>`
   if (tab === 'combat-sprites' && u.slug === 'cyberpunk') {
-    const player = combatSpritePanel(mounts, subject, base, offDuty)
+    const player = combatSpritePanel(mounts, subject)
     panel = (player || '<p class="empty">No approved sprite bundle or four-view poses yet.</p>') + spriteSourceArchive(files)
   }
   if (tab === 'expressions') panel = facialExpressionPanel(mounts, u, entry) ?? emptyEmotes
@@ -687,7 +643,7 @@ function memberPage(mounts: Mounts, u: Universe, type: ArtType, entry: Entry, ta
   if (tab === 'art') {
     const reference = baseline ? `<a class="baseline-link" href="${html(baseline)}" target="_blank" rel="noopener">Open full-body baseline ${chevron}</a>` : ''
     panel = files.length ? baseArtGroups(u.slug, files).map(({ title, works }) =>
-      `<section class="album-group"><h2>${title}</h2>${artGrid(works, deferMedia)}</section>`).join('') + reference
+      `<section class="album-group"><h2>${title}</h2>${artGrid(works)}</section>`).join('') + reference
       : lib.approvedWardrobeOnly && !entry.rankerReference
       ? '<p class="empty">No approved looks yet.</p>' + reference : baseline
       ? `<figure class="work single"><a class="work-image" href="${html(baseline)}" target="_blank" rel="noopener">${cover(baseline, entry.name + ' baseline')}</a><figcaption><strong>Full-body baseline</strong></figcaption></figure>`
@@ -741,17 +697,10 @@ function memberPage(mounts: Mounts, u: Universe, type: ArtType, entry: Entry, ta
     panel = (references.length ? `<p class="authoring-reference">Approved Quest base: ${references.map(ref => `<a href="${html(ref.url)}" target="_blank" rel="noopener">${html(ref.label)}</a>`).join(' · ')}</p>`
       : '<p class="authoring-reference">An approved Quest base is needed before authoring this section.</p>') + panel
   }
-  const context = [entry.tierLabel ?? entry.tier, pairing(entry, type, u)].filter(Boolean).join(' · ')
+  const context = entry.tierLabel ?? entry.tier
   return frame(entry.name, [{ label: u.title, href: urlFor(u) }, { label, href: board ? franchiseBoardURL(u, board) : urlFor(u, type) }, { label: entry.name }],
-    headline(entry.name, context) + relationships(mounts, u, entry) + nav + `<section class="${splash ? 'splash' : 'album'}" aria-label="${labels[tab]}">${panel}</section>`,
-    u.accent, deferMedia && tab !== 'expressions' ? 'gallery.mjs' : tab === 'combat-sprites' ? 'combat-sprite-player.mjs' : undefined)
-}
-
-export function bossAlbumRedirect(pathname: string) {
-  const match = /^\/gallery\/cyberpunk\/boss-allies(?:\/([a-z0-9][a-z0-9-]*))?\/?$/.exec(pathname)
-  if (match) return '/character-art/uma-cyberpunk/human' + (match[1] ? '/' + match[1] : '')
-  if (/^\/cyberpunk\/enemies\/casual\/(?:cast\/?|cast\/review\.html|approved\/review\.html)$/.test(pathname)) return '/character-art/uma-cyberpunk/human'
-  return null
+    headline(entry.name, context) + nav + `<section class="${splash ? 'splash' : 'album'}" aria-label="${labels[tab]}">${panel}</section>`,
+    u.accent, tab === 'combat-sprites' ? 'combat-sprite-player.mjs' : undefined)
 }
 
 export function franchiseTierPage(mounts: Mounts, plan: unknown, board: string | null, dlc = false) {
@@ -778,9 +727,9 @@ export function franchiseTierPage(mounts: Mounts, plan: unknown, board: string |
       if (entry.franchiseReference) references.set(identity, entry.franchiseReference)
     }
     if (active.length) continue
-    for (const type of rankedAlbums) for (const entry of castAlbumEntries(mounts, universe, type)) {
+    for (const entry of entries(mounts, universe, 'characters')) {
       if (!entry.identity) continue
-      const link = { href: urlFor(universe, type, entry.id), label: universe.title + ' · ' + artTypes[type].label }
+      const link = { href: urlFor(universe, 'characters', entry.id), label: universe.title + ' · ' + artTypes.characters.label }
       const existing = albums.get(entry.identity)
       if (existing) existing.push(link)
       else albums.set(entry.identity, [link])
@@ -878,7 +827,6 @@ export function galleryPage(mounts: Mounts, pathname: string, search: URLSearchP
     try { plan = galleryDocument(join(platformContent, 'authoring/ranker/plan.json')) } catch { /* The Ranker mirror is optional. */ }
     return franchiseTierPage(mounts, plan, search.get('board'), search.get('roster') === 'dlc')
   }
-  pathname = bossAlbumRedirect(pathname) ?? pathname
   if (pathname === '/' || pathname === '/index.html' || /^\/character-art\/?$/.test(pathname)) return homePage(mounts)
   if (pathname === '/enemy-art' || pathname === '/enemy-art/') {
     const list = universes.map(u =>
@@ -904,31 +852,30 @@ export function galleryPage(mounts: Mounts, pathname: string, search: URLSearchP
   {
     const dlc = current && search.get('roster') === 'dlc'
     const includeAllDlc = current && (Boolean(id) || dlc)
-    const board = franchiseGalleryBoards(mounts, universe, includeAllDlc).find(item => item.id === (list === 'characters' ? 'uma' : list))
+    const boards = franchiseGalleryBoards(mounts, universe, includeAllDlc)
+    // A link by character finds them on whichever board they hold. The bare list opens the first board.
+    const board = list !== 'characters' ? boards.find(item => item.id === list)
+      : boards.find(item => id ? item.members.some(entry => entry.identity === id || entry.id === id) : item.id === 'uma')
     if (board && !id) return franchiseBoardPage(mounts, universe, board, dlc)
     const member = board?.members.find(entry => entry.identity === id || entry.id === id)
     if (board && member) {
       const view = nativeSection(universe, extra ?? search.get('view') ?? 'art')
-      const type = member.album === 'franchise' ? 'characters' : member.album
+      const type = 'characters'
       const category = isArtCategory(view) && supportsCategory(universe.slug, view) &&
-        (member.album === 'franchise' ? franchiseAlbumCategories.has(view) : view !== 'duo-splash' || type === 'characters')
+        (member.album === 'franchise' ? franchiseAlbumCategories.has(view) : true)
         ? view : undefined
       const tab = category ?? (view === 'expressions' || view === 'splash' ? view : 'art')
-      return memberPage(mounts, universe, type, member, tab, search.get('bundle') === 'off-duty', board)
+      return memberPage(mounts, universe, type, member, tab, board)
     }
   }
-  const available = categories(mounts, universe)
-  const legacyType = universe.slug === 'farm-life' && list === 'human-umas' ? 'bosses'
-    : universe.slug === 'cyberpunk' && list === 'boss-allies' ? 'bosses' : list
-  const type = current ? artRoles.find(role => role.slug === list)?.type ?? (list === 'lieutenants' ? 'lieutenants' : undefined)
-    : legacyType === 'lieutenants' && available.some(isLieutenantAlbum) ? 'lieutenants' : available.find(key => key === legacyType)
-  if (!type) return null
+  if (list !== 'characters') return null
+  const type = 'characters'
   const roster = entries(mounts, universe, type)
   if (!id) return listPage(mounts, universe, type, visibleLegacyEntries(universe, roster))
-  const character = roster.find((item) => item.id === id)
+  const character = roster.find(item => item.identity === id || item.id === id)
   if (!character) return null
   const view = nativeSection(universe, extra ?? search.get('view') ?? 'art')
-  const categoryView = isArtCategory(view) && (view !== 'duo-splash' || type === 'characters') && supportsCategory(universe.slug, view) ? view : undefined
+  const categoryView = isArtCategory(view) && supportsCategory(universe.slug, view) ? view : undefined
   const tab = categoryView ?? (view === 'expressions' || view === 'splash' ? view : 'art')
-  return memberPage(mounts, universe, type, character, tab, search.get('bundle') === 'off-duty')
+  return memberPage(mounts, universe, type, character, tab)
 }

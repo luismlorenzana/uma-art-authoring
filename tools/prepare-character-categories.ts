@@ -1,9 +1,9 @@
-import { albumIndexPath, isLegacyRoleTier, isOfficialTier, normalizeAlbumIndex } from '../src/ranker-album-data.js'
+import { albumIndexPath, isOfficialTier, normalizeAlbumIndex } from '../src/ranker-album-data.js'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { authoring } from '../paths.mjs'
 import { categoryFolder, artCategories, categoriesFor, type ArtCategory } from '../src/art-categories.js'
-import { categoryEntry, franchiseGalleryBoards, roleAlbumFolders, entries, universes } from '../src/gallery-data.js'
+import { categoryEntry, franchiseGalleryBoards, universes } from '../src/gallery-data.js'
 import { universeId, rosterPath } from '../src/workspace-layout.mjs'
 import { prepareQuestAlbums } from '../src/quest-albums.js'
 
@@ -26,14 +26,12 @@ if (universe.slug === 'high-fantasy') {
 const home = rosterPath(authoring, universe.slug)
 const indexFile = albumIndexPath(home)
 const installed = existsSync(indexFile) ? normalizeAlbumIndex(JSON.parse(readFileSync(indexFile, 'utf8'))) : {}
-const stable = installed.actorLayout === 'stable-id'
+if (installed.actorLayout !== 'stable-id') throw new Error('Install the official Ranker albums first.')
 const mounts = { work: authoring, art: '', enemy: '' }
 const dlc = process.argv.includes('--dlc')
-const shared = stable ? franchiseGalleryBoards(mounts, universe, dlc).flatMap(board => board.members)
-  .filter(actor => dlc ? !isOfficialTier(actor.tier) : isOfficialTier(actor.tier)) : []
-if (stable && !dlc && shared.length !== 200) throw new Error('Install the 200 official Ranker actors first.')
-const roles = stable ? ['characters'] as const : universe.slug === 'cyberpunk' ? ['characters', 'bosses', 'lieutenants'] as const
-  : ['characters'] as const
+const shared = franchiseGalleryBoards(mounts, universe, dlc).flatMap(board => board.members)
+  .filter(actor => dlc ? !isOfficialTier(actor.tier) : isOfficialTier(actor.tier))
+if (!dlc && shared.length !== 200) throw new Error('Install the 200 official Ranker actors first.')
 let created = 0
 function create(file: string, body: string) {
   if (existsSync(file)) return
@@ -44,14 +42,11 @@ function create(file: string, body: string) {
     if (!(error instanceof Error) || !('code' in error) || error.code !== 'EEXIST') throw error
   }
 }
-for (const role of roles) {
-  const roster = stable ? shared : entries(mounts, universe, role)
-  if (!roster.length || (!stable && role === 'characters' && roster.filter(entry => isLegacyRoleTier(entry.tier)).length !== 50)) throw new Error('Prepare the cast before the category folders.')
+if (shared.length) {
   for (const [key, { label, kind }] of Object.entries(config) as [ArtCategory, typeof artCategories[ArtCategory]][]) {
-    const folder = rosterPath(authoring, universe.slug, ...(role === 'characters' ? [] : roleAlbumFolders(universe, role)), categoryFolder(key))
-    create(join(folder, 'approved', 'manifest.json'), JSON.stringify({ collection: label, category: key, album: role, assets: [] }, null, 2) + '\n')
-    const subjects = stable ? shared.map(actor => categoryEntry(mounts, universe, actor.album === 'franchise' ? 'characters' : actor.album, actor, key))
-      : entries(mounts, universe, role, key)
+    const folder = rosterPath(authoring, universe.slug, categoryFolder(key))
+    create(join(folder, 'approved', 'manifest.json'), JSON.stringify({ collection: label, category: key, album: 'characters', assets: [] }, null, 2) + '\n')
+    const subjects = shared.map(actor => categoryEntry(mounts, universe, actor, key))
     for (const character of subjects) {
       const file = join(character.folder, 'brief.md')
       const source = relative(character.folder, join(character.referenceFolder!, 'character.json')).split(sep).join('/')
@@ -67,5 +62,5 @@ for (const role of roles) {
     }
   }
 }
-console.log(`${Object.keys(config).length} additional collections per album across ${roles.length} ${universe.title} album types. ${created} files ${check ? 'missing' : dryRun ? 'to create' : 'created'}.`)
+console.log(`${Object.keys(config).length} additional collections per album across ${shared.length} ${universe.title} characters. ${created} files ${check ? 'missing' : dryRun ? 'to create' : 'created'}.`)
 if (check && created) throw new Error('Category preparation is incomplete; run the category preparation command without --check.')

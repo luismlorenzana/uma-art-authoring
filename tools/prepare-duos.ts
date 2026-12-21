@@ -5,7 +5,7 @@ import { universeId, rosterPath } from '../src/workspace-layout.mjs'
 
 const args = process.argv.slice(2).filter(arg => arg !== '--')
 const named = [...new Set(args.filter(arg => !arg.startsWith('--')).map(id => universeId(id) ?? id))]
-const universes = args.includes('--all') || named.length === 0 ? ['farm-life', 'cyberpunk'] : named
+const universes = args.includes('--all') || named.length === 0 ? ['farm-life'] : named
 const household = resolve(process.env.UMA_FARM_STORY_DIR ?? resolve(platform, '../uma-story-authoring/content/farm/story'), 'household.json')
 for (const universe of universes) {
   const root = rosterPath(authoring, universe)

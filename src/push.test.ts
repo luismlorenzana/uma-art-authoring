@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => {
   const counts = { published: 1, changed: 0, unpublished: 0, refused: 0 }
   const result = { uploaded: [], unchanged: 1, withdrawn: [], kept: [], refused: [], indexed: false, flagged: [],
     states: 1, publication: { state: 'published', bases: 1, faces: 1, counts } }
-  return { master: vi.fn(() => ({ status: 0 })), counts, result, enemy: vi.fn(() => result),
+  return { master: vi.fn(() => ({ status: 0 })), counts, result,
     read: vi.fn<(path: string) => { text: string; generation: string } | null>(() => null),
     portraits: vi.fn(() => result), looks: vi.fn((..._args: unknown[]) => result) }
 })
@@ -13,8 +13,6 @@ vi.mock('../paths.mjs', () => ({ platform: '/platform' }))
 vi.mock('./lib.js', () => ({ approvedDir: () => '/approved', authoring: '/authoring', bucketRemote: () => ({ read: mocks.read }), BUCKET: 'test',
   isUniverse: () => true, keyOf: (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
   mirror: '/mirror', push: mocks.looks, remoteAt: () => ({ read: mocks.read }), universesIn: () => ['cyberpunk', 'farm-life'] }))
-vi.mock('./enemies.js', () => ({ enemiesDir: () => '/enemies', enemyMirror: '/mirror', enemyPrefix: (u: string) => `enemy-art/${u}`,
-  enemySlice: () => ({ counts: mocks.counts }), enemyUniverses: () => ['cyberpunk'], pushEnemies: mocks.enemy }))
 vi.mock('./portraits.js', () => ({ portraitsDir: () => '/portraits', portraitUniverses: () => ['cyberpunk', 'farm-life'], pushPortraits: mocks.portraits }))
 vi.mock('./art-categories.js', () => ({ isArtCategory: (v: string) => ['combat-sprites', 'character-sprites'].includes(v), supportsCategory: () => true }))
 
@@ -33,7 +31,6 @@ describe('native publishing routes', () => {
   it.each([
     { flags: [], publisher: 'looks' },
     { flags: ['--portraits'], publisher: 'portraits' },
-    { flags: ['--enemies'], publisher: 'enemy' },
     { flags: ['--category', 'combat-sprites'], publisher: 'looks' },
   ] as const)('publishes Cyberpunk $flags to Platform without invoking a game release', async ({ flags, publisher }) => {
     await run(['cyberpunk', ...flags, '--only', 'officer-one'])
@@ -72,13 +69,9 @@ describe('native publishing routes', () => {
     expect(options.eligibleCharacter('Main Hero')).toBe(true)
     expect(options.eligibleCharacter('Local DLC')).toBe(false)
   })
-  it('keeps Cyberpunk enemy looks local while the signed board pause applies', async () => {
-    mocks.read.mockReturnValueOnce({ generation: '1', text: JSON.stringify({
-      schemaVersion: 1, kind: 'derived-art-retirement', universe: 'cyberpunk',
-      expressions: [], sprites: [], enemyGalleryPaused: true,
-    }) })
-    await run(['cyberpunk', '--enemies'])
-    expect(mocks.enemy).not.toHaveBeenCalled()
+  it.each(['--guest-cast', '--enemies'])('refuses %s, since every character publishes the same way', async flag => {
+    await expect(run(['cyberpunk', flag])).rejects.toThrow('Every character publishes the same way')
+    expect(mocks.looks).not.toHaveBeenCalled()
   })
   it('rejects the retired Weapons category before publishing', async () => {
     await expect(run(['cyberpunk', '--category', 'weapons'])).rejects.toThrow(/supported art category/)
@@ -92,9 +85,9 @@ describe('native publishing routes', () => {
     await run(['farm-life', '--category', 'character-sprites', '--only', 'resident-one'])
     expect(mocks.master).not.toHaveBeenCalled()
   })
-  it('exits nonzero when Platform refuses damaged enemy art', async () => {
-    mocks.enemy.mockReturnValueOnce({ ...mocks.result, refused: [{ kind: 'damaged', id: 'officer-one', why: 'changed hash' }] } as never)
-    await run(['cyberpunk', '--enemies'])
+  it('exits nonzero when Platform refuses damaged art', async () => {
+    mocks.looks.mockReturnValueOnce({ ...mocks.result, refused: [{ kind: 'damaged', id: 'officer-one', why: 'changed hash' }] } as never)
+    await run(['cyberpunk'])
     expect(process.exitCode).toBe(1)
   })
 })

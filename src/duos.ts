@@ -1,13 +1,11 @@
 import { createHash } from 'node:crypto'
-import { roleCastFolder } from './workspace-layout.mjs'
-import { unifiedBosses } from './bosses-layout.mjs'
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { ownerPrivatePath } from './owner-private-boundary.js'
-import { actorAlbumFolder, albumIndexPath, isOfficialTier, isLegacyRoleTier, isSafeAlbumFolder, normalizeAlbumIndex } from './ranker-album-data.js'
+import { actorAlbumFolder, albumIndexPath, isSafeAlbumFolder, normalizeAlbumIndex } from './ranker-album-data.js'
 
 export const DUO_CATEGORY = 'duo-splash'
-export interface DuoMember { id: string; key: string; name: string; role: 'character' | 'boss-ally'; tier: string; order: number; characterId?: number; outfitId?: number }
+export interface DuoMember { id: string; key: string; name: string; role: 'character'; tier: string; order: number; characterId?: number; outfitId?: number }
 export interface DuoPair { id: string; key: string; members: [string, string]; owner: string }
 export interface DuoAttribution { id: string; members: DuoMember[] }
 export interface DuoRoster { schemaVersion: 1; kind: 'duo-splash-roster'; universe: string; source: string; sourceSha256: string; members: DuoMember[]; pairs: DuoPair[] }
@@ -50,27 +48,12 @@ export function farmDuoRoster(members: DuoMember[], assignments: unknown, source
   return { schemaVersion: 1, kind: 'duo-splash-roster', universe: 'farm-life', source, sourceSha256, members, pairs }
 }
 
-export function cyberpunkDuoRoster(members: DuoMember[], allies: { id: string; name: string; key: string; uma: string }[], source = '', sourceSha256 = ''): DuoRoster {
-  const result = [...members], pairs: DuoPair[] = [], used = new Set<string>()
-  for (const member of members) {
-    const matches = allies.filter(ally => ally.uma === member.id)
-    if (matches.length !== 1) throw new Error('Each ranked Cyberpunk character needs exactly one mapped Boss Ally.')
-    const ally = matches[0]!
-    if (!safe(ally.id) || used.has(ally.id)) throw new Error('A Cyberpunk Boss Ally is invalid or mapped more than once.')
-    used.add(ally.id)
-    const allyId = 'ally-' + ally.id
-    result.push({ id: allyId, key: ally.key, name: ally.name, role: 'boss-ally', tier: member.tier, order: member.order })
-    pairs.push({ id: `cyberpunk-${member.id}-${ally.id}`, key: `${member.id}:${ally.id}`, members: [member.id, allyId], owner: member.id })
-  }
-  return { schemaVersion: 1, kind: 'duo-splash-roster', universe: 'cyberpunk', source, sourceSha256, members: result, pairs }
-}
-
 export function readDuoRoster(universeDir: string): DuoRoster | null {
   const raw = duoDocument(join(duoFolder(universeDir), 'roster.json'))
   if (raw.kind !== 'duo-splash-roster' || !Array.isArray(raw.members) || !Array.isArray(raw.pairs)) return null
   const members = raw.members as DuoMember[], pairs = raw.pairs as DuoPair[]
   const known = new Set(members.map(member => member.id)), seen = new Set<string>()
-  if (known.size !== members.length || members.some(member => !text(member.id) || !safe(text(member.key)) || !text(member.name) || !['character', 'boss-ally'].includes(member.role) || !Number.isSafeInteger(member.order))) throw new Error('The duo roster contains an invalid or duplicate member.')
+  if (known.size !== members.length || members.some(member => !text(member.id) || !safe(text(member.key)) || !text(member.name) || member.role !== 'character' || !Number.isSafeInteger(member.order))) throw new Error('The duo roster contains an invalid or duplicate member.')
   for (const pair of pairs) {
     if (!safe(pair.id) || seen.has(pair.id) || !Array.isArray(pair.members) || pair.members.length !== 2 || pair.members[0] === pair.members[1] || pair.members.some(id => !known.has(id)) || !pair.members.includes(pair.owner)) throw new Error('The duo roster contains an invalid or duplicate pair.')
     seen.add(pair.id)
@@ -116,7 +99,6 @@ function farmActorMembers(universeDir: string, index: Row, assigned: Set<unknown
 
 export function buildDuoRoster(universeDir: string, universe: string, householdFile: string) {
   const rankerIndex = albumIndexPath(universeDir)
-  if (universe === 'cyberpunk' && existsSync(rankerIndex)) return rankerDuoRoster(universeDir, rankerIndex)
   if (universe === 'farm-life') {
     const assignments = duoDocument(householdFile).duos
     const ids = new Set<unknown>(Array.isArray(assignments) ? assignments.flat() : [])
@@ -141,28 +123,7 @@ export function buildDuoRoster(universeDir: string, universe: string, householdF
     }
     return completeFarmDuoRoster([...selected.values()].sort((a, b) => a.order - b.order), assignments, householdFile)
   }
-  if (universe !== 'cyberpunk') throw new Error('Duo splash authoring supports Farm and Cyberpunk.')
-  const members = castMembers(universeDir)
-  if (members.length !== 50) throw new Error('The legacy Cyberpunk campaign duo register requires 50 pairs.')
-  const guests = join(universeDir, roleCastFolder(universe))
-  const cast = unifiedBosses(guests) || !existsSync(join(guests, 'casual', 'cast'))
-    ? join(guests, 'cast') : join(guests, 'casual', 'cast')
-  const allies: { id: string; name: string; key: string; uma: string }[] = []
-  const files: string[] = []
-  const walk = (folder: string, depth: number) => {
-    if (depth > 4 || !existsSync(folder)) return
-    const file = join(folder, 'character.json')
-    if (existsSync(file)) {
-      const info = duoDocument(file)
-      allies.push({ id: text(info.id), name: text(info.name), key: folder.split(/[\\/]/).at(-1)!, uma: text(duoObject(info.uma).id) })
-      files.push(file)
-      return
-    }
-    for (const item of readdirSync(folder, { withFileTypes: true })) if (item.isDirectory() && !item.name.startsWith('.')) walk(join(folder, item.name), depth + 1)
-  }
-  walk(cast, 0)
-  const digest = createHash('sha256').update(files.sort().map(file => hash(file)).join('\n')).digest('hex')
-  return cyberpunkDuoRoster(members, allies, cast, digest)
+  throw new Error('Duo splash authoring reads the Farm household. No other game has an authored duo list yet.')
 }
 
 function completeFarmDuoRoster(participants: DuoMember[], assignments: unknown, householdFile: string) {
@@ -172,64 +133,6 @@ function completeFarmDuoRoster(participants: DuoMember[], assignments: unknown, 
     throw new Error('The Farm household register requires 75 mutual pairs and exactly three partners per participant.')
   }
   return roster
-}
-
-function rankerDuoRoster(universeDir: string, indexFile: string): DuoRoster {
-  const root = realpathSync(universeDir)
-  const readNormal = (file: string) => {
-    if (ownerPrivatePath(file)) throw new Error('Ranker duo input must be a normal authoring file.')
-    const resolved = realpathSync(file)
-    const rel = relative(root, resolved)
-    if (!rel || rel === '..' || rel.startsWith('..' + sep) || isAbsolute(rel) || ownerPrivatePath(resolved)) {
-      throw new Error('Ranker duo input must resolve within normal authoring.')
-    }
-    return readFileSync(resolved)
-  }
-  const bytes = readNormal(indexFile)
-  const index = normalizeAlbumIndex(duoObject(JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/, ''))))
-  const albums = duoObject(index.albums)
-  if (index.schemaVersion !== 1 || index.kind !== 'ranker-albums' || !Array.isArray(albums.characters) || !Array.isArray(albums.bosses)) {
-    throw new Error('Invalid Cyberpunk Ranker album index.')
-  }
-  const canonical = index.actorLayout === 'stable-id'
-  const official = new Set(rows(index.officialBoards).flatMap(board => rows(board.members)).map(entry => entry.identity))
-  const ranked = (album: unknown) => rows(album).filter(entry => canonical
-    ? official.has(entry.identity) : isLegacyRoleTier(text(entry.tier)))
-  const bosses = ranked(albums.bosses)
-  const paired = (entry: Row) => {
-    const actorKey = text(entry.key)
-    return rows(entry.links).filter(link => link.type === 'bosses').flatMap(link =>
-      bosses.filter(boss => boss.identity === link.id &&
-        rows(boss.links).some(back => back.type === 'characters' && (back.id === actorKey || back.id === entry.identity))))
-  }
-  const crew = ranked(albums.characters).filter(entry => !canonical || paired(entry).length === 1)
-  if (!canonical && (crew.length !== 50 || bosses.length !== 50)) throw new Error('The legacy Cyberpunk campaign duo register requires 50 pairs.')
-  const allies: Parameters<typeof cyberpunkDuoRoster>[1] = []
-  const positions = new Set<number>()
-  const members = crew.map((entry): DuoMember => {
-    const id = text(entry.identity), key = text(entry.key), name = text(entry.name), tier = text(entry.tier)
-    const placement = canonical ? rows(index.officialBoards).flatMap(board => rows(board.members))
-      .find(member => member.identity === id) : undefined
-    const castTier = text(placement?.tier) || tier, spot = Number(placement?.spot ?? entry.spot)
-    const order = (Number(castTier.slice(1)) - 1) * 10 + spot
-    if (!safe(id) || !safe(key) || !name || !isSafeAlbumFolder(entry.folder, 'characters', id) ||
-        !Number.isSafeInteger(spot) || spot < 1 || spot > 10 || positions.has(order)) {
-      throw new Error('Invalid or duplicate Cyberpunk Ranker crew slot.')
-    }
-    positions.add(order)
-    const links = paired(entry)
-    const boss = links.length === 1 ? links[0] : undefined
-    if (!boss || (!canonical && (boss.tier !== tier || boss.spot !== entry.spot)) || !safe(text(boss.key)) || !text(boss.name)) {
-      throw new Error('Each current Cyberpunk crew slot needs its matching Ranker Boss link.')
-    }
-    allies.push({ id: text(boss.identity), key: text(boss.key), name: text(boss.name), uma: id })
-    const character = duoObject(JSON.parse(readNormal(join(root, text(entry.folder), 'character.json')).toString('utf8').replace(/^\uFEFF/, '')))
-    if (character.id !== id) throw new Error('Cyberpunk Ranker crew folder belongs to another identity.')
-    return { id, key, name, tier: castTier, order, role: 'character',
-      ...(typeof character.characterId === 'number' ? { characterId: character.characterId } : {}),
-      ...(typeof character.outfitId === 'number' ? { outfitId: character.outfitId } : {}) }
-  }).sort((a, b) => a.order - b.order)
-  return cyberpunkDuoRoster(members, allies, indexFile, createHash('sha256').update(bytes).digest('hex'))
 }
 
 /** Each pair has one authoring folder; neither participant receives a copied image. */

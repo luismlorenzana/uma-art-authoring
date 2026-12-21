@@ -2,10 +2,9 @@ import { rosterPath } from './workspace-layout.mjs'
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { pngSize } from './lib.js'
-import { albumIndexPath, normalizeAlbumIndex, isSafeAlbumFolder, rankedAlbums, safeAlbumId } from './ranker-album-data.js'
+import { albumIndexPath, normalizeAlbumIndex, isSafeAlbumFolder, safeAlbumId } from './ranker-album-data.js'
 import { contentDestination, digest, hash, normalSourceFile, row } from './private-art.js'
 
-const roles = { characters: 'uma', bosses: 'human', elves: 'elf', tieflings: 'devil', aasimar: 'angel' } as const
 type Rows = Record<string, unknown>
 const rows = (value: unknown) => Array.isArray(value) ? value.map(row) : []
 const read = (root: string, path: string) => existsSync(path)
@@ -48,43 +47,34 @@ export function prepareFarmSections({ work, dryRun = false, check = false }: { w
     file = contentDestination(farm, file)
     if (!existsSync(file)) changes.set(file, typeof value === 'string' ? value : JSON.stringify(value, null, 2) + '\n')
   }
-  const stable = index.actorLayout === 'stable-id'
   const official = rows(index.officialBoards).flatMap(board => rows(board.members))
-  if (stable && official.length !== 200) throw new Error('Install the complete official Farm roster first.')
-  const counts = (stable ? ['characters'] as const : rankedAlbums).map(type => {
-    const members = stable ? official : rows(row(index.albums)[type])
-    if (!members.length) throw new Error('An expected Farm album has no cast.')
-    const unique = new Set<string>()
-    for (const member of members) {
-      if (!safeAlbumId(member.identity) || !safeAlbumId(member.key) || typeof member.name !== 'string' ||
-          !isSafeAlbumFolder(member.folder, type) || unique.has(member.identity)) throw new Error('Invalid or duplicate Farm cast entry.')
-      unique.add(member.identity)
-      const folder = join(farm, String(member.folder))
-      if (read(farm, join(folder, 'character.json')).id !== member.identity) throw new Error('A Farm album points to another identity.')
-      const categoryRoot = type === 'characters' ? farm : join(farm, type === 'bosses' ? 'enemies' : 'enemies/lieutenants')
-      put(join(folder, 'dialogue-portraits/emotes/brief.md'),
-        '# Facial Expressions\n\nUse the approved Farm identity baseline and the Face-relative Balanced workflow in docs/workflows/face-emotes.md. Save one set in a fresh vNNN folder and register the exact owner selections in index.json.\n')
-      for (const [section, home, field] of [
-        ['base-art', folder, 'fullBodyAssets'],
-        ['splash-art', join(folder, 'splash-art'), 'assets'],
-        ['sprites', stable ? join(folder, 'categories/character-sprites') :
-          join(categoryRoot, 'categories/character-sprites/characters', type === 'characters' ? member.key : member.identity), 'fullBodyAssets'],
-      ] as const) {
-        const pointer = join(home, 'active-study.json')
-        if (existsSync(pointer) || readDirectoryHasVersions(home)) continue
-        put(pointer, { schemaVersion: 1, activeVersion: 'v001', ownerApproved: false })
-        put(join(home, 'v001/manifest.json'), { schemaVersion: 1, section, characterNames: { [member.key]: member.name }, [field]: [] })
-      }
+  if (official.length !== 200) throw new Error('Install the complete official Farm roster first.')
+  const unique = new Set<string>()
+  for (const member of official) {
+    if (!safeAlbumId(member.identity) || !safeAlbumId(member.key) || typeof member.name !== 'string' ||
+        !isSafeAlbumFolder(member.folder, 'franchise', member.identity) || unique.has(member.identity)) throw new Error('Invalid or duplicate Farm cast entry.')
+    unique.add(member.identity)
+    const folder = join(farm, String(member.folder))
+    if (read(farm, join(folder, 'character.json')).id !== member.identity) throw new Error('A Farm album points to another identity.')
+    put(join(folder, 'dialogue-portraits/emotes/brief.md'),
+      '# Facial Expressions\n\nUse the approved Farm identity baseline and the Face-relative Balanced workflow in docs/workflows/face-emotes.md. Save one set in a fresh vNNN folder and register the exact owner selections in index.json.\n')
+    for (const [section, home, field] of [
+      ['base-art', folder, 'fullBodyAssets'],
+      ['splash-art', join(folder, 'splash-art'), 'assets'],
+      ['sprites', join(folder, 'categories/character-sprites'), 'fullBodyAssets'],
+    ] as const) {
+      const pointer = join(home, 'active-study.json')
+      if (existsSync(pointer) || readDirectoryHasVersions(home)) continue
+      put(pointer, { schemaVersion: 1, activeVersion: 'v001', ownerApproved: false })
+      put(join(home, 'v001/manifest.json'), { schemaVersion: 1, section, characterNames: { [member.key]: member.name }, [field]: [] })
     }
-    return { role: stable ? 'official' : roles[type], ranked: members.filter(member => member.tier !== 'Unranked').length,
-      unranked: members.filter(member => member.tier === 'Unranked').length }
-  })
+  }
   if (check && changes.size) throw new Error('Farm album sections need ' + changes.size + ' preparation updates')
   if (!dryRun && !check) for (const [file, data] of changes) {
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, data, { flag: 'wx' })
   }
-  return { roles: counts, changedFiles: changes.size, copiedImages: 0 }
+  return { characters: unique.size, changedFiles: changes.size, copiedImages: 0 }
 }
 
 function readDirectoryHasVersions(home: string) {

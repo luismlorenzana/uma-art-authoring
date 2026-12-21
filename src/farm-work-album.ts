@@ -7,7 +7,7 @@ import { ownerPrivatePath } from './owner-private-boundary.js'
 import { digest, hash, normalSourceFile, row } from './private-art.js'
 
 const version = /^v\d{3,}$/
-const actorAlbum = /^uma-farm\/roster\/(?:characters\/[\w-]+|franchise-cast\/[\w-]+|enemies\/(?:lieutenants\/)?cast\/tier-[1-5]\/[\w-]+\/[\w-]+)\/splash-art$/
+const actorAlbum = /^uma-farm\/roster\/(?:actors|characters|franchise-cast)\/[\w-]+\/splash-art$/
 
 type Selection = { album: string; candidateVersion: string; sha256: string; replacesSha256?: string; approvedOn: string }
 type KimonoActor = { id: string; key: string; name: string }

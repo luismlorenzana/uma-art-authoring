@@ -243,7 +243,6 @@ export function installApprovedFarmPajamas(content: string, { dryRun = true } = 
   const members = new Map(index.franchiseBoards.flatMap(board => board.members).map(member => [member.identity, member]))
   const counts = { ready: 0, installed: 0, migrated: 0 }
   for (const member of members.values()) {
-    if (member.album === 'lieutenants' && !isSafeAlbumFolder(member.folder, member.album)) continue
     const selected = legacySelection(root, member)
     if (selected) counts[installActor(root, member, selected, dryRun)]++
   }

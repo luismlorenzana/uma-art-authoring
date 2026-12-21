@@ -1,19 +1,14 @@
 // `pnpm art:albums [<universe>…] [--check]` (P181): rebuilds the local album pages of private authoring from their
 // manifests and album.json files: each universe's approved album, its dialogue portraits' and splash art's own pages,
-// each character's own album (her active version, named by characters/<key>/active-study.json), the enemy album
-// (enemies/approved/, P182), the legacy casual and lieutenant enemy albums (enemies/casual/approved/, P185;
-// enemies/lieutenants/approved/, P200), and each enemy app's cast album (<app>/cast/, P200). With --check it
+// and each character's own album (her active version, named by active-study.json). With --check it
 // builds them in memory and says which differ from the files there, writing nothing (exit 1 when any does).
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { authoring, exists, readJson, writePages } from './lib.mjs'
 import { renderUniverseAlbums } from './universe-album.mjs'
 import { renderCharacterAlbum } from './character-album.mjs'
-import { renderEnemyAlbum } from './enemy-album.mjs'
-import { castApps, renderCastAlbum } from './cast-album.mjs'
-import { unifiedBosses } from '../src/bosses-layout.mjs'
 import { content } from '../paths.mjs'
-import { roleCastFolder, rosterDirectories, universeId, rosterPath } from '../src/workspace-layout.mjs'
+import { rosterDirectories, universeId, rosterPath } from '../src/workspace-layout.mjs'
 import { ownerPrivatePath } from '../src/owner-private-boundary.mjs'
 
 const args = process.argv.slice(2).filter((a) => a !== '--')
@@ -51,13 +46,6 @@ for (const universe of universes) {
       differs++
     }
   }
-  const castFolder = roleCastFolder(universe, dir)
-  const collections = [castFolder, castFolder + '/lieutenants']
-  if (!unifiedBosses(path.join(dir, castFolder))) collections.push(castFolder + '/casual')
-  for (const collection of collections) {
-    if (await exists(path.join(dir, collection, 'approved', 'album.json'))) pages.push(await renderEnemyAlbum(dir, collection))
-  }
-  for (const app of await castApps(dir)) pages.push(await renderCastAlbum(app))
   if (pages.length === 0) { console.log(`${universe}: no album.json, nothing to build`); continue }
   const rel = (f) => path.relative(dir, f).split(path.sep).join('/')
   if (check) {

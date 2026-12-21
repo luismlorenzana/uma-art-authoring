@@ -16,14 +16,17 @@ function fixture() {
   const work = join(root, 'work'), quest = join(work, 'high-fantasy'), mounts: Mounts = { work, art: join(root, 'art'), enemy: join(root, 'enemy') }
   const put = (file: string, value: unknown) => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, Buffer.isBuffer(value) ? value : JSON.stringify(value)) }
   const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'))
-  put(join(quest, 'cast/roster.json'), { characters: [{ id: 'actor-one', name: 'Pilot One', tier: 'T1', record: '../characters/pilot-one/character.json' }] })
   const actors = [
-    { type: 'characters', id: 'pilot-one', actorId: 'actor-one', folder: join(quest, 'characters/pilot-one'), name: 'Pilot One' },
-    { type: 'bosses', id: 'unit-one', actorId: 'unit-one', folder: join(quest, 'enemies/cast/tier-1/01-pilot-one/shared-name'), name: 'Shared Name' },
-    { type: 'lieutenants', id: 'unit-two', actorId: 'unit-two', folder: join(quest, 'enemies/lieutenants/cast/tier-1/01-pilot-one/shared-name'), name: 'Shared Name' },
+    { board: 'uma', album: 'characters', id: 'pilot-one', actorId: 'actor-one', folder: join(quest, 'actors/actor-one'), name: 'Pilot One' },
+    { board: 'gen', album: 'franchise', id: 'unit-one', actorId: 'unit-one', folder: join(quest, 'actors/unit-one'), name: 'Shared Name' },
+    { board: 'zzz', album: 'franchise', id: 'unit-two', actorId: 'unit-two', folder: join(quest, 'actors/unit-two'), name: 'Shared Name' },
   ] as const
+  const members = actors.map(actor => ({ board: actor.board, identity: actor.actorId, key: actor.id, name: actor.name, tier: 'T1', spot: 1,
+    folder: 'actors/' + actor.actorId, album: actor.album }))
+  put(join(quest, 'cast/ranker-albums.json'), { schemaVersion: 1, kind: 'ranker-albums', revision: 1, questLayout: 'franchise-cast',
+    albums: { characters: members }, franchiseBoards: members.map(member => ({ id: member.board, label: member.board.toUpperCase(), members: [member] })) })
   for (const [index, actor] of actors.entries()) {
-    put(join(actor.folder, 'character.json'), { id: actor.actorId, name: actor.name, key: actor.id, uma: { name: 'Pilot One' } })
+    put(join(actor.folder, 'character.json'), { id: actor.actorId, name: actor.name, key: actor.id })
     put(join(actor.folder, 'active-study.json'), { activeVersion: 'v003', ownerApproved: index < 2 })
     put(join(actor.folder, 'v003/native/base.png'), png(index))
     put(join(actor.folder, 'v003/manifest.json'), { fullBodyAssets: index < 2 ? [{ id: 'village-base', outfit: 'village', image: 'native/base.png', width: 20, height: 30, sha256: digest(png(index)), approval: { status: 'approved', by: 'owner' } }] : [] })
@@ -32,7 +35,7 @@ function fixture() {
   return { root, work, quest, mounts, actors, put, read, prepare }
 }
 
-it('prepares all three species without touching bases, grants no approvals and detects missing/stale inputs', () => {
+it('prepares every board’s characters without touching bases, grants no approvals and detects missing/stale inputs', () => {
   const f = fixture(), base = join(f.actors[0].folder, 'v003/native/base.png'), before = readFileSync(base)
   expect(f.prepare({ dryRun: true })).toMatchObject({ actors: 3, approvedQuestCharacters: 2, pendingQuestCharacters: 1, copiedImages: 0 })
   expect(existsSync(join(f.actors[0].folder, 'dialogue-portraits'))).toBe(false)
@@ -44,33 +47,16 @@ it('prepares all three species without touching bases, grants no approvals and d
   expect(existsSync(join(expressions, 'active-study.json'))).toBe(false)
   expect(existsSync(join(expressions, 'emotes/index.json'))).toBe(false)
   expect(f.prepare({ check: true }).changedFiles).toBe(0)
-  const sprite = join(f.quest, 'enemies/categories/character-sprites/characters/unit-one')
+  const sprite = join(f.actors[1].folder, 'character-sprites')
   expect(f.read(join(sprite, 'inputs.json')).bases[0].sha256).toBe(digest(png(1)))
   expect(f.read(join(sprite, 'active-study.json')).ownerApproved).toBe(false)
   expect(f.read(join(sprite, 'v001/manifest.json')).fullBodyAssets).toEqual([])
-  const elf = join(f.quest, 'enemies/lieutenants/categories/character-sprites/characters/unit-two')
-  expect(f.read(join(elf, 'inputs.json')).status).toBe('awaiting-approved-quest-base')
-  expect(f.read(join(elf, 'inputs.json')).role).toBe('elf')
-  expect(f.read(join(elf, 'inputs.json')).bases).toEqual([])
+  const pending = join(f.actors[2].folder, 'character-sprites')
+  expect(f.read(join(pending, 'inputs.json'))).toMatchObject({ status: 'awaiting-approved-quest-base', bases: [] })
+  expect(f.read(join(pending, 'inputs.json'))).not.toHaveProperty('role')
   rmSync(join(sprite, 'inputs.json'))
   expect(() => f.prepare({ check: true })).toThrow(/nothing was written/)
   expect(existsSync(join(sprite, 'inputs.json'))).toBe(false)
-})
-
-it('uses the active Ranker race in all three derived album inputs', () => {
-  const f = fixture(), actor = f.actors[2]
-  f.prepare()
-  const member = { identity: actor.actorId, key: 'shared-name', name: actor.name, tier: 'T1',
-    folder: 'enemies/lieutenants/cast/tier-1/01-pilot-one/shared-name' }
-  f.put(join(f.quest, 'cast/ranker-albums.json'), { schemaVersion: 1, kind: 'ranker-albums', albums: {
-    aasimar: [member], lieutenants: [member],
-  } })
-  expect(f.prepare().changedFiles).toBe(3)
-  for (const file of [join(actor.folder, 'dialogue-portraits/inputs.json'), join(actor.folder, 'splash-art/inputs.json'),
-    join(f.quest, 'enemies/lieutenants/categories/character-sprites/characters', actor.actorId, 'inputs.json')]) {
-    expect(f.read(file)).toMatchObject({ role: 'aasimar', status: 'awaiting-approved-quest-base', bases: [] })
-  }
-  expect(f.prepare({ check: true }).changedFiles).toBe(0)
 })
 
 it('keeps legacy portraits out of the expression album and isolates splash and sprite studies', () => {
@@ -84,25 +70,25 @@ it('keeps legacy portraits out of the expression album and isolates splash and s
     f.put(join(expressions, 'v002/manifest.json'), { assets: [{ outfit: 'village', base: 'neutral.png', outputs: [{ expression: 'happy', image: 'happy.png' }] }] })
     const splash = join(actor.folder, 'splash-art')
     f.put(join(splash, 'v001/scene.png'), png())
-    f.put(join(splash, 'v001/manifest.json'), { assets: [{ id: 'scene-one', image: 'scene.png', title: actor.type + ' scene' }] })
-    const subject = entries(f.mounts, universe, actor.type, 'character-sprites')[0]!
+    f.put(join(splash, 'v001/manifest.json'), { assets: [{ id: 'scene-one', image: 'scene.png', title: actor.actorId + ' scene' }] })
+    const subject = entries(f.mounts, universe, 'characters', 'character-sprites').find(entry => entry.identity === actor.actorId)!
     f.put(join(subject.folder, 'v001/sprite.png'), png())
-    f.put(join(subject.folder, 'v001/manifest.json'), { fullBodyAssets: [{ id: 'pose-one', image: 'sprite.png', title: actor.type + ' pose' }] })
-    const baseURL = `/gallery/high-fantasy/${actor.type}/${actor.id}`
+    f.put(join(subject.folder, 'v001/manifest.json'), { fullBodyAssets: [{ id: 'pose-one', image: 'sprite.png', title: actor.actorId + ' pose' }] })
+    const baseURL = `/character-art/uma-quest/${actor.board}/${actor.actorId}`
     const expressionsHTML = galleryPage(f.mounts, baseURL, new URLSearchParams('view=expressions'))!
     expect(expressionsHTML).toContain('No approved face emotes yet.')
     expect(expressionsHTML).not.toContain('dialogue-portraits/v002/')
     const splashHTML = galleryPage(f.mounts, baseURL, new URLSearchParams('view=splash'))!
-    expect(splashHTML).toContain(actor.type + ' scene')
+    expect(splashHTML).toContain(actor.actorId + ' scene')
     const spriteHTML = galleryPage(f.mounts, baseURL, new URLSearchParams('view=character-sprites'))!
     expect(spriteHTML).toContain('/sprites" aria-current="page"')
-    expect(spriteHTML).toContain(actor.type + ' pose')
+    expect(spriteHTML).toContain(actor.actorId + ' pose')
     expect(spriteHTML).not.toContain('characters/actor-one/')
-    if (actor.type !== 'lieutenants') expect(spriteHTML).toContain('Approved Quest base:')
+    if (actor.actorId !== 'unit-two') expect(spriteHTML).toContain('Approved Quest base:')
     else expect(spriteHTML).toContain('An approved Quest base is needed')
   }
-  const human = entries(f.mounts, universe, 'bosses')[0]!
-  expect(library(f.mounts, universe, 'bosses').files(human)[0]?.status).toBe('Approved')
+  const guest = entries(f.mounts, universe, 'characters').find(entry => entry.identity === 'unit-one')!
+  expect(library(f.mounts, universe, 'characters').files(guest)[0]?.status).toBe('Approved')
 })
 
 it('preserves authored section manifests, current pointers and approvals when refreshing preparation', () => {

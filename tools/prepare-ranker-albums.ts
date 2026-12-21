@@ -10,7 +10,7 @@ export function runRankerAlbums(defaultUniverse?: 'farm-life' | 'high-fantasy', 
   const { values } = parseArgs({ args, options: {
     plan: { type: 'string' }, master: { type: 'string', multiple: true }, ranker: { type: 'string' },
     universe: { type: 'string' }, 'references-only': { type: 'boolean' }, 'sync-bases': { type: 'boolean' },
-    'dry-run': { type: 'boolean' }, check: { type: 'boolean' }, 'boards-only': { type: 'boolean' },
+    'dry-run': { type: 'boolean' }, check: { type: 'boolean' },
   } })
   const universe = values.universe ? universeId(values.universe) : defaultUniverse
   if (values.universe && !universe || universe && !isRankerUniverse(universe)) throw new Error('Choose uma-farm, uma-cyberpunk or uma-quest.')
@@ -27,10 +27,9 @@ export function runRankerAlbums(defaultUniverse?: 'farm-life' | 'high-fantasy', 
   ]
   const referencesOnly = Boolean(values['references-only'] || values['sync-bases'] ||
     (preserveRanks && universe && installedRankerIndex(rosterPath(authoring, universe))))
-  if (referencesOnly && values['boards-only']) throw new Error('Choose either --boards-only or --references-only.')
   const result = prepareRankerAlbums({
     work: authoring, plan, master: master.map(path => resolve(path)), ranker, universe, referencesOnly,
-    dryRun: values['dry-run'], check: values.check, boardsOnly: values['boards-only'],
+    dryRun: values['dry-run'], check: values.check,
   })
   console.log(JSON.stringify(result, null, 2))
 }

@@ -47,15 +47,10 @@ export async function relocatedReviewRedirect(base: string, urlPath: string) {
   const parts = requestParts(urlPath)
   if (!parts || !parts.at(-1)?.endsWith('.html') || ownerPrivatePath(parts.join('/'))) return null
   const quest = parts[0] === 'high-fantasy' || parts[0] === 'uma-quest'
-  const cyberpunk = parts[0] === 'cyberpunk' && parts[1] === 'enemies' ||
-    parts[0] === 'uma-cyberpunk' && parts[1] === 'roster' && parts[2] === 'enemies'
   const mapped = workspaceFileParts(resolve(base), parts)
-  const farmRole = parts[0] === 'farm-life' && parts[1] === 'enemies' ||
-    parts[0] === 'uma-farm' && parts[1] === 'roster' && parts[2] === 'enemies'
-  const oldAlbum = quest ? 'franchise-cast' : cyberpunk || farmRole ? 'guest-cast' : ''
   if (!mapped || parts.join('/') === mapped.join('/')) return null
   const knownDestination = mapped[1] === 'archive' || mapped[1] === 'work' ||
-    (mapped[1] === 'roster' && parts[2] !== 'actors' && (mapped[2] === 'actors' || mapped[2] === oldAlbum))
+    (mapped[1] === 'roster' && parts[2] !== 'actors' && (mapped[2] === 'actors' || quest && mapped[2] === 'franchise-cast'))
   if (!knownDestination) return null
   const path = '/' + mapped.map(encodeURIComponent).join('/')
   return await fileForAsync(base, path) ? path : null
