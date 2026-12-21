@@ -14,8 +14,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { platform, content } from '../paths.mjs'
-import { publishCyberpunkGame, type GamePublishOptions } from './game-release.js'
+import { platform } from '../paths.mjs'
 import { enemiesDir, enemyMirror, enemyPrefix, enemySlice, enemyUniverses, pushEnemies } from './enemies.js'
 import { approvedDir, authoring, bucketRemote, BUCKET, isUniverse, keyOf, mirror, push, remoteAt, universesIn } from './lib.js'
 import { portraitsDir, portraitUniverses, pushPortraits } from './portraits.js'
@@ -93,11 +92,6 @@ function toMasterData(pushed: readonly string[]): void {
     if (r.status !== 0) { console.error(`art:release ${universe} stopped; Character Art has the art, master data latest doesn't yet. Fix it and run pnpm art:release ${universe}.`); process.exitCode = 1; return }
   }
 }
-function toCyberpunk(pushed: readonly string[], event: GamePublishOptions['event']): void {
-  // Duo categories have their own participant contract; the game's existing looks event does not consume it.
-  if (category === 'duo-splash') return
-  for (const universe of pushed) publishCyberpunkGame({ universe, event, only, dryRun, release, platformRoot: platform, contentRoot: content })
-}
 if (portraits) {
   for (const universe of universes) {
     console.log(`${dryRun ? 'Would publish' : 'Publishing'} ${universe}'s dialogue portraits as pieces: ${portraitsDir(universe)} → gs://${BUCKET}/art/universes/${universe}/portraits/`)
@@ -114,7 +108,6 @@ if (portraits) {
     for (const [key, c] of Object.entries(p.characters ?? {})) console.log(`    ${key}: ${c.state ?? p.state}, ${c.states} states from ${c.bases} crops and ${c.faces} faces`)
   }
   synchronizeLibrary()
-  toCyberpunk(universes, 'portraits')
   toMasterData(universes)
   process.exit()
 }
@@ -149,7 +142,6 @@ if (enemies) {
   }
   if (pushed.length) synchronizeLibrary()
   if (refusedEnemies) process.exitCode = 1
-  else toCyberpunk(pushed, 'enemies')
   process.exit()
 }
 let refused = 0
@@ -172,4 +164,4 @@ for (const universe of universes) {
   console.log(`  Flags: ${c.published} published, ${c.changed} changed, ${c.unpublished} not published, ${c.refused} refused${r.flagged.length ? `; wrote ${r.flagged.join(', ')}` : ''}`)
 }
 synchronizeLibrary()
-if (refused) { process.exitCode = 1; console.log(`\n${refused} look${refused === 1 ? '' : 's'} refused: master data not touched until the push is clean.`) } else { toCyberpunk(universes, category === 'combat-sprites' ? category : 'looks'); toMasterData(universes) }
+if (refused) { process.exitCode = 1; console.log(`\n${refused} look${refused === 1 ? '' : 's'} refused: master data not touched until the push is clean.`) } else { toMasterData(universes) }

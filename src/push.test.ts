@@ -4,13 +4,12 @@ const mocks = vi.hoisted(() => {
   const counts = { published: 1, changed: 0, unpublished: 0, refused: 0 }
   const result = { uploaded: [], unchanged: 1, withdrawn: [], kept: [], refused: [], indexed: false, flagged: [],
     states: 1, publication: { state: 'published', bases: 1, faces: 1, counts } }
-  return { game: vi.fn(), master: vi.fn(() => ({ status: 0 })), counts, result, enemy: vi.fn(() => result),
+  return { master: vi.fn(() => ({ status: 0 })), counts, result, enemy: vi.fn(() => result),
     read: vi.fn<(path: string) => { text: string; generation: string } | null>(() => null),
     portraits: vi.fn(() => result), looks: vi.fn((..._args: unknown[]) => result) }
 })
 vi.mock('node:child_process', () => ({ spawnSync: mocks.master }))
-vi.mock('../paths.mjs', () => ({ platform: '/platform', content: '/content' }))
-vi.mock('./game-release.js', () => ({ publishCyberpunkGame: mocks.game }))
+vi.mock('../paths.mjs', () => ({ platform: '/platform' }))
 vi.mock('./lib.js', () => ({ approvedDir: () => '/approved', authoring: '/authoring', bucketRemote: () => ({ read: mocks.read }), BUCKET: 'test',
   isUniverse: () => true, keyOf: (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
   mirror: '/mirror', push: mocks.looks, remoteAt: () => ({ read: mocks.read }), universesIn: () => ['cyberpunk', 'farm-life'] }))
@@ -32,11 +31,16 @@ afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); process.exitCode = 0
 
 describe('native publishing routes', () => {
   it.each([
-    [[], 'looks'], [['--portraits'], 'portraits'], [['--enemies'], 'enemies'],
-    [['--category', 'combat-sprites'], 'combat-sprites'],
-  ])('forwards %j to the scoped game event %s after Platform succeeds', async (flags, event) => {
-    await run(['cyberpunk', ...flags, '--only', 'officer-one', '--dry-run'])
-    expect(mocks.game).toHaveBeenCalledWith(expect.objectContaining({ universe: 'cyberpunk', event, only: ['officer-one'], dryRun: true, release: true }))
+    { flags: [], publisher: 'looks' },
+    { flags: ['--portraits'], publisher: 'portraits' },
+    { flags: ['--enemies'], publisher: 'enemy' },
+    { flags: ['--category', 'combat-sprites'], publisher: 'looks' },
+  ] as const)('publishes Cyberpunk $flags to Platform without invoking a game release', async ({ flags, publisher }) => {
+    await run(['cyberpunk', ...flags, '--only', 'officer-one'])
+    expect(mocks[publisher]).toHaveBeenCalledWith(
+      'cyberpunk', expect.any(String), '/mirror', expect.any(Object), expect.any(String),
+      expect.objectContaining({ only: ['officer-one'], dryRun: false }),
+    )
     expect(mocks.master).not.toHaveBeenCalled()
   })
   it('forwards the signed expression retirement set to the scoped portrait publisher', async () => {
@@ -75,11 +79,10 @@ describe('native publishing routes', () => {
     }) })
     await run(['cyberpunk', '--enemies'])
     expect(mocks.enemy).not.toHaveBeenCalled()
-    expect(mocks.game).not.toHaveBeenCalled()
   })
   it('rejects the retired Weapons category before publishing', async () => {
     await expect(run(['cyberpunk', '--category', 'weapons'])).rejects.toThrow(/supported art category/)
-    expect(mocks.game).not.toHaveBeenCalled()
+    expect(mocks.looks).not.toHaveBeenCalled()
   })
   it('keeps Farm on its existing master-data release command', async () => {
     await run(['farm-life'])
@@ -89,10 +92,9 @@ describe('native publishing routes', () => {
     await run(['farm-life', '--category', 'character-sprites', '--only', 'resident-one'])
     expect(mocks.master).not.toHaveBeenCalled()
   })
-  it('does not invoke the game when Platform refuses damaged enemy art', async () => {
+  it('exits nonzero when Platform refuses damaged enemy art', async () => {
     mocks.enemy.mockReturnValueOnce({ ...mocks.result, refused: [{ kind: 'damaged', id: 'officer-one', why: 'changed hash' }] } as never)
     await run(['cyberpunk', '--enemies'])
-    expect(mocks.game).not.toHaveBeenCalled()
     expect(process.exitCode).toBe(1)
   })
 })
