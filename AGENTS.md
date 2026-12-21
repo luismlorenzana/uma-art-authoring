@@ -3,6 +3,11 @@
 Work on code, generic documentation and invented fixtures. All real art, cast registries, approvals and generated
 packages stay under ignored `content/`. No real character names, art, prompts or story text go in commits.
 
+## Where this fits
+
+The private uma-platform repo maps the whole workspace: every repo, path, session and release route. In a sibling checkout,
+start at `../uma-platform/docs/ecosystem/README.md`; this repo's page is `../uma-platform/docs/ecosystem/art-authoring.md`.
+
 ## Authoring layout
 
 Read the [shared workflow](docs/workflows/authoring.md) and the applicable universe guide.
