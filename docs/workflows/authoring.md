@@ -30,7 +30,8 @@ and universe-specific collections where supported.
 
 Use `roster/actors/<actor-id>/` for every Farm, Cyberpunk, and Quest character, including DLC and historical work.
 The folder name is the stable Ranker identity. Placement changes update the index and checkout queue.
-Use the world's separate `enemies/` folder for actual Enemy Art. Shared Farm and Cyberpunk guest-role approvals live under `roster/guest-cast/`.
+Use the world's separate `enemies/` folder for actual Enemy Art. Approved art for every character lives in the one `roster/approved/`
+and `roster/splash-art/`. Never add a folder, album or field that files a character by a story role; `pnpm albums --check` refuses it.
 Ranker's saved IDs, old review URLs, category names in existing manifests, and game release recipes retain their existing keys.
 Use Ranker's band kind to distinguish official tiers from DLC. The stored key `T5` identifies DLC 1.
 

@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util'
 import { content } from '../paths.mjs'
 import { sha256 } from '../src/lib.ts'
 import { contentDestination, normalSourceFile } from '../src/private-art.ts'
+import { currentWorkspaceFile } from '../src/workspace-layout.mjs'
 import { encodePortraitPNG } from '../albums/encode-portrait-png.mjs'
 import { composePortraitRGBA, decodePortraitPNG } from '../albums/portrait-pixels.mjs'
 import { countProtectedPixelChanges, planPortraitDelivery, portraitWindow, samePortrait } from '../albums/portrait-delivery.mjs'
@@ -15,7 +16,7 @@ const id = value => typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.te
 
 async function pinned(root, pin, label) {
   if (typeof pin?.path !== 'string' || !hash(pin.sha256)) throw Error(label + ' needs a path and SHA-256')
-  const path = normalSourceFile(content, resolve(root, pin.path))
+  const path = normalSourceFile(content, currentWorkspaceFile(content, resolve(root, pin.path)))
   const bytes = readFileSync(path)
   if (sha256(bytes) !== pin.sha256) throw Error(label + ' SHA-256 mismatch')
   return { path, bytes, image: await decodePortraitPNG(bytes) }

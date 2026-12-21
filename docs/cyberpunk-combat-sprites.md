@@ -5,34 +5,34 @@ sprite player with loadout, facing, action, native-size, speed and frame control
 four-quarter pose viewer with no invented animation. Native sources, contact sheets and bundle downloads belong
 in the collapsed source/export sections or the standalone review package.
 
-This guide covers crew, Boss, Lieutenant and original-character Combat Sprites. Farm Character Sprites have their
+This guide covers Combat Sprites for every character on the five boards and for original characters. Farm Character Sprites have their
 own [workflow](farm-character-sprites.md). Historical layered bundles remain readable for compatibility; they do
-not establish the production rules for new Cyberpunk work. The crew, Boss, Lieutenant, and original-character
-sprite albums are under `content/uma-cyberpunk/roster/`. Save shared batch review material under `content/uma-cyberpunk/work/`.
+not establish the production rules for new Cyberpunk work. The sprite
+albums are under `content/uma-cyberpunk/roster/`. Save shared batch review material under `content/uma-cyberpunk/work/`.
 
 ## Authoring contract
 
 1. Read the private handoff, current art-kit direction, actor identity and approved references. Check the actor's
    approved Body Armor and assigned loadout against the current approved sprite template before drawing poses.
-   For compatible variants, including crew rifle and standard Boss loadouts, start with the
+   For compatible variants, including the scoped rifle and the standard winged-armor loadouts, start with the
    [palette batch](#compatible-palette-batches) and review the complete animation. For a new sprite body or armor
    silhouette, establish the unarmed base before the equipped poses and motion. For new equipment or motion on a
    proven body, start with the affected fit or poses. Each new export needs its own approval.
 2. Author a complete character and its fixed equipment in every cel. Do not assemble modular body/gear layers,
    re-pose parts procedurally, mirror a front cel into a rear view, or use a translated still as a walk cycle.
-   A different weapon/loadout needs its own complete set. The current kit has one crew loadout, two Boss loadouts,
-   and three Lieutenant loadouts. Check the actual assigned gear rather than assuming every actor is compatible.
+   A different weapon/loadout needs its own complete set. The current kit has the six loadouts
+   listed below. Check the actual assigned gear rather than assuming every actor is compatible.
 3. Use `front-left`, `front-right`, `rear-left`, `rear-right`. Keep the orthographic camera at the approved
    45-degree azimuth and 35-degree elevation. Pure side profiles, straight front/back and extra directions are
    separate scope decisions. Rear poses must show the correct body direction, appendage attachment and occlusion.
-4. Keep the approved standing-body scale. The current crew/Lieutenant target is 64 pixels and Boss/large-original
-   target is 68; verify the actor's approved measurement. Ears, hair, wings and weapons do not define body height.
+4. Keep the approved standing-body scale. The current target is 64 pixels, and 68 for the winged-armor sprites and
+   large originals; verify the actor's approved measurement. Ears, hair, wings and weapons do not define body height.
    Current native cells are 192×192 with root `[96,184]`. Use one calibrated draw scale through the poses of a
    source family. A crouch or fallen pose becomes shorter; never normalize each silhouette to standing height.
    Fallen cels retain a projected ground-support root rather than claiming that their pelvis is a planted foot.
 5. Preserve approved likeness, opaque clothing coverage, material ramps, insignia and weapon design. Both hands
    contact a two-handed hilt/grip correctly. Wings attach to the upper back and overlap the body naturally.
-   Boss combat sprites retain the dragon wings and omit the armored dragon tail, including when the approved armor
+   Winged-armor sprites retain the dragon wings and omit the armored dragon tail, including when the approved armor
    illustration shows it. For natural tails, follow the approved sprite silhouette and its occlusion. Do not expose
    every limb, grip or attachment just to prove it exists. Do not transfer another identity's appendages or equipment
    into a reference-based study.
@@ -52,11 +52,11 @@ as the middle. Keep blade size, grips, appendage volume and head-to-body proport
 
 The current kit's equipment slots are:
 
-| Type | Complete loadouts |
+| Sprite body | Complete loadouts |
 | --- | --- |
-| Crew | Scoped two-handed laser rifle |
-| Boss | Two-handed blade; two-handed impact hammer, one weapon per set |
-| Lieutenant | Sniper rifle + twin shoulder cannons; longer sword + Tower shield; one-handed medic gun + marked medic backpack |
+| Standard | Scoped two-handed laser rifle |
+| Winged armor | Two-handed blade; two-handed impact hammer, one weapon per set |
+| Plate armor | Sniper rifle + twin shoulder cannons; longer sword + Tower shield; one-handed medic gun + marked medic backpack |
 
 Match weapon materials and colors to the approved actor palette. Preserve approved Back gear and healing marks;
 do not invent an extra visible mount or appendage. Keep floor, environment and cast/contact shadows out of the
@@ -76,8 +76,8 @@ The runtime contract is `schemaVersion: 2`, `kind: "complete-character-animation
   is the sum of frame durations; each event's `atMs` is the sum before its referenced frame.
 
 Keep the role, form, outfit/board IDs and actual equipment/story-role bindings in the accompanying placement and
-provenance records. Use one Boss album per identity across story roles. Original actors keep their namespaced
-identity; they are not converted into ranked crew or franchise IDs.
+provenance records. Each identity has one album. Original actors keep their namespaced
+identity; they are not converted into Ranker or franchise IDs.
 
 Return editable native sources, frozen prompts/references, reproducible export settings, transparent PNG cels and
 atlases, `bundle.json`, `asset-placements.json`, exact file/page hashes and board-size contact sheets. Preserve
@@ -85,7 +85,7 @@ source alpha. Current exports use whole-cel Lanczos3 reduction, an explicitly re
 palette mapping without dithering. Document different approved export settings rather than silently changing them.
 GIFs and enlarged sheets are review derivatives, not runtime masters.
 
-Review actual playback at campaign size beside approved crew/Boss references. Inspect every facing and action,
+Review actual playback at campaign size beside the approved references. Inspect every facing and action,
 grips, appendage clearance, ground contact, target rings, cover and matching animated shadows. Validate alpha,
 dimensions, atlas rectangles, root stability, hashes, clip boundaries, one-shot holds and event timing. For a small
 correction, preserve unaffected PNGs and timing exactly and verify that claim with hashes.
@@ -96,9 +96,9 @@ node --import tsx src/check-combat-sprites.ts <draft-version-folder>
 
 ## Compatible palette batches
 
-For standard Boss armor, use the approved Great Blade and Impact Hammer animation templates when the sprite body,
+For the standard winged armor, use the approved Great Blade and Impact Hammer animation templates when the sprite body,
 head silhouette, wings and equipment fit. Exclude the illustrated armored tail from the sprite compatibility check.
-Compatible Bosses go straight to palette export and complete-animation review.
+Compatible characters go straight to palette export and complete-animation review.
 
 The game handoff's complete-animation recolor exporter is for approved templates with the same body, head silhouette,
 appendages, visible gear, hand contacts, pivot and animation set. Map the full material highlight-to-shadow ramps.
@@ -131,7 +131,7 @@ Use the reusable registration command with a private recipe containing the actua
   },
   "album": { "directory": "../categories/combat-sprites", "character": "original-example-actor", "version": "v003" },
   "owner": { "statement": "The owner's exact approval", "date": "2026-01-01", "timeZone": "UTC" },
-  "bindings": { "role": "example-role", "form": "standard", "equipment": "assigned-weapon" }
+  "bindings": { "form": "standard", "equipment": "assigned-weapon" }
 }
 ```
 

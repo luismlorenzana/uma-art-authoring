@@ -17,7 +17,8 @@ import { approvedDir, authoring, bucketRemote, BUCKET, isUniverse, keyOf, mirror
 import { portraitsDir, portraitUniverses, pushPortraits } from './portraits.js'
 import { isArtCategory, supportsCategory } from './art-categories.js'
 import { derivedRetirementIndex, parseDerivedRetirements } from './derived-retirements.js'
-import { universeId } from './workspace-layout.mjs'
+import { canonicalWorkspace, enemiesRoot, rosterPath, universeId } from './workspace-layout.mjs'
+import { enemyUnits, rosterProblems } from './one-roster.mjs'
 
 const initial = process.argv.slice(2).filter((a) => a !== '--')
 const categoryAt = initial.findIndex((arg) => arg === '--category' || arg.startsWith('--category='))
@@ -48,6 +49,11 @@ const universes = args.includes('--all') ? all : named
 if (universes.length === 0) throw new Error(`Name a universe, or --all: pnpm run publish <${all.join('|') || 'universe'}>… [--dry-run]`)
 for (const u of universes) if (!isUniverse(u) || !all.includes(u)) throw new Error(`No approved ${portraits ? 'dialogue portraits' : 'collection'} for "${u}" in ${authoring}. There: ${all.join(', ') || 'none'}.`)
 if (category && universes.some((universe) => !supportsCategory(universe, category))) throw new Error('--category does not belong to the selected universe.')
+
+if (canonicalWorkspace(authoring)) for (const universe of universes) {
+  const problems = rosterProblems(rosterPath(authoring, universe), enemyUnits(enemiesRoot(authoring, universe)))
+  if (problems.length) throw new Error(`The ${universe} roster files someone by a role. Fix this before publishing:\n  ${problems.slice(0, 10).join('\n  ')}`)
+}
 
 const now = new Date().toISOString()
 let official: Set<string> | undefined

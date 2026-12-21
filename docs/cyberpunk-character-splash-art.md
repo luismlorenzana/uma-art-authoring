@@ -4,7 +4,7 @@ Use this after the subject's required wardrobe and expressions are approved. Aut
 The private `content/uma-cyberpunk/roster/splash-workflow-v004/README.md` contains the accepted
 examples, exact prompts, hashes, scene index, templates and verifier. The Platform character packet links here.
 
-## Crew scene sequence
+## Scene sequence
 
 | Group | Scene | Outfit | Starting direction |
 | --- | --- | --- | --- |
@@ -30,10 +30,10 @@ reference-image approval does not approve a new subject's render.
 | S06 | Quarters kneeling | Loving |
 | S07 | Quarters bed, overhead | Loving |
 
-The core crew set has seven scenes. Flustered is retired from splash authoring; keep its original files, verdicts and
+The core set has seven scenes. Flustered is retired from splash authoring; keep its original files, verdicts and
 selection history outside active albums. This retirement does not remove portrait expressions. The current private
 standard includes an owner-approved transfer using the required character base and matched scene master.
-The [crew special-attack catalog](#crew-special-attacks) supplies an additional scene when requested.
+The [special-attack scenes](#special-attacks) supply an additional scene when requested.
 
 ## Outfit and expression references for a fresh scene
 
@@ -89,7 +89,7 @@ does not change a wardrobe master or approve intermediate references independent
 ## Short IDs and scene order
 
 Keep technical `id` values and image paths stable. Add per-character `shortId` values such as `S01` for review.
-For the crew seven-scene set, assign the initial IDs from the table above. Other owner-requested scene catalogs
+For the seven-scene set, assign the initial IDs from the table above. Other owner-requested scene catalogs
 have their own character-local IDs and group order. Resolve a master by catalog namespace, semantic scene key,
 technical asset ID and image hash; a bare SNN is ambiguous across characters and catalogs.
 By default an assigned short ID stays with its scene; new variants
@@ -98,7 +98,7 @@ then update the active albums, scene indexes and recipes together. Preserve tech
 historical prompts; record authored labels separately so old prompt labels remain resolvable by asset ID/hash.
 Use a separate numeric `order` for album position.
 
-For the crew set use `sceneGroup` values `meeting`, `battle-station`, `quarters`, `quarters-kneeling` and `quarters-bed`.
+For the core set use `sceneGroup` values `meeting`, `battle-station`, `quarters`, `quarters-kneeling` and `quarters-bed`.
 Additional catalogs define their own ordered groups, including `spa-recovery` and `motorcycle`.
 Each expression variant retains a distinct `scene` key, so the gallery keeps all variants. The manifest array and
 numeric order agree. Short IDs label the local album; publishing and campaign bindings retain existing IDs.
@@ -110,7 +110,7 @@ Keep pending scenes outside the approved collection. Explicit album removals pre
 ## Additional scene catalogs
 
 The current private workflow README links additional approved scene catalogs, including the ten-scene
-Spa Recovery → Quarters → Motorcycle set. These extend the available scenes without renumbering the crew set.
+Spa Recovery → Quarters → Motorcycle set. These extend the available scenes without renumbering the core set.
 Each includes a visual index, machine-readable catalog, per-scene Markdown/JSON recipes, complete fresh-scene
 prompt templates, exact historical provenance, a new-character brief and a composition review template.
 
@@ -130,7 +130,7 @@ the hips, and lower legs under the foreground duvet. This leg-spacing instructio
 older master's narrower pose. Record it as an explicit override; existing approved master images and original
 prompts remain unchanged. A new render still requires its own exact-image approval.
 
-## Crew expression comparison
+## Expression comparison
 
 Author each Tier 1 character's S02 and S08 as one review. Use the wearer’s approved Determined emote and direct any Defiant acting from the scene brief in the full render. Compare brow and lid tension, mouth curve, and cheek color against the acting reference at matched face scale. Check likeness against the wearer’s Neutral emote. Record the reference paths, hashes and visual findings with the rendered scenes.
 
@@ -147,92 +147,63 @@ emerges on frame left behind the leg and beside the outboard joystick support. K
 pedals, controls and deck. The pilot and chair occlude the root in this view. Check the visible path against the
 master before presenting a candidate.
 
-## Lieutenant ship combat
+## Ship combat
 
-Use the private [Lieutenant Front Seat standard](../content/uma-cyberpunk/roster/guest-cast/lieutenants/ship-combat-splash-standard-v001/README.md)
-for the S05 ship-combat scene. Resolve the lieutenant by `unitId`. Prepare and verify her own approved Determined
-expression on her current `combat-station` pilot suit. Give ImageGen that full-body base first and the exact
-approved Lieutenant scene master second. Author a complete scene and record the base preparation separately.
+Resolve the character by `unitId`. Prepare and verify their own approved Determined expression on their current pilot
+suit (Base Art 03). Give ImageGen that full-body base first and the exact approved scene master second, and author a
+fresh, complete scene. Record the base preparation separately.
 
-Use a centered, wide front view. The lieutenant reclines slightly into the padded high back, grips the two side
-joysticks, and braces both boots on separate footplates. The third joystick rises from the center seat crossmember
-and stays free. Match the approved bridge layout and lighting. Review the subject's likeness, pilot suit, rank marks,
-and supported hand and boot contacts beside the master before requesting exact-image approval.
+Use a centered, straight-on wide frame with the full head, both footplates, and ceiling and deck clearance. The pilot
+reclines slightly into the padded high back, grips the two side joysticks and braces one boot on each footplate. The
+small idle center joystick keeps its round gold cap, narrow shaft and recessed gold collar. Mount it into the top of the
+seat's front lip at cushion level, close enough for the cap to overlap the central suit seam in the head-on view. Keep
+physical clearance and match the master's stick size, silhouette and projected position. Preserve the bridge landmarks,
+suit details and visible mounting of all three controls.
 
-Save the native PNG, exact prompt and request, and reference hashes in the lieutenant's versioned splash study.
-Promote the approved bytes to `content/uma-cyberpunk/roster/guest-cast/lieutenants/splash-art/manifest.json` using `role: "lieutenant"`,
-the stable scene key `ship-combat-seated-front-reclined`, and character-local S05 after S01–S04. Verify the
-Lieutenant's Splash Art tab against the approved hash.
+Save the native PNG, exact prompt and request, and reference hashes in the character's versioned splash study. Promote
+the approved bytes to `content/uma-cyberpunk/roster/splash-art/manifest.json` with the stable scene key
+`ship-combat-seated-front-reclined` and the next character-local short ID. Verify the Splash Art tab against the hash.
 
-## Lieutenant special attacks
+## Special attacks
 
-Use the [Lieutenant S06 class standard](../content/uma-cyberpunk/roster/guest-cast/lieutenants/special-attack-splash-standard-v006/README.md)
-for new special-attack art. Each Lieutenant has one character-local S06, selected by her current Ranker class.
+Choose the scene by the weapon in the character's approved equipped sprite set. Each weapon has its own recipe and
+approved master. Pin the active bundle, the selected set and the reference frames.
 
-1. Find the subject's `unitId` as `identity` in the ranked `elves`, `tieflings`, or `aasimar` entries in
-   `content/uma-cyberpunk/roster/ranker/character-index.json`. Match her cast `character.json.id` to that ID. Record the album, class,
-   and Ranker revision. For an absent or ambiguous match, reconcile the assignment before choosing a recipe.
-2. Select the scene and equipped set below. Use the class-specific master pinned in the S06 catalog.
+| Equipped sprite set | Scene |
+| --- | --- |
+| Scoped two-handed laser rifle | [Laser rifle beam](#laser-rifle-beam) |
+| Two-handed blade | [Great blade charge](#great-blade-charge) |
+| `shield` · long sword and Tower Shield | Shield Intercept (`special-attack-shield-intercept`) |
+| `range` · scoped sniper and twin shoulder cannons | Target Suppression (`special-attack-target-suppression`) |
+| `medic` · one-handed medic gun and marked backpack | Field Triage (`special-attack-field-triage`) |
 
-| Ranker album | Class | Required S06 | Approved sprite set |
-| --- | --- | --- | --- |
-| `elves` | Tank | Shield Intercept (`special-attack-shield-intercept`) | `shield` · long sword and Tower Shield |
-| `tieflings` | Debuffer | Target Suppression (`special-attack-target-suppression`) | `range` · scoped sniper and twin shoulder cannons |
-| `aasimar` | Medic | Field Triage (`special-attack-field-triage`) | `medic` · one-handed medic gun and marked backpack |
+### Shield, sniper and medic scenes
 
-Prepare her approved Defiant expression on her unhelmeted `full-combat-armor`. Use that prepared base first,
-the approved class splash second, and the subject's equipped sprite reference third. Pin the active bundle,
-selected set, and reference frames. Match the sprite's gear, mounts and hand contacts. Use her own armor
-accent and trim colors for the beam or aura, including its reflections on nearby gear and ground.
+Prepare the subject's approved Defiant expression on their unhelmeted Body Armor (Base Art 05). Use that prepared base first,
+the approved scene master second, and the subject's equipped sprite reference third. Match the sprite's gear, mounts
+and hand contacts. Use their own armor accent and trim colors for the beam or aura, including its reflections on nearby gear and ground.
 
 Keep the shared basalt overlook, ringed planet and citadel, bridges, and cascades. Use an opaque widescreen
-frame and low three-quarter view, with the whole figure visible. Give each class a grounded, right-facing
+frame and low three-quarter view, with the whole figure visible. Give each scene a grounded, right-facing
 standing action. Keep both boot contacts, a readable weight shift, and an aligned head, torso, and hips.
 
-- **Tank** · Brace the Tower Shield forward, with the sword held low. Give the shield rim a clearly visible
+- **Shield Intercept** · Brace the Tower Shield forward, with the sword held low. Give the shield rim a clearly visible
   character-color aura and keep the face readable. Omit incoming fire.
-- **Debuffer** · Use a moderate step, bent lead knee, and braced rear leg. Keep the two-handed rifle aim and
+- **Target Suppression** · Use a moderate step, bent lead knee, and braced rear leg. Keep the two-handed rifle aim and
   sightline aligned. One straight laser starts at the muzzle with a character-colored spiral around its core.
   Keep both shoulder cannons idle.
-- **Medic** · Step into the aim with the compact one-handed medic gun and the marked backpack visible. Use a
+- **Field Triage** · Step into the aim with the compact one-handed medic gun and the marked backpack visible. Use a
   character-colored recovery field rising from the ground, with sparse medical crosses and a readable face.
 
 Save the native PNG, dimensions, exact prompt and request, preparation records, ordered reference hashes, and
-the resolved class and set. Review the stance, equipment, effect origin, and palette beside the class master.
-After exact-image approval, register the selected bytes in the Lieutenant splash manifest as S06 in the
-`special-attack` group and verify the character's Splash Art tab. Existing approved S06 entries retain their
+the selected set. Review the stance, equipment, effect origin, and palette beside the scene master.
+After exact-image approval, register the selected bytes in the splash manifest in the
+`special-attack` group and verify the character's Splash Art tab. Existing approved entries retain their
 approved selection until the owner approves a replacement.
 
-## Boss Enemy scenes
+### Laser rifle beam
 
-Select the requested scene and pose, then resolve the approved outfit, expression and matched master in its private catalog.
-
-| Scene | Outfit and expression | Available poses |
-| --- | --- | --- |
-| [Ship combat (S11)](#boss-enemy-ship-combat) | Pilot suit, Determined | Approved v006 straight-on front seat |
-| [Great blade charge](#boss-enemy-special-attacks) | Unhelmeted full combat armor, Defiant | Approved low-angle two-handed charge |
-
-## Boss Enemy ship combat
-
-Use the [seated ship-combat standard](../content/uma-cyberpunk/roster/guest-cast/ship-combat-splash-standard-v001/README.md)
-when the owner requests a Boss Enemy operating her ship's fire-control station. The scene uses the boss's approved
-`combat-station` pilot suit with her own approved Determined expression. Prepare and verify the full-body expression
-base first. Supply it as input 1 and the exact approved shot master as input 2 for a fresh, complete ImageGen scene.
-
-Match the v006 master's centered, straight-on wide frame. Show the full head and both footplates with ceiling and
-deck clearance. The boss reclines slightly into the padded high back, grips the two side joysticks and braces one
-boot on each footplate. The small idle center joystick keeps its round gold cap, narrow shaft and recessed gold collar.
-Mount it into the top of the seat's front lip at cushion level, close enough for the cap to overlap the central suit seam
-in the head-on view. Keep physical clearance and match the master's stick size, silhouette and projected position.
-Preserve the bridge landmarks, suit details and visible mounting of all three controls.
-
-Save both stages under the boss's versioned splash study and promote an exact approved render to the unified Bosses
-album with `role: "boss-enemy"`. Resolve the shot by catalog namespace, semantic scene key, asset ID and SHA-256.
-
-## Crew special attacks
-
-Use the private [Laser Rifle Beam standard](../content/uma-cyberpunk/roster/crew-special-attack-standard-v001/README.md)
-for the scoped two-handed laser rifle. Resolve the master by catalog namespace, scene key, asset ID and SHA-256.
+Resolve the master by catalog namespace, scene key, asset ID and SHA-256.
 This scene has its own `special-attack` group after Quarters bed. Assign the next available character-local short ID.
 
 Pin the subject’s approved unhelmeted combat armor and Determined emote. Apply the Defiant acting cue in the full scene. Pin the equipped sprite frame and any supporting weapon profile. The full-body plate controls the character and armor colors. The approved scene master fixes the front-facing, upright step, low camera, alien-planet
@@ -248,10 +219,9 @@ pinned character swatch before review. Keep the ear tips, rifle, ringed moon and
 Use a separate recipe for other weapon families. Record the exact owner verdict before adding any new candidate to
 the character's local album.
 
-## Boss Enemy special attacks
+### Great blade charge
 
-Use the [Great blade charge standard](../content/uma-cyberpunk/roster/guest-cast/special-attack-splash-standard-v002/README.md)
-for the held-blade charge. Start with the subject's approved Defiant expression on her unhelmeted full combat armor
+Start with the subject's approved Defiant expression on her unhelmeted full combat armor
 as input 1. Use the exact approved charge master as input 2 for the low camera, planted stance, two-handed grip,
 alien skyline, ambient lighting and charge shape. Check the weapon against Character Sprite Authoring and use its
 authored geometry. A different weapon or action needs its own shot recipe.

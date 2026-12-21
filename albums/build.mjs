@@ -8,7 +8,8 @@ import { authoring, exists, readJson, writePages } from './lib.mjs'
 import { renderUniverseAlbums } from './universe-album.mjs'
 import { renderCharacterAlbum } from './character-album.mjs'
 import { content } from '../paths.mjs'
-import { rosterDirectories, universeId, rosterPath } from '../src/workspace-layout.mjs'
+import { canonicalWorkspace, enemiesRoot, rosterDirectories, universeId, rosterPath } from '../src/workspace-layout.mjs'
+import { enemyUnits, rosterProblems } from '../src/one-roster.mjs'
 import { ownerPrivatePath } from '../src/owner-private-boundary.mjs'
 
 const args = process.argv.slice(2).filter((a) => a !== '--')
@@ -36,6 +37,12 @@ async function characterAlbums(universeDir) {
 let differs = 0
 for (const universe of universes) {
   const dir = rosterPath(authoring, universe)
+  if (check && canonicalWorkspace(authoring)) {
+    const problems = rosterProblems(dir, enemyUnits(enemiesRoot(authoring, universe)))
+    console.log(`${universe}: ${problems.length ? problems.length + ' characters or folders break the one roster' : 'one roster, five boards'}`)
+    for (const problem of problems.slice(0, 20)) console.log('  ' + problem)
+    differs += problems.length
+  }
   const pages = [...await renderUniverseAlbums(dir)]
   for (const version of await characterAlbums(dir)) {
     try {

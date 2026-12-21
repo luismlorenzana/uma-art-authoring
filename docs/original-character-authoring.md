@@ -3,7 +3,7 @@
 Original character collections are independent casts inside a universe. Their names, hierarchy, courts and design
 bibles come from a private registry, not from the Ranker or an existing franchise. No baseline images are imported.
 The universe landing shows one tile per registered collection, followed by its rank lists, court groups and character
-albums. Existing character, enemy, ally and lieutenant collections retain their own identities and workspaces.
+albums. The five franchise boards and the separate enemy board keep their own identities and workspaces.
 
 ## Private registry
 

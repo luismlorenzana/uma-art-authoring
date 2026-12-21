@@ -146,7 +146,7 @@ export function workspaceFileParts(work, parts) {
           for (let length = Math.min(8, parts.length - 1); length >= 2; length--) {
             const key = parts.slice(0, length).join('/')
             const destination = registry.paths?.[key]
-            if (typeof destination === 'string' && /^actors\/[a-z0-9][a-z0-9-]*(?:\/categories\/[a-z0-9][a-z0-9-]*|\/character-sprites)?$/.test(destination)) {
+            if (typeof destination === 'string' && /^(?:approved|splash-art|actors\/[a-z0-9][a-z0-9-]*(?:\/categories\/[a-z0-9][a-z0-9-]*|\/character-sprites)?)$/.test(destination)) {
               return [head, 'roster', ...destination.split('/'), ...parts.slice(length)]
             }
           }
@@ -170,6 +170,14 @@ export function workspaceFileParts(work, parts) {
     return ['authoring', 'character-universes', 'publication-flag.js']
   }
   return null
+}
+
+/** The current place of a path an older receipt recorded. The receipt keeps its bytes; the link table knows the move. */
+export function currentWorkspaceFile(work, file) {
+  if (existsSync(file)) return file
+  const parts = relative(work, file).split(sep)
+  const current = parts[0] === '..' ? null : workspaceFileParts(work, parts)
+  return current ? join(work, ...current) : file
 }
 
 /** Only serve the exact expected roster file, even if another content folder is reachable by a link. */

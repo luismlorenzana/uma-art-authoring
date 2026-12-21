@@ -3,13 +3,11 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 const allowedRoot = new Set(['.gitignore', 'README.md', 'AGENTS.md', 'CLAUDE.md', 'vitest.config.ts', 'docs/private-art-variants.md', 'package.json', 'pnpm-lock.yaml', 'tsconfig.json',
-  'paths.mjs', 'workspace.mjs', 'hub.mjs', 'docs/farm-life-publishing.md', 'docs/farm-life-expressions.md', 'docs/duo-splash-authoring.md', 'docs/farm-character-sprites.md', 'docs/original-character-authoring.md', 'docs/cyberpunk-bosses.md', 'check-private.mjs', '.github/workflows/ci.yml', '.claude/launch.json',
+  'paths.mjs', 'workspace.mjs', 'hub.mjs', 'docs/farm-life-publishing.md', 'docs/farm-life-expressions.md', 'docs/duo-splash-authoring.md', 'docs/farm-character-sprites.md', 'docs/original-character-authoring.md', 'check-private.mjs', '.github/workflows/ci.yml', '.claude/launch.json',
   'docs/authoring/farm-life-splash-art/interior-scenes.md',
-  'docs/cyberpunk-boss-armor.md',
   'docs/cyberpunk-character-splash-art.md',
   'docs/cyberpunk-combat-sprites.md',
   'docs/cyberpunk-expressions.md',
-  'docs/cyberpunk-lieutenant-outfits.md',
   'docs/farm-character-authoring.md',
   'docs/farm-dinner-authoring.md',
   'docs/farm-fall-authoring.md',
