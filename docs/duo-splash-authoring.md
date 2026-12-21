@@ -5,29 +5,28 @@ private workspace, or choose `farm-life` or `cyberpunk`. `--dry-run` lists the n
 validates that the saved roster and pairing records match their sources. The command never copies images or replaces
 existing art manifests.
 
-For the established single-town batch, the Farm preparation command reads Story Authoring's
-`content/farm/story/household.json` assignments for 50 characters and 75 unique pairs. `UMA_FARM_STORY_DIR`
-overrides the story directory. Cyberpunk uses the 50 current crew
-and Boss pairings in `cast/ranker-albums.json`. Refresh the Ranker album index before refreshing pair metadata when
-assignments change. Older workspaces without a Ranker index use the Boss Ally cast records. The pair registry pins
+Farm reads the locked household assignments in Story Authoring's `content/farm/story/household.json`. The 50
+participants have three mutual partners each and 75 unique pairs. Their actor details and current Ranker order
+come from `roster/actors/` and `roster/ranker/character-index.json`. Set `UMA_FARM_STORY_DIR` to override the story
+directory. Cyberpunk uses reciprocal crew and Boss relationships recorded in the same index when both actors belong
+to the official roster. Refresh the local Ranker index before preparing updated pairing metadata. The pair registry pins
 its source path and hash. The Farm pairing register below is the owner-authorized committed exception for pairing names
 and cast IDs. Other cast metadata, briefs, approval records, artwork and story text remain private under ignored `content/`.
 
-For a five-town release, use the accepted edition's `household.json` and its [active roster](farm-character-authoring.md).
-Keep one stable pair key. An interaction becomes available in the first edition that includes all its required actors.
-The 75-pair register and its preparation command cover the established single-town batch. The regional release
-packet governs the selected pairs and any later bridges.
-
-The Farm gallery has a Duos menu for the established 50-character batch. It references the existing local square profile
+The Farm universe has a Duos menu for the 50 household participants. Their membership comes from the pairing
+register and household assignments. It references the existing local square profile
 library, then the existing local Platform release's profile files when a mirror file is missing. Set
 `UMA_PROFILE_RELEASE_DIR` to override that release folder. An approved authored look is the fallback when a profile is unavailable; a missing authored image remains
 an empty slot. Character albums in both universes have a Duo Splash Art tab. Cyberpunk shows the pairing only in the
 crew member's album. The boss participant links to her combined Bosses album.
 
+Use Ranker order for the active Farm participants. Keep a participant with an established pair in the
+duo album when the character moves to a DLC tier or Unranked. The pairing register sets membership.
+
 ## Farm pairing register
 
-These are the established single-town Farm duo assignments, committed at the owner's request on 2026-11-22. For
-this batch, use this register and the corresponding private pair records. Change a pairing only on the owner's instruction;
+These are the established Farm duo assignments, committed at the owner's request on 2026-11-22. Art sessions must
+use this register and the corresponding private pair records. Change a pairing only on the owner's instruction;
 update this register, Story Authoring's household assignments and the private Art roster together. A difference
 between them needs reconciliation before authoring a new pairing.
 
@@ -96,7 +95,7 @@ each key sorts its IDs using English numeric comparison and joins them with a co
 
 ## Authoring one shared image
 
-The workspace is `content/authoring/character-universes/<universe>/categories/duo-splash/`:
+The workspace is `content/<game>/roster/categories/duo-splash/`:
 
 - `roster.json` holds members and canonical pairs. Farm pair keys follow the household's canonical two-ID key.
 - `pairs/<pair-id>/pair.json` identifies the two participants and the character that carries the published record.
@@ -104,13 +103,16 @@ The workspace is `content/authoring/character-universes/<universe>/categories/du
 - `pairs/<pair-id>/v001/`, subsequent versions, and `active-study.json` use the existing owner-approved study workflow.
 
 Save the native duo PNG once under its pair folder. Both Farm participants' albums reference that same image.
-Revisions use fresh version paths and preserve earlier files and approval evidence.
+The three cards in a Farm character's album are her three distinct partners. They do not require three copies of
+each pair's image. Revisions use fresh version paths and preserve earlier files and approval evidence.
 
 A version manifest has `assets`, each with a unique scene `id`, `title`, relative PNG `image`, `width`, `height`,
 SHA-256 and `approval: { status: "approved", by: "owner", on: "YYYY-MM-DD" }` after the exact owner verdict.
 Keep exact prompts, ordered input roles and hashes, native output hashes and approval wording beside the study.
 Use each participant's own approved references. Profile cards supply navigation; they do not approve an image or
 replace the established outfit, likeness, composition and review standards.
+For Farm duos, apply the [camera gaze check](farm-character-authoring.md#camera-gaze-in-every-splash) to both
+participants in the prompt and in the saved splash.
 
 Set `active-study.json` to the exact approved `activeVersion` with `ownerApproved: true` to publish a version.
 Keep that pointer on the approved selection while developing a correction. A promoted root manifest can also hold
@@ -121,8 +123,8 @@ the approved selection. Empty pair templates have no approval and contain no gen
 Use the existing scoped publisher, for example:
 
 ```text
-pnpm run publish farm-life --category duo-splash --only pilot-one --dry-run
-pnpm run publish cyberpunk --category duo-splash --only pilot-one --dry-run
+pnpm run publish uma-farm --category duo-splash --only pilot-one --dry-run
+pnpm run publish uma-cyberpunk --category duo-splash --only pilot-one --dry-run
 ```
 
 `--only` accepts a character key, cast ID, pair ID or published image ID. Selecting either Farm participant selects
@@ -135,7 +137,6 @@ The publisher checks exact owner approval, date, PNG hash and dimensions. Damage
 published selection. Pairs held on another machine remain published. The private index and local mirror use the
 existing files-first, generation-checked index update. Remove `--dry-run` only on the owner's publishing instruction.
 
-This category publishes to Platform Character Art. The separate Farm master packer can consume supported shared
-duo scenes. For a five-town edition, bind selected pairs and their approved art through the
-[tier release workflow](farm-life-publishing.md#reconcile-a-ranked-release-batch). Cyberpunk game delivery has
-its own bindings. The pair key and participant IDs carry through to the game release.
+This category publishes to private Platform Character Art. It has no automatic Farm master-scene or Cyberpunk
+`looks` release hook: those game consumers have separate bindings. The pair and participant metadata is the stable
+contract for game use. Authoring, approval and a successful Platform publish remain distinct states.

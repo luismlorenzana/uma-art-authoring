@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Farm splash review</title>
+  <style>
+    :root {
+      color-scheme: light;
+      background: #f6efeb;
+      color: #2e2025;
+      font: 16px/1.45 system-ui, sans-serif;
+    }
+
+    main { max-width: 100rem; margin: auto; padding: 1.25rem clamp(.75rem, 2vw, 2rem) 3rem; }
+    h1, h2, h3 { line-height: 1.2; }
+    h1 { margin: 0 0 .65rem; font-size: clamp(1.75rem, 4vw, 2.5rem); }
+    h2 { margin: 0 0 .9rem; font-size: 1.6rem; }
+    h3 { margin: 1.1rem 0 .55rem; font-size: 1rem; }
+    a { color: #584574; }
+    a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    nav { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; }
+    section { padding-top: 1.15rem; margin-top: 1.4rem; border-top: 1px solid #d9cac7; }
+
+    .splashes { display: grid; gap: .85rem; }
+    figure { min-width: 0; margin: 0; }
+    figure a { display: block; }
+    img { display: block; width: 100%; height: auto; background: #e8dcef; }
+    figcaption { padding: .4rem .55rem; background: #e8dcef; }
+    .version { margin-left: .4rem; color: #594d65; font-size: .875rem; }
+
+    @media (min-width: 56rem) {
+      .splashes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Farm splash review</h1>
+    <nav aria-label="Jump to character">
+      <!-- character links -->
+      <a href="#character">Character name</a>
+      <!-- /character links -->
+    </nav>
+
+    <!-- character sections -->
+    <section id="character" aria-labelledby="character-name">
+      <h2 id="character-name">Character name</h2>
+      <h3>Story</h3>
+      <div class="splashes">
+        <!-- Repeat each figure using its selected PNG, exact version, and native dimensions. -->
+        <figure>
+          <a href="greeting/v001/image.png" target="_blank" rel="noopener">
+            <img src="greeting/v001/image.png" width="1672" height="941" loading="eager" decoding="async" alt="Character name · Greeting at the Farm">
+          </a>
+          <figcaption>Greeting at the Farm <span class="version">v001</span></figcaption>
+        </figure>
+      </div>
+      <!-- Add Pajama night and Anniversary and birthday with the same heading and grid. -->
+    </section>
+    <!-- /character sections -->
+  </main>
+</body>
+</html>

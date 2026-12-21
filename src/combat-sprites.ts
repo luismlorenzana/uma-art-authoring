@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, realpathSync, statSync } from 'node:fs'
-import { isAbsolute, relative, sep } from 'node:path'
-import { fileFor } from './gallery-lib.js'
+import { readFileSync, statSync } from 'node:fs'
+import { sep } from 'node:path'
+import { fileFor, workFileURL } from './gallery-lib.js'
 import { cachedGalleryFile, galleryDocument } from './gallery-documents.js'
 import { completeSpriteAlbum, type CompleteSpriteBundle } from './complete-combat-sprites.js'
 import { spriteAlbumFiles } from './sprite-album-files.js'
@@ -316,12 +316,10 @@ export function spriteAlbum(work: string, folder: string, character: string, alr
   if (bundle.character !== character || bundle.version !== selected) throw new Error('Bundle belongs to a different character or revision')
   // A promoted mirror of the same pinned package uses the already verified player and texture URLs.
   if (alreadyVerified && JSON.stringify(bundle) === JSON.stringify(alreadyVerified)) return null
-  const workRoot = realpathSync(work)
   const urls = Object.fromEntries(verifiedTextures(selectedFolder, bundle).map(([key, file]) => {
-    const relativePath = relative(workRoot, file)
-    if (!relativePath || isAbsolute(relativePath) || relativePath.split(sep).includes('..')) throw new Error('Texture is outside the Art workspace')
-    const parts = relativePath.split(sep).map(encodeURIComponent)
-    return [key, '/_gallery/media/work/' + parts.join('/')]
+    const url = workFileURL(work, file, true)
+    if (!url) throw new Error('Texture is outside the Art workspace')
+    return [key, url]
   }))
   return { bundle, urls, documents: spriteAlbumFiles(work, selectedFolder) }
 }

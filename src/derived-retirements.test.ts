@@ -23,12 +23,16 @@ describe('the derived art retirement inventory', () => {
     const newFace = { id: 'new-face', sha256: newHash }
     const current = { base: currentBase.id, face: newFace.id }
     const neutral = { base: currentBase.id, face: null }
+    const portrait = { id: 'current-portrait', sha256: newHash }
+    const flattened = { ...neutral, portrait: portrait.id }
     const set = {
       bases: [oldBase, currentBase], faces: [oldFace, newFace],
-      states: [current, neutral, { base: oldBase.id, face: newFace.id }, { base: currentBase.id, face: oldFace.id }],
+      portraits: [{ id: 'old-portrait', sha256: oldHash }, portrait],
+      states: [current, neutral, flattened, { ...neutral, portrait: 'old-portrait' },
+        { base: oldBase.id, face: newFace.id }, { base: currentBase.id, face: oldFace.id }],
     }
     expect(retirePortraitPieces(set, expressions)).toEqual({
-      bases: [currentBase], faces: [newFace], states: [current, neutral],
+      bases: [currentBase], faces: [newFace], portraits: [portrait], states: [current, neutral, flattened],
     })
   })
 

@@ -8,6 +8,10 @@ import { escape, exists, fill, keepFlags, pageResult, readJson, readText } from 
 import { renderDialogueViewer } from './dialogue-viewer.mjs'
 import { installSplashSection, standalonePage } from './splash.mjs'
 import { ALBUM_CSS, ALBUM_TABS_CSS, ALBUM_TWO_TABS, DIALOGUE_PAGE_CSS } from './styles.mjs'
+import { retiredFarmAlbumArt } from '../src/farm-base-art.mjs'
+import { universeId } from '../src/workspace-layout.mjs'
+
+const farmAlbum = dir => universeId(path.basename(dir) === 'roster' ? path.basename(path.dirname(dir)) : path.basename(dir)) === 'farm-life'
 
 /**
  * The approved album, approved/review.html. Its album.json: title, header (HTML before the tabs, with {total} and
@@ -18,9 +22,11 @@ export async function renderApprovedAlbum(universeDir) {
   const dir = path.join(universeDir, 'approved'), file = path.join(dir, 'review.html')
   const text = await readJson(path.join(dir, 'album.json'))
   const manifest = await readJson(path.join(dir, 'manifest.json'))
+  const farm = farmAlbum(universeDir)
+  if (farm) manifest.assets = manifest.assets.filter(asset => !retiredFarmAlbumArt(asset))
   const portraitsDir = path.join(universeDir, 'dialogue-portraits'), splashDir = path.join(universeDir, 'splash-art')
   const portraitsText = (await exists(path.join(portraitsDir, 'album.json'))) ? await readJson(path.join(portraitsDir, 'album.json')) : {}
-  const dialogue = (await exists(path.join(portraitsDir, 'manifest.json'))) ? await renderDialogueViewer({ dir: portraitsDir, prefix: '../dialogue-portraits/', text: portraitsText.viewer }) : null
+  const dialogue = (await exists(path.join(portraitsDir, 'manifest.json'))) ? await renderDialogueViewer({ dir: portraitsDir, prefix: '../dialogue-portraits/', text: portraitsText.viewer, farm }) : null
   const previous = await readText(file)
   const publicationBlock = previous?.match(/<!-- publication flags:[\s\S]*?<!-- \/publication flags -->/)?.[0] ?? ''
   const titles = text.titles ?? {}
@@ -47,7 +53,7 @@ export async function renderApprovedAlbum(universeDir) {
 export async function renderPortraitsPage(universeDir) {
   const dir = path.join(universeDir, 'dialogue-portraits'), file = path.join(dir, 'review.html')
   const text = await readJson(path.join(dir, 'album.json'))
-  const viewer = await renderDialogueViewer({ dir, prefix: '', text: text.viewer })
+  const viewer = await renderDialogueViewer({ dir, prefix: '', text: text.viewer, farm: farmAlbum(universeDir) })
   const page = text.page ?? {}
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(page.title ?? 'Dialogue Portraits')}</title><style>${DIALOGUE_PAGE_CSS}${viewer.css}</style></head><body><header><h1>${escape(page.heading ?? 'Dialogue Portraits')}</h1><nav><a href="../approved/review.html">Outfits</a> · <strong>Dialogue Portraits</strong></nav></header>${viewer.markup}<script>${viewer.script}</script></body></html>`
   return pageResult(file, keepFlags(html, await readText(file)))

@@ -1,3 +1,4 @@
+import { rosterPath } from './workspace-layout.mjs'
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { mediaFile, type Entry, type Mounts, type Portrait, type Work } from './gallery-data.js'
@@ -25,7 +26,7 @@ export const originalTabs = { art: 'Character Art', expressions: 'Facial Express
 export type OriginalTab = keyof typeof originalTabs
 export const originalFolder = (work: string, universe: string, id: string) => {
   if (!safe(universe) || !safe(id)) throw new Error('Invalid original collection path.')
-  return join(work, universe, 'originals', id)
+  return rosterPath(work, universe, 'originals', id)
 }
 export const originalActorId = (collection: OriginalCollection, character: OriginalCharacter) => `original-${collection.id}-${character.id}`
 export const originalCharacterFolder = (folder: string, character: OriginalCharacter) =>
@@ -82,7 +83,7 @@ export function readOriginalCollection(folder: string): OriginalCollection {
 }
 export function originalCollections(work: string, universe: string): { folder: string; collection: OriginalCollection }[] {
   if (!safe(universe)) return []
-  const root = join(work, universe, 'originals')
+  const root = rosterPath(work, universe, 'originals')
   if (!existsSync(root)) return []
   return readdirSync(root, { withFileTypes: true }).filter(item => item.isDirectory() && safe(item.name) && existsSync(join(root, item.name, 'collection.json')))
     .map(item => { const folder = join(root, item.name); return { folder, collection: readOriginalCollection(folder) } })
@@ -124,10 +125,13 @@ export function prepareOriginalCollection(folder: string, collection: OriginalCo
     const parent = collection.characters.find(item => item.id === character.serves)
     create(join(own, 'brief.md'), `# ${character.name}${character.title ? ' · ' + character.title : ''}\n\n${collection.title} · ${rank.singular} · ${court.title}${parent ? ' · Serves ' + parent.name : ''}\n\n${collection.description ?? ''}\n\n${character.brief ?? ''}\n\nCourt: ${court.brief ?? court.description ?? court.title}\n\nRank: ${rank.description ?? rank.label}\n\nRead the [collection handoff](../../../handoff.md), [race bible](../../../bibles/race.md) and [court bible](../../../bibles/courts/${court.id}.md) before authoring. This is an original identity: references/ starts empty. Do not seed from a franchise or ranked baseline. Save new native art in fresh versions; preserve exact prompts, reference roles and hashes, native output hashes, and the owner verdict. Initial manifests are empty and unapproved.\n`)
     create(join(own, 'references', 'README.md'), '# Original design references\n\nNo baseline image is seeded. Add only the owner’s original design references and approved authored looks; record their roles, origins and SHA-256 hashes. Preserve existing files.\n')
+    create(join(own, 'dialogue-portraits/emotes/brief.md'),
+      '# Facial Expressions\n\nUse the approved studio baseline and the Face-relative Balanced workflow in docs/workflows/face-emotes.md. Save one set in a fresh vNNN folder and register the exact owner selections in index.json.\n')
     for (const tab of Object.keys(originalTabs) as OriginalTab[]) {
+      if (tab === 'expressions') continue
       const study = originalStudy(own, tab)
       create(join(study.root, 'active-study.json'), { character: character.name, activeVersion: 'v001', ownerApproved: false })
-      create(join(study.root, 'v001', 'manifest.json'), { schemaVersion: 1, character: character.name, unitId: actorId, section: tab, ...(tab === 'expressions' ? { assets: [], faces: [] } : tab === 'splash' ? { assets: [] } : { fullBodyAssets: [] }) })
+      create(join(study.root, 'v001', 'manifest.json'), { schemaVersion: 1, character: character.name, unitId: actorId, section: tab, ...(tab === 'splash' ? { assets: [] } : { fullBodyAssets: [] }) })
     }
   }
   if (options.check && missing.length) throw new Error(`${missing.length} original character preparation files are missing.`)

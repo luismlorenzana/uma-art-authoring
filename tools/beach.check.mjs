@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, test } from 'node:test'
-import { prepareBeach, renderBeachPrompt, verifyPreparedBeach } from './beach.mjs'
+import { farmSplashReference, prepareBeach, renderBeachPrompt, verifyPreparedBeach } from './beach.mjs'
 import { decodePortraitPNG } from '../albums/portrait-pixels.mjs'
 
-const specBytes = await readFile(new URL('../docs/authoring/farm-life-splash-art/beach-spec.json', import.meta.url))
-const spec = JSON.parse(specBytes)
+const specPath = 'uma-farm/work/swimsuit/beach-spec.json'
+const spec = { version: 1, outfit: 'swimsuit', expression: 'happy', moment: 'beach',
+  intent: 'fresh-generation-from-approved-character-base', prompt: 'Invented beach scene for {{character}}. Use the RIGHT SIDE.' }
+const specBytes = Buffer.from(JSON.stringify(spec))
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const roots = []
 afterEach(async () => { await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))) })
@@ -20,7 +22,7 @@ async function fixture() {
   const study = join(repo, 'content/authoring/splash-art/farm-life', key)
   // Small invented byte fixtures; no real character data or image pixels.
   const body = Buffer.from('invented swimsuit reference'), happy = Buffer.from('invented happy reference')
-  await put(join(repo, 'docs/authoring/farm-life-splash-art/beach-spec.json'), specBytes)
+  await put(join(repo, 'content', specPath), specBytes)
   await put(join(character, 'active-study.json'), { character: name, activeVersion: 'v002', ownerApproved: true })
   await put(join(character, 'v001/swimsuit.png'), body)
   await put(join(character, 'v002/happy.png'), happy)
@@ -46,8 +48,26 @@ test('prepares a fresh attempt from her two approved references across versions,
   const prompt = await readFile(join(f.study, 'beach/v003/prompt.txt'), 'utf8')
   assert.equal(prompt, renderBeachPrompt(spec, f.name))
   assert.equal(inputs.promptSha256, sha(prompt))
-  assert(prompt.includes('RIGHT SIDE OF THE IMAGE') && prompt.includes('completely concealed') && prompt.includes('barely visible'))
-  assert(prompt.includes('lemonade') && prompt.includes('lighthouse') && prompt.includes('upright supported recline'))
+  assert.equal(inputs.sceneSpec.path, 'content/' + specPath)
+})
+
+test('uses canonical content outside the code checkout and verifies older paths without junctions', async () => {
+  const f = await fixture()
+  const content = await mkdtemp(join(tmpdir(), 'farm-beach-content-'))
+  roots.push(content)
+  await mkdir(join(content, 'uma-farm/work'), { recursive: true })
+  await rename(join(f.repo, 'content/authoring/character-universes/farm-life'), join(content, 'uma-farm/roster'))
+  await rename(dirname(f.study), join(content, 'uma-farm/work/splash-art'))
+  await put(join(content, specPath), specBytes)
+  const result = await prepareBeach({ repo: f.repo, contentRoot: content, key: f.key, revision: 'v003' })
+  assert.equal(result.prompt, 'content/uma-farm/work/splash-art/rider-one/beach/v003/prompt.txt')
+  assert.deepEqual(result.references.map(r => r.path), [
+    'content/uma-farm/roster/characters/rider-one/v001/swimsuit.png',
+    'content/uma-farm/roster/characters/rider-one/v002/happy.png',
+  ])
+  const old = 'content/authoring/character-universes/farm-life/characters/rider-one/v001/swimsuit.png'
+  assert.equal(sha(await readFile(await farmSplashReference(content, old))), result.references[0].sha256)
+  await assert.rejects(farmSplashReference(content, 'content/owner-only/record.png'), /Owner-only/)
 })
 
 test('never resets an existing attempt', async () => {
@@ -111,6 +131,10 @@ test('prepared generations must retain the locked prompt, spec, intent and exact
   const folder = join(f.study, 'beach/v003'), prompt = await readFile(join(folder, 'prompt.txt'), 'utf8')
   const record = { sceneSpec: inputs.sceneSpec, intent: inputs.intent, promptSha256: inputs.promptSha256, references: inputs.references }
   await verifyPreparedBeach({ repo: f.repo, folder, prompt, record })
+  const legacy = { ...inputs, sceneSpec: { ...inputs.sceneSpec, path: 'docs/authoring/farm-life-splash-art/beach-spec.json' } }
+  await put(join(folder, 'inputs.json'), legacy)
+  await verifyPreparedBeach({ repo: f.repo, folder, prompt, record: { ...record, sceneSpec: legacy.sceneSpec } })
+  await put(join(folder, 'inputs.json'), inputs)
   await assert.rejects(verifyPreparedBeach({ repo: f.repo, folder, prompt: prompt.replace('RIGHT SIDE', 'LEFT SIDE'), record }), /prompt differs/)
   await assert.rejects(verifyPreparedBeach({ repo: f.repo, folder, prompt, record: { ...record, intent: 'edit-existing-scene' } }), /fresh generation/)
   await assert.rejects(verifyPreparedBeach({ repo: f.repo, folder, prompt, record: { ...record, sceneSpec: undefined } }), /sceneSpec/)

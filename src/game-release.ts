@@ -19,8 +19,9 @@ export function cyberpunkPublishCommand(options: GamePublishOptions): GamePublis
   if (options.universe !== 'cyberpunk' || !options.release) return null
   const env = options.env ?? process.env
   let localRoot: string | undefined
-  const handoff = resolve(options.contentRoot, 'cyberpunk-four-pillars-handoff.json')
-  if (existsSync(handoff)) {
+  const handoff = ['uma-cyberpunk/work/handoff/cyberpunk-four-pillars-handoff.json', 'cyberpunk-four-pillars-handoff.json']
+    .map(file => resolve(options.contentRoot, file)).find(existsSync)
+  if (handoff) {
     const value: unknown = JSON.parse(readFileSync(handoff, 'utf8'))
     if (value && typeof value === 'object' && 'canonicalGameCheckout' in value && typeof value.canonicalGameCheckout === 'string') localRoot = value.canonicalGameCheckout
   }

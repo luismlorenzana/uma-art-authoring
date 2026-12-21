@@ -129,24 +129,35 @@ describe('the approved collection', () => {
     expect(planPush(stale, { ...current.index, looks: [older] }, T2).index.looks).toContainEqual(older)
   })
 
-  it('leaves retired Farm pajamas in their manifests and withdraws their published rows from normal publication plans', () => {
-    const base = temp()
-    const dir = universe(base, 'farm-life', [{ id: 'rider-one-street', outfit: 'street' }])
-    const categoryDir = universe(join(base, 'farm-life/categories'), 'pajama-outfits', [
-      { id: 'pjm03', outfit: 'pajamas-3' },
-      { id: 'pjm05', outfit: 'pajamas-5' },
-    ])
-    const collection = readCollection('farm-life', dir)
-    expect(collection.looks.map(look => look.id)).toEqual(['rider-one-street'])
-    expect(readFileSync(join(categoryDir, 'manifest.json'), 'utf8')).toContain('pjm03')
-    const active = planPush(collection, null, T1).index
-    const old = { ...active.looks[0]!, id: 'paw-elsewhere-pjm03', category: 'pajama-outfits', outfit: 'pajamas-3', character: 'Rider Elsewhere' }
-    const plan = planPush(collection, { ...active, looks: [...active.looks, old] }, T2)
-    expect(plan.withdrawn).toEqual([old.id])
-    expect(plan.upload).toEqual([])
-    expect(plan.index.looks).toEqual(active.looks)
+  it('keeps all existing Farm catalog entries intact during a bulk push from a partial roster', () => {
+    const base = temp(), mirror = temp(), bucket = fakeRemote()
+    const dir = universe(base, 'farm-life', [{ id: 'rider-one-street', outfit: 'street' }, { id: 'rider-one-pilot', outfit: 'pilot' }])
+    push('farm-life', dir, mirror, bucket.remote, T1)
+    const prior = bucket.index().looks
+    universe(base, 'farm-life', [{ id: 'rider-one-street', outfit: 'street', seed: 'new variant' }, { id: 'rider-one-gala', outfit: 'gala' }])
+    const preview = push('farm-life', dir, mirror, bucket.remote, T2, { dryRun: true })
+    expect(preview).toMatchObject({ uploaded: ['rider-one-gala'], withdrawn: [], kept: ['rider-one-pilot'] })
+    expect(bucket.index().looks).toEqual(prior)
+    push('farm-life', dir, mirror, bucket.remote, T2)
+    const added = bucket.index().looks
+    expect(added.slice(0, 2)).toEqual(prior)
+    expect(added[2]?.id).toBe('rider-one-gala')
+    const scoped = push('farm-life', dir, mirror, bucket.remote, T3, { only: ['rider-one'] })
+    expect(scoped).toMatchObject({ uploaded: ['rider-one-street'], withdrawn: [], kept: ['rider-one-pilot'] })
+    expect(bucket.index().looks.find(look => look.id === 'rider-one-pilot')).toEqual(prior[1])
   })
 
+  it('reuses a hash-named object already present before the index is written', () => {
+    const dir = universe(temp(), 'sky-city', [{ id: 'rider-one-street', outfit: 'street' }])
+    const look = readCollection('sky-city', dir).looks[0]!
+    const path = publishedPath(look), bucket = fakeRemote()
+    bucket.put(path, readFileSync(join(dir, look.image)))
+    const generation = bucket.files.get(path)!.generation
+    const result = push('sky-city', dir, temp(), bucket.remote, T1)
+    expect(result.uploaded).toEqual([])
+    expect(bucket.files.get(path)!.generation).toBe(generation)
+    expect(bucket.index().looks).toHaveLength(1)
+  })
   it('publishes Combat Sprites and leaves retired Weapons rows out of current publishing', () => {
     const base = temp()
     const dir = universe(base, 'cyberpunk', [{ id: 'rider-one-outdoors', outfit: 'outdoors' }])
@@ -168,8 +179,7 @@ describe('the approved collection', () => {
     expect(() => push('cyberpunk', dir, temp(), bucket.remote, T2, { only: [retired.id] })).toThrow(/names no approved or published look/)
     expect(() => push('cyberpunk', dir, temp(), bucket.remote, T2, { category: 'pajama-outfits' as never })).toThrow(/not supported/)
   })
-  it('publishes Farm sprites with approval checks and preserves the other collections', () => {
-    const category = 'character-sprites'
+  it('publishes Farm sprites with approval checks and preserves the other collections', () => { const category = 'character-sprites' as const
     const base = temp()
     const dir = universe(base, 'farm-life', [{ id: 'rider-one-street', outfit: 'street' }])
     const bucket = fakeRemote()

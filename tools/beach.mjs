@@ -6,17 +6,48 @@ import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { crc32, deflateSync } from 'node:zlib'
 import { composePortraitRGBA, decodePortraitPNG } from '../albums/portrait-pixels.mjs'
+import { farmSplashWorkspace } from '../src/workspace-layout.mjs'
 
-const specPath = 'docs/authoring/farm-life-splash-art/beach-spec.json'
+const specPath = 'content/uma-farm/work/swimsuit/beach-spec.json'
+const legacySpecPath = 'docs/authoring/farm-life-splash-art/beach-spec.json'
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const json = async file => JSON.parse(await readFile(file, 'utf8'))
 const encode = value => JSON.stringify(value, null, 2) + '\n'
 const slashes = value => value.split(sep).join('/')
+const ownerOnly = path => path.split(/[\\/]/).some(part =>
+  /^(?:private|owner-private|owner-only|private-variants|private-art-outbox|art-private|personal-studio|secrets)$/i.test(part) ||
+  /\.private\./i.test(part))
 
 async function contained(parent, file) {
+  assert(!ownerOnly(parent) && !ownerOnly(file), 'Owner-only paths are outside the splash workflow')
   const base = await realpath(parent), target = await realpath(file), rel = relative(base, target)
+  assert(!ownerOnly(base) && !ownerOnly(target), 'Owner-only paths are outside the splash workflow')
   assert(rel && !isAbsolute(rel) && rel !== '..' && !rel.startsWith('..' + sep), 'Path leaves character/study folder: ' + file)
   return target
+}
+
+export async function farmSplashReference(content, recorded) {
+  assert(typeof recorded === 'string' && recorded.startsWith('content/') &&
+    !/[\\:\0]/.test(recorded) && !recorded.split('/').some(part => !part || part === '.' || part === '..'),
+  'Reference paths must be repository-relative under content/')
+  const { roster, studies } = farmSplashWorkspace(content)
+  const relativeFile = recorded.slice('content/'.length)
+  for (const [prefix, root] of [
+    ['authoring/character-universes/farm-life/', roster],
+    ['authoring/splash-art/farm-life/', studies],
+  ]) {
+    if (relativeFile.startsWith(prefix)) {
+      return contained(content, await contained(root, join(root, relativeFile.slice(prefix.length))))
+    }
+  }
+  return contained(content, resolve(content, relativeFile))
+}
+
+async function beachSpec(content, recordedPath = specPath) {
+  assert(recordedPath === specPath || recordedPath === legacySpecPath, 'Unknown beach spec path')
+  const bytes = await readFile(await farmSplashReference(content, specPath))
+  const spec = JSON.parse(bytes)
+  return { spec, pin: { path: recordedPath, version: spec.version, sha256: sha(bytes) } }
 }
 
 export const renderBeachPrompt = (spec, character) => spec.prompt.replaceAll('{{character}}', () => character)
@@ -71,15 +102,16 @@ async function compactHappy({ characterDir, base, active, manifest, outfit, happ
   return encodeRGBA(neutral.width, neutral.height, rgba)
 }
 
-export async function prepareBeach({ repo, key, revision }) {
-  repo = await realpath(repo)
+export async function prepareBeach({ repo, contentRoot = join(repo, 'content'), key, revision }) {
   assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key), 'Expected a lowercase character key')
   assert(/^v\d{3,}$/.test(revision ?? ''), 'Expected a new revision such as v003')
-  const content = join(repo, 'content'), studies = join(content, 'authoring/splash-art/farm-life')
-  const dir = await contained(studies, join(studies, key))
+  const content = await realpath(contentRoot)
+  const { roster, studies } = farmSplashWorkspace(content)
+  const contentPath = file => 'content/' + slashes(relative(content, file))
+  const dir = await contained(content, await contained(studies, join(studies, key)))
   const study = await json(join(dir, 'study.json'))
   assert(study.characterKey === key && study.scenes.some(s => s.id === 'beach'), 'Missing character beach study')
-  const characterDir = await contained(content, join(content, 'authoring/character-universes/farm-life/characters', key))
+  const characterDir = await contained(content, await contained(roster, join(roster, 'characters', key)))
   const active = await json(join(characterDir, 'active-study.json'))
   assert(active.ownerApproved === true && active.character === study.character, 'Use this character’s approved active collection')
   assert(/^v\d{3,}$/.test(active.activeVersion ?? ''), 'Missing active version')
@@ -94,7 +126,7 @@ export async function prepareBeach({ repo, key, revision }) {
   const reference = async (asset, role) => {
     const file = await contained(characterDir, resolve(base, asset.image)), hash = sha(await readFile(file))
     assert.equal(hash, asset.sha256, 'Approved reference hash changed: ' + asset.image)
-    return { role, path: slashes(relative(repo, file)), sha256: hash }
+    return { role, path: contentPath(file), sha256: hash }
   }
   const references = [await reference(body, 'Primary approved full-body swimsuit: own identity, adult proportions, exact outfit and markings')]
   const happyRole = 'Same-character approved Happy swimsuit portrait: face and expression'
@@ -105,13 +137,13 @@ export async function prepareBeach({ repo, key, revision }) {
     references.push(await reference(happy, happyRole))
   } else {
     portrait = await compactHappy({ characterDir, base, active, manifest, outfit, happy, key })
-    references.push({ role: happyRole, path: slashes(relative(repo, join(folder, 'happy-swimsuit.png'))), sha256: sha(portrait) })
+    references.push({ role: happyRole, path: contentPath(join(folder, 'happy-swimsuit.png')), sha256: sha(portrait) })
   }
-  const bytes = await readFile(join(repo, specPath)), spec = JSON.parse(bytes)
+  const { spec, pin } = await beachSpec(content)
   const prompt = renderBeachPrompt(spec, study.character)
   const inputs = { id: 'beach', revision, character: study.character, characterKey: key, outfit: spec.outfit, expression: spec.expression, moment: spec.moment, intent: spec.intent,
-    sceneSpec: { path: specPath, version: spec.version, sha256: sha(bytes) },
-    prompt: slashes(relative(repo, join(dir, 'beach', revision, 'prompt.txt'))), promptSha256: sha(prompt), references,
+    sceneSpec: pin,
+    prompt: contentPath(join(folder, 'prompt.txt')), promptSha256: sha(prompt), references,
     approval: null, selectedInApprovedAlbum: false }
   const sceneDir = join(dir, 'beach')
   await mkdir(sceneDir, { recursive: true })
@@ -125,13 +157,12 @@ export async function prepareBeach({ repo, key, revision }) {
 
 // Legacy approved scenes keep their provenance. Prepared attempts must retain the
 // exact locked prompt and both actual input records when a generated image is selected.
-export async function verifyPreparedBeach({ repo, folder, record, prompt }) {
+export async function verifyPreparedBeach({ repo, contentRoot = join(repo, 'content'), folder, record, prompt }) {
   let inputs
   try { inputs = await json(join(folder, 'inputs.json')) }
   catch (error) { if (error.code === 'ENOENT') return; throw error }
   if (!inputs.sceneSpec) return
-  const bytes = await readFile(join(repo, specPath)), spec = JSON.parse(bytes)
-  const expected = { path: specPath, version: spec.version, sha256: sha(bytes) }
+  const { spec, pin: expected } = await beachSpec(contentRoot, inputs.sceneSpec.path)
   assert.deepEqual(inputs.sceneSpec, expected, 'Prepared beach spec changed')
   assert.deepEqual(record.sceneSpec, expected, 'Copy the prepared sceneSpec into the generation record')
   assert.equal(record.intent, spec.intent, 'Beach must be a fresh generation from character references')

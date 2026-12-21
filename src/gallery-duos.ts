@@ -1,3 +1,4 @@
+import { rosterPath } from './workspace-layout.mjs'
 import { join, relative, sep } from 'node:path'
 import { duoDocument, duoFolder, duoStudy, readDuoRoster, type DuoMember, type DuoPair } from './duos.js'
 import { entries, library, mediaFile, type Entry, type Mounts, type Universe, type Work } from './gallery-data.js'
@@ -16,7 +17,7 @@ function url(mounts: Mounts, mount: keyof Mounts, base: string, file: unknown) {
 }
 
 export function duoLibrary(mounts: Mounts, universe: Universe) {
-  const root = join(mounts.work, universe.slug), roster = readDuoRoster(root)
+  const root = rosterPath(mounts.work, universe.slug), roster = readDuoRoster(root)
   const characters = entries(mounts, universe, 'characters'), allies = universe.slug === 'cyberpunk' ? entries(mounts, universe, 'bosses') : []
   const publishedRoot = join(mounts.art, 'universes', universe.slug)
   const profileIndex = duoDocument(join(publishedRoot, 'profiles', 'index.json'))

@@ -6,8 +6,6 @@ import { tmpdir } from 'node:os'
 import { join, relative, sep } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { FLAG_SCRIPT } from './flag.js'
-import { renderSplashContent } from '../albums/splash.mjs'
-import { retiredFarmArt } from './farm-night-art.mjs'
 import { INDEX, keyOf, push, readCollection, type Publication, type Remote, type RemoteFile, type UniverseIndex } from './lib.js'
 
 const png = (width: number, height: number, seed: string): Buffer => {
@@ -55,39 +53,6 @@ function fakeRemote() {
 }
 
 describe('the splash art', () => {
-  it('shows a pinned outfit-date splash and keeps earlier art in the source manifest', async () => {
-    const dir = join(temp(), 'farm-life', 'splash-art')
-    const character = 'Fixture Rider'
-    const art = (id: string, title: string, order: number) => ({ id, title, order, character, outfit: 'pajamas-1',
-      width: 160, height: 90, image: id + '.png', expression: 'loving', sha256: 'invented',
-      approval: { status: 'approved', imageSha256: 'invented' } })
-    const older = { character, assets: [
-      { ...art('date-look-spring', 'Blossom walk', 1), outfit: 'spring', sourceBaseSha256: 'a'.repeat(64) },
-      art('greeting', 'Greeting', 2), art('sofa', 'Sitting down in sofa', 3),
-    ] }
-    const manifest = join(dir, 'manifest.json')
-    put(manifest, JSON.stringify(older))
-    const view = await renderSplashContent({ dir, character, text: { expectedCount: 3 } })
-    expect(view.count).toBe(1)
-    expect(view.markup).toContain('data-splash-id="date-look-spring"')
-    expect(view.markup).not.toContain('data-splash-id="greeting"')
-    expect(view.markup).not.toContain('data-splash-id="sofa"')
-    expect(JSON.parse(readFileSync(manifest, 'utf8'))).toEqual(older)
-  })
-  it('identifies retired numbered looks and solo poses by ID, label or outfit', () => {
-    expect(retiredFarmArt('farm-life', { category: 'pajama-outfits', shortId: 'PJM03' })).toBe(true)
-    expect(retiredFarmArt('farm-life', { category: 'pajama-splash', outfit: 'pajamas-8' })).toBe(true)
-    expect(retiredFarmArt('farm-life', { category: 'pajama-splash', title: 'PJM05 Sofa' })).toBe(true)
-    expect(retiredFarmArt('farm-life', { category: 'pajama-splash', title: 'PJM05 Bed Recline' })).toBe(true)
-    for (const id of ['pilot-splash-wedding-night-seated', 'quiet-evening-loving', 'pajamas-recline']) {
-      expect(retiredFarmArt('farm-life', { kind: 'splash', id })).toBe(true)
-      expect(retiredFarmArt('high-fantasy', { kind: 'splash', id })).toBe(false)
-    }
-    expect(retiredFarmArt('farm-life', { kind: 'splash', id: 'pilot-splash-wedding' })).toBe(false)
-    expect(retiredFarmArt('farm-life', { category: 'duo-splash', title: 'Couch' })).toBe(false)
-    expect(retiredFarmArt('high-fantasy', { category: 'pajama-splash', title: 'PJM05 Sofa' })).toBe(false)
-  })
-
   it('joins the universe’s collection as its own kind, in its order, ids prefixed by the character', () => {
     const c = readCollection('sky-city', universe().approved)
     expect(c.looks.map((l) => [l.id, l.kind ?? 'look', l.title, l.image, l.collection ?? null])).toEqual([

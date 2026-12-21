@@ -7,7 +7,7 @@ albums. Existing character, enemy, ally and lieutenant collections retain their 
 
 ## Private registry
 
-The collection root is `content/authoring/character-universes/<universe>/originals/<collection-key>/`:
+The collection root is `content/<game>/roster/originals/<collection-key>/`:
 
 - `collection.json`: `schemaVersion: 1`, `kind: "original-character-collection"`, safe `id`, `title`, optional subtitle
   and description, and the `ranks`, `courts` and `characters` arrays.
@@ -32,9 +32,9 @@ counts. An ancestral rank can remain outside the serving hierarchy. A legend doe
 From the Art checkout, substitute the private collection key:
 
 ```text
-pnpm originals --universe cyberpunk --collection <collection-key> --dry-run
-pnpm originals --universe cyberpunk --collection <collection-key>
-pnpm originals --universe cyberpunk --collection <collection-key> --check
+pnpm originals --universe uma-cyberpunk --collection <collection-key> --dry-run
+pnpm originals --universe uma-cyberpunk --collection <collection-key>
+pnpm originals --universe uma-cyberpunk --collection <collection-key> --check
 ```
 
 The registry must exist first. Preparation creates missing metadata, bibles and briefs without importing pictures or
@@ -48,12 +48,10 @@ Each character lives under `<rank-key>/<court-key>/<character-key>/` and has:
 - `brief.md`: links to the collection handoff and race/court bibles, plus her private character brief.
 - `references/README.md`: the reference policy. Approved original references can be added later.
 - `active-study.json` and `v001/manifest.json`: the Character Art starter selection.
-- The same versioned structure under `dialogue-portraits/`, `splash-art/` and `categories/combat-sprites/`
-  for the remaining three album tabs.
+- Use `dialogue-portraits/emotes/` for Facial Expressions and versioned studies under `splash-art/` and `categories/combat-sprites/` for the remaining tabs.
 
 Starter pointers select `v001` with `ownerApproved: false`; starter manifests contain no art or approval. Character
-Art uses `fullBodyAssets`, and Splash Art uses `assets`. Facial Expressions can use the existing base/face
-composition recipe in `assets` and `faces`, or declared standalone `image` entries. Combat Sprites use the
+Art uses `fullBodyAssets`, and Splash Art uses `assets`. Use [Face-relative Balanced](workflows/face-emotes.md) with the approved studio baseline. Set `actorId` to the original album’s registered ID in `dialogue-portraits/emotes/index.json`. Combat Sprites use the
 [complete-sprite bundle and approval workflow](cyberpunk-combat-sprites.md), with the original actor ID rather than
 a ranked or franchise identity. The primary album is the approved animation or four-quarter static-pose player.
 Do not register source paintings, per-cel enlargements and contact sheets as the main sprite album. Existing

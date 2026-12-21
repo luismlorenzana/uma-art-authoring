@@ -14,12 +14,13 @@ import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import {
   authoring, BUCKET, content, encode, FLAG_FILE, GALLERY, INDEX, isUniverse, keyOf, MANIFEST, md5, pngSize, RECORD, RECORD_SCRIPT, recordScript, sha256, slashed, stable,
-  withFlagTags, write, type LookFlag, type LookState, type RefusedLook, type Remote,
+  uploadMissingMedia, withFlagTags, write, type LookFlag, type LookState, type RefusedLook, type Remote,
 } from './lib.js'
 import { FLAG_SCRIPT } from './flag.js'
 import { ownerPrivatePath } from './owner-private-boundary.js'
 import { unifiedBosses } from './bosses-layout.mjs'
 import { retiredCyberpunkBaseArt } from './art-categories.js'
+import { roleCastFolder, rosterDirectories, rosterPath, rosterSupportFile } from './workspace-layout.mjs'
 
 export const ENEMY_SITE = 'https://uma-platform.web.app/enemy-art'
 export const ENEMY_APP = 'Uma Enemy Art'
@@ -34,7 +35,10 @@ const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() !
 const words = (id: string) => id.split('-').map((w) => (w ? w[0]!.toUpperCase() + w.slice(1) : w)).join(' ')
 const readJson = (file: string): unknown => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) as unknown : null)
 
-export const enemiesDir = (universe: string, base = authoring): string => join(base, universe, 'enemies', 'approved')
+export function enemiesDir(universe: string, base = authoring): string {
+  const roster = rosterPath(base, universe)
+  return join(roster, roleCastFolder(universe, roster), 'approved')
+}
 /** The casual collection beside an enemy collection (P185): `enemies/casual/approved/`. */
 export const casualOf = (dir: string): string => resolve(dir, '..', 'casual', 'approved')
 /** The lieutenants' collection beside an enemy collection (P200): `enemies/lieutenants/approved/`. */
@@ -48,7 +52,7 @@ const collectionOf = (kind: ApprovedEnemy['kind']): string | null => OTHERS.find
 /** The universes with an approved enemy collection. */
 export function enemyUniverses(base = authoring): string[] {
   if (!existsSync(base)) return []
-  return readdirSync(base, { withFileTypes: true }).filter((e) => e.isDirectory() && isUniverse(e.name) && existsSync(join(enemiesDir(e.name, base), MANIFEST))).map((e) => e.name).sort()
+  return rosterDirectories(content, base).filter(id => isUniverse(id) && existsSync(join(enemiesDir(id, base), MANIFEST)))
 }
 
 /** An enemy look the owner approved, whose file is still the one approved. */
@@ -307,9 +311,10 @@ export function enemySlice(publication: EnemyPublication, collection: string | n
  */
 export function writeEnemyFlags(dir: string, publication: EnemyPublication): string[] {
   const changed: string[] = []
-  const flagAt = (folder: string) => slashed(relative(folder, resolve(dir, '..', '..', '..', FLAG_FILE)))
+  const flagFile = rosterSupportFile(resolve(dir, '..', '..'), FLAG_FILE)
+  const flagAt = (folder: string) => slashed(relative(folder, flagFile))
   const at = (folder: string, f: string) => (folder === dir ? f : slashed(relative(dir, join(folder, f))))
-  if (write(resolve(dir, '..', '..', '..', FLAG_FILE), FLAG_SCRIPT)) changed.push(`../../../${FLAG_FILE}`)
+  if (write(flagFile, FLAG_SCRIPT)) changed.push(flagAt(dir))
   // Each album's record: the bosses' always; another collection's once it has looks, or when it already had a record.
   const unified = unifiedBosses(dirname(dir))
   const slices: [string, EnemyPublication][] = [[dir, enemySlice(publication, unified ? 'bosses' : null)]]
@@ -370,13 +375,7 @@ export function pushEnemies(universe: string, dir: string, mirrorDir: string, re
     mkdirSync(dirname(to), { recursive: true })
     copyFileSync(look.file, to)
   }
-  if (plan.upload.length) {
-    const stage = mkdtempSync(join(tmpdir(), 'enemy-push-'))
-    try {
-      for (const look of plan.upload) { const to = join(stage, enemyPath(look)); mkdirSync(dirname(to), { recursive: true }); copyFileSync(look.file, to) }
-      remote.uploadFolder(stage)
-    } finally { rmSync(stage, { recursive: true, force: true }) }
-  }
+  result.uploaded = uploadMissingMedia(remote, home, plan.upload.map(look => ({ id: look.id, path: enemyPath(look) })))
   const inBucket = new Map(remote.list([...local.keys()]).map((f) => [f.path, f]))
   for (const [path, look] of local) {
     const file = inBucket.get(path)

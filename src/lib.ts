@@ -1,19 +1,20 @@
 // Shared by Uma Character Art's scripts (CA4, AP73–AP82): which looks of a universe the owner approved, what a push sends
 // to the app's bucket, the record that flags each look as published, and the scoped gcloud. A universe is a folder of
-// private authoring, `content/authoring/character-universes/<universe>/approved/`, whose `manifest.json` binds the owner's
+// private authoring, `content/<universe>/roster/approved/`, whose `manifest.json` binds the owner's
 // approval to each PNG's SHA-256. Nothing here reads a picture's pixels, and nothing it reads or writes goes in git.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join, relative, resolve, sep } from 'node:path'
+import { copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FLAG_SCRIPT } from './flag.js'
 import { categoryFolder, artCategories, categoriesFor, retiredCyberpunkBaseArt, supportsCategory, type ArtCategory } from './art-categories.js'
 import { authoring, content, SITE } from '../paths.mjs'
 import { DUO_CATEGORY, duoDocument, duoStudy, readDuoRoster, type DuoAttribution } from './duos.js'
 import { retiredFarmArt, retiredFarmHistoricalOutfit } from './farm-night-art.mjs'
+import { farmOutfitSplashSlot, farmWardrobeRevision, matchesFarmOutfitBase, pinnedFarmOutfitSplash } from './farm-outfit-splashes.mjs'
 import { ownerPrivatePath } from './owner-private-boundary.js'
+import { rosterDirectories, rosterPath, rosterSupportFile } from './workspace-layout.mjs'
 export { authoring, content, SITE } from '../paths.mjs'
 
 export const mirror = resolve(process.env.ART_DIR ?? resolve(content, 'published/art'))
@@ -25,13 +26,10 @@ export const RECORD = 'publication.json', RECORD_SCRIPT = 'publication.js', FLAG
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/
 export const isUniverse = (value: string): boolean => value.length <= 40 && KEBAB.test(value)
 /** A universe's approved folder. */
-export const approvedDir = (universe: string, base = authoring): string => join(base, universe, 'approved')
+export const approvedDir = (universe: string, base = authoring): string => rosterPath(base, universe, 'approved')
 /** Every universe with an approved collection, by name. */
 export function universesIn(base = authoring): string[] {
-  if (!existsSync(base)) return []
-  return readdirSync(base, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && isUniverse(e.name) && existsSync(join(approvedDir(e.name, base), MANIFEST)))
-    .map((e) => e.name).sort()
+  return rosterDirectories(content, base).filter(id => isUniverse(id) && existsSync(join(approvedDir(id, base), MANIFEST)))
 }
 
 export const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
@@ -99,11 +97,22 @@ export interface CharacterStudy {
 }
 /** The universe's character collections whose active version the owner approved, by key. */
 export function characterStudies(universeDir: string): CharacterStudy[] {
-  const root = join(universeDir, STUDIES)
+  const canonical = join(universeDir, 'actors')
+  const stable = existsSync(canonical)
+  const aliasesFile = join(universeDir, 'ranker', 'saved-links.json')
+  const legacySources = new Set<string>()
+  if (stable && existsSync(aliasesFile) && !ownerPrivatePath(realpathSync(aliasesFile))) {
+    const aliases = JSON.parse(readFileSync(aliasesFile, 'utf8')) as { paths?: Record<string, string> }
+    for (const [source, target] of Object.entries(aliases.paths ?? {})) {
+      if (/^characters\/[a-z0-9-]+$/.test(source) && /^actors\/[a-z0-9-]+$/.test(target)) legacySources.add(target)
+    }
+  }
+  const root = stable ? canonical : join(universeDir, STUDIES)
   if (!existsSync(root)) return []
   const out: CharacterStudy[] = []
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory() || !KEBAB.test(entry.name) || ownerPrivatePath(entry.name)) continue
+    if (stable && !legacySources.has('actors/' + entry.name)) continue
     const folder = join(root, entry.name), activeFile = join(folder, 'active-study.json')
     if (ownerPrivatePath(realpathSync(folder))) continue
     if (!existsSync(activeFile)) continue
@@ -114,8 +123,13 @@ export function characterStudies(universeDir: string): CharacterStudy[] {
     const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as unknown
     if (!object(manifest)) continue
     const names = object(manifest.characterNames) ? manifest.characterNames : {}
-    const name = typeof names[entry.name] === 'string' ? names[entry.name] as string : text(active.character) ?? words(entry.name)
-    out.push({ key: entry.name, name, folder, versionDir, manifest })
+    const cardFile = join(folder, 'character.json')
+    const card = stable && existsSync(cardFile) && !ownerPrivatePath(realpathSync(cardFile))
+      ? JSON.parse(readFileSync(cardFile, 'utf8').replace(/^\uFEFF/, '')) as Record<string, unknown> : {}
+    const key = stable ? text(card.key) ?? Object.keys(names)[0] ?? entry.name : entry.name
+    if (!KEBAB.test(key)) continue
+    const name = typeof names[key] === 'string' ? names[key] as string : text(card.name) ?? text(active.character) ?? words(key)
+    out.push({ key, name, folder, versionDir, manifest })
   }
   return out.sort((a, b) => a.key.localeCompare(b.key))
 }
@@ -150,6 +164,7 @@ export function readCollection(universe: string, dir: string): Collection {
   const manifest = JSON.parse(readFileSync(file, 'utf8')) as unknown
   if (!object(manifest) || !Array.isArray(manifest.assets)) throw new Error(`${file} isn't an approved collection's manifest (no assets).`)
   const looks: ApprovedLook[] = [], refused: RefusedLook[] = [], order: string[] = [], seen = new Set<string>()
+  const sharedFarmLooks = new Map<string, ApprovedLook>()
   // The approved folder's looks, then each character collection's (P174): an image of hers is named relative to the
   // approved folder, so the push and the flags read every look the same way.
   // Then the splash art (P175): its own kind, its ids prefixed by the character so two characters' scenes never collide.
@@ -229,10 +244,18 @@ export function readCollection(universe: string, dir: string): Collection {
     const duo = category === DUO_CATEGORY ? asset.duo as DuoAttribution : undefined
     const refuse = (kind: RefusedLook['kind'], why: string) => { refused.push({ id, image: image ?? given, kind, why, ...(collection ? { collection } : {}), ...(who ? { character: who } : {}), ...(category ? { category } : {}), ...(duo ? { duo } : {}) }) }
     if (!KEBAB.test(id) || id.length > (category ? 160 : 80)) { refuse('damaged', 'its id isn’t a lowercase name joined by hyphens'); continue }
-    if (seen.has(id)) { refuse('damaged', 'its id is listed twice'); continue }
+    const approval = object(asset.approval) ? asset.approval : {}
+    if (seen.has(id)) {
+      // Farm can register the same approved look in the shared and per-character albums.
+      const shared = sharedFarmLooks.get(id)
+      if (shared && collection?.startsWith(STUDIES + '/') && approval.status === 'approved' && approval.by === 'owner' &&
+          shared.sha256 === asset.sha256 && approval.imageSha256 === shared.sha256 && shared.character === who &&
+          shared.outfit === asset.outfit && shared.width === asset.width && shared.height === asset.height) continue
+      refuse('damaged', 'its id is listed twice')
+      continue
+    }
     seen.add(id)
     order.push(id)
-    const approval = object(asset.approval) ? asset.approval : {}
     if (approval.status !== 'approved' || approval.by !== 'owner') { refuse('unapproved', 'the owner hasn’t approved it'); continue }
     if (duo && !/^\d{4}-\d{2}-\d{2}$/.test(text(approval.on) ?? text(approval.date) ?? '')) { refuse('damaged', 'a duo splash needs dated owner approval'); continue }
     const character = text(asset.character), outfit = text(asset.outfit), hash = text(asset.sha256)
@@ -248,14 +271,16 @@ export function readCollection(universe: string, dir: string): Collection {
     if (sha256(bytes) !== hash) { refuse('damaged', 'the PNG changed since it was approved'); continue }
     const size = pngSize(bytes)
     if (!size || size.width !== asset.width || size.height !== asset.height) { refuse('damaged', 'the PNG isn’t the size its entry says'); continue }
-    looks.push({
+    const look: ApprovedLook = {
       id, character, outfit, title: text(asset.title) ?? words(outfit), image, bytes: bytes.byteLength, sha256: hash,
       width: size.width, height: size.height, approvedOn: text(approval.on) ?? text(approval.date), ...(collection ? { collection } : {}), ...(kind ? { kind } : {}), ...(category ? { category } : {}),
       ...(duo ? { duo } : {}),
       ...(standardFarmSplash ? { sourceBaseSha256: text(asset.sourceBaseSha256)! } : {}),
       ...(!kind && !category && universe === 'farm-life' && asset.wardrobeRevision === farmWardrobeRevision && approval.imageSha256 === hash
         ? { wardrobeRevision: farmWardrobeRevision } : {}),
-    })
+    }
+    looks.push(look)
+    if (universe === 'farm-life' && collection === null) sharedFarmLooks.set(id, look)
   }
   return {
     universe, title: words(universe), style: text(manifest.style), revision: typeof manifest.revision === 'number' ? manifest.revision : null,
@@ -342,7 +367,7 @@ export const newest = (a: number | null, b: number | null | undefined): number |
  * With a selection, only the chosen looks change: a chosen approved look is published, a chosen published look that is
  * no longer approved leaves the index, and every other look stays exactly as the bucket has it, published or not.
  * Without one, a published look of a character this machine doesn't hold at all stays too (P189): her folder being
- * elsewhere isn't a withdrawal. Naming her with --only takes her looks off.
+ * elsewhere isn't a withdrawal. Naming her with --only selects her looks.
  */
 interface PublicationScope {
   retiredBaseArt?: ReadonlySet<string>
@@ -364,16 +389,17 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
   const heldDuos = new Set([...collection.looks, ...collection.refused].flatMap(look => look.duo ? [look.duo.id] : []))
   const categoryCharacters = new Set([...collection.looks, ...collection.refused].flatMap((look) =>
     look.category && look.character ? [look.category + '/' + keyOf(look.character)] : []))
-  const chosen = (look: SelectableLook) => {
+  const chosen: NonNullable<Selection> = (look) => {
     if (retiredFarmArt(collection.universe, look)) return !select || select(look)
+    if (collection.universe === 'cyberpunk' && !look.category && retiredCyberpunkBaseArt(look)) return !select || select(look)
     if (look.category && !supportsCategory(collection.universe, look.category)) return false
     if (look.duo && !heldDuos.has(look.duo.id)) return false
-    // Frozen standard paintings remain available to the current edition until its separate cutover.
     if (collection.universe === 'farm-life' && look.kind === 'splash' && !look.category && !farmOutfitSplashSlot(look)) return false
     if (select) return select(look)
     return look.category ? categoryCharacters.has(look.category + '/' + keyOf(look.character)) : held.has(keyOf(look.character))
   }
   const before = new Map((remote?.looks ?? []).map((l) => [l.id, l]))
+  const preserveFarmCatalog = collection.universe === 'farm-life' && !select
   const damaged = new Set(collection.refused.filter((r) => r.kind === 'damaged').map((r) => r.id))
   const upload: ApprovedLook[] = [], looks: PublishedLook[] = [], withdrawn: string[] = []
   for (const look of current) {
@@ -381,6 +407,10 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
     if (!chosen(look)) {
       if (old && retired(old)) withdrawn.push(old.id)
       else if (old) looks.push(old)
+      continue
+    }
+    if (preserveFarmCatalog && old && !retired(old) && !retiredFarmArt(collection.universe, old)) {
+      looks.push(old)
       continue
     }
     if (!same) upload.push(look)
@@ -395,12 +425,22 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
   }
   const here = new Set(current.map((l) => l.id))
   const gone = [...before.values()].filter((l) => !here.has(l.id))
-  const kept = gone.filter((l) => !retired(l) && (damaged.has(l.id) || !chosen(l)))
-  withdrawn.push(...gone.filter((l) => retired(l) || (!damaged.has(l.id) && chosen(l))).map((l) => l.id))
+  const canWithdraw = (look: PublishedLook) => retired(look) ||
+    (!damaged.has(look.id) && chosen(look) &&
+      (collection.universe !== 'farm-life' || retiredFarmArt(collection.universe, look)))
+  const kept = gone.filter(look => !canWithdraw(look))
+  withdrawn.push(...gone.filter(canWithdraw).map(look => look.id))
   withdrawn.sort()
   // In the manifest's order, a kept look where its entry still is.
   const place = new Map(collection.order.map((id, i) => [id, i]))
-  const all = [...looks, ...kept].sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity))
+  const next = [...looks, ...kept]
+  const nextById = new Map(next.map(look => [look.id, look]))
+  const all = preserveFarmCatalog && remote
+    ? [...remote.looks.flatMap(look => {
+      const retained = nextById.get(look.id)
+      return retained ? [retained] : []
+    }), ...next.filter(look => !before.has(look.id))]
+    : next.sort((a, b) => (place.get(a.id) ?? Infinity) - (place.get(b.id) ?? Infinity))
   const head = { universe: collection.universe, title: collection.title, style: collection.style, revision: newest(collection.revision, remote?.revision) }
   const same = remote !== null && JSON.stringify({ ...head, looks: all }) === JSON.stringify({ universe: remote.universe, title: remote.title, style: remote.style, revision: remote.revision, looks: remote.looks })
   return {
@@ -458,7 +498,7 @@ export function publicationOf(collection: Collection, remote: UniverseIndex | nu
   const looks: LookFlag[] = collection.looks.map((look): LookFlag => {
     const old = there.get(look.id)
     if (old?.sha256 === look.sha256) return { id: look.id, image: look.image, state: 'published', sha256: look.sha256, publishedAt: old.publishedAt, path: old.path, note: null, ...from(look.collection, look.kind) }
-    if (old) return { id: look.id, image: look.image, state: 'changed', sha256: look.sha256, publishedAt: old.publishedAt, path: old.path, note: 'Approved again with another picture; a push replaces the published one.', ...from(look.collection, look.kind) }
+    if (old) return { id: look.id, image: look.image, state: 'changed', sha256: look.sha256, publishedAt: old.publishedAt, path: old.path, note: collection.universe === 'farm-life' ? 'Select this look to publish the approved replacement.' : 'Approved again with another picture; a push replaces the published one.', ...from(look.collection, look.kind) }
     return { id: look.id, image: look.image, state: 'unpublished', sha256: look.sha256, publishedAt: null, path: null, note: null, ...from(look.collection, look.kind) }
   })
   for (const r of collection.refused) {
@@ -473,7 +513,7 @@ export function publicationOf(collection: Collection, remote: UniverseIndex | nu
     destination: `gs://${bucket}/art/universes/${collection.universe}/`, site: SITE, checkedAt: now,
     publishedAt: remote?.publishedAt ?? null, revision: collection.revision, counts, looks,
     // Only a character held here can lose a look; one whose folder is elsewhere stays as published (P189).
-    withdrawable: [...there.values()].filter((l) => !listed.has(l.id) && !l.duo && held.has(keyOf(l.character)) &&
+    withdrawable: collection.universe === 'farm-life' ? [] : [...there.values()].filter((l) => !listed.has(l.id) && !l.duo && held.has(keyOf(l.character)) &&
       (!l.category || supportsCategory(collection.universe, l.category))).map((l) => l.id).sort(),
   }
 }
@@ -577,8 +617,8 @@ export const FLAGGED = { approved: 'approved', portraits: 'dialogue-portraits', 
 export function tagGalleries(universeDir: string, from: 'approved' | 'dialogue-portraits' | 'splash-art'): string[] {
   const changed: string[] = []
   const name = (folder: string, f: string) => (folder === from ? f : `../${folder}/${f}`)
-  // Each flagged folder sits two folders under the universes' root, where the shared flag script is kept.
-  if (write(join(universeDir, '..', FLAG_FILE), FLAG_SCRIPT)) changed.push(`../../${FLAG_FILE}`)
+  const flagFile = rosterSupportFile(universeDir, FLAG_FILE)
+  if (write(flagFile, FLAG_SCRIPT)) changed.push(slashed(relative(join(universeDir, from), flagFile)))
   const has = (folder: string) => existsSync(join(universeDir, folder, RECORD_SCRIPT))
   const looks = has(FLAGGED.approved), portraits = has(FLAGGED.portraits), splash = has(FLAGGED.splash)
   const pages: [string, string[]][] = [
@@ -588,13 +628,13 @@ export function tagGalleries(universeDir: string, from: 'approved' | 'dialogue-p
   ]
   for (const [folder, records] of pages) {
     const gallery = join(universeDir, folder, GALLERY)
-    if (records.length && existsSync(gallery) && write(gallery, withFlagTags(readFileSync(gallery, 'utf8'), `../../${FLAG_FILE}`, records))) changed.push(name(folder, GALLERY))
+    if (records.length && existsSync(gallery) && write(gallery, withFlagTags(readFileSync(gallery, 'utf8'), slashed(relative(dirname(gallery), flagFile)), records))) changed.push(name(folder, GALLERY))
   }
   // A character's own album (P174): her active version's page reads her record, one folder up.
   for (const study of characterStudies(universeDir)) {
     const gallery = join(study.versionDir, GALLERY)
     if (!existsSync(join(study.folder, RECORD_SCRIPT)) || !existsSync(gallery)) continue
-    const flag = slashed(relative(study.versionDir, join(universeDir, '..', FLAG_FILE)))
+    const flag = slashed(relative(study.versionDir, flagFile))
     if (write(gallery, withFlagTags(readFileSync(gallery, 'utf8'), flag, [`../${RECORD_SCRIPT}`]))) changed.push(slashed(relative(join(universeDir, from), gallery)))
   }
   return changed
@@ -614,6 +654,53 @@ export interface Remote {
   uploadFile(file: string, path: string, ifGeneration: string): boolean
   /** Every file under the universe, with its size and MD5 (base64), as the bucket reports them. */
   list(wanted?: readonly string[]): RemoteFile[]
+}
+
+/** Reuse exact published bytes and stage only hardlinks to the ignored local mirror. */
+export function uploadMissingMedia(remote: Remote, home: string, requested: readonly { id: string; path: string }[]): string[] {
+  if (!requested.length) return []
+  const root = realpathSync(home)
+  const candidates = requested.map(item => {
+    if (ownerPrivatePath(item.path) || item.path.split('/').some(part => !part || part.startsWith('.') || /[\\:\0]/.test(part))) {
+      throw new Error('Unsafe media staging path.')
+    }
+    const mirror = realpathSync(join(root, item.path)), within = relative(root, mirror)
+    if (!within || isAbsolute(within) || within === '..' || within.startsWith('..' + sep) || ownerPrivatePath(mirror)) {
+      throw new Error('Media staging source is outside the local mirror.')
+    }
+    return { ...item, mirror }
+  })
+  const existing = new Map(remote.list(candidates.map(file => file.path)).map(file => [file.path, file]))
+  const missing = candidates.filter(({ path, mirror }) => {
+    const known = existing.get(path)
+    if (!known) return true
+    const bytes = readFileSync(mirror)
+    if (known.bytes !== bytes.length || known.md5 !== md5(bytes)) {
+      throw new Error('A published object differs from its hash-named local mirror. The index was not changed.')
+    }
+    return false
+  })
+  if (!missing.length) return []
+  const stage = mkdtempSync(join(root, '.upload-'))
+  try {
+    let linked = 0
+    for (const { path, mirror } of missing) {
+      const to = join(stage, path)
+      mkdirSync(dirname(to), { recursive: true })
+      try {
+        linkSync(mirror, to)
+        linked++
+      } catch (error) {
+        if (!(error instanceof Error) || !('code' in error) || !['EXDEV', 'EPERM', 'ENOTSUP'].includes(String(error.code))) throw error
+        remote.uploadFile(mirror, path, '0')
+      }
+    }
+    if (linked) remote.uploadFolder(stage)
+  } finally {
+    if (relative(stage, realpathSync(stage)) !== '') throw new Error('Upload staging is outside the local mirror.')
+    rmSync(stage, { recursive: true, force: true })
+  }
+  return missing.map(file => file.id)
 }
 
 export interface PushResult {
@@ -677,13 +764,7 @@ export function push(universe: string, dir: string, mirrorDir: string, remote: R
     mkdirSync(dirname(to), { recursive: true })
     copyFileSync(join(dir, look.image), to)
   }
-  if (plan.upload.length) {
-    const stage = mkdtempSync(join(tmpdir(), 'art-push-'))
-    try {
-      for (const look of plan.upload) { const to = join(stage, publishedPath(look)); mkdirSync(dirname(to), { recursive: true }); copyFileSync(join(dir, look.image), to) }
-      remote.uploadFolder(stage)
-    } finally { rmSync(stage, { recursive: true, force: true }) }
-  }
+  result.uploaded = uploadMissingMedia(remote, home, plan.upload.map(look => ({ id: look.id, path: publishedPath(look) })))
   // Read back before the index says so: every look this machine holds is in the bucket at its size and MD5.
   const inBucket = new Map(remote.list([...local.keys()]).map((f) => [f.path, f]))
   for (const [path, look] of local) {
@@ -747,9 +828,9 @@ export const bucketRemote = (universe: string): Remote => remoteAt(`art/universe
 
 /** A folder of the app's bucket, `gs://uma-platform-content/<prefix>/`: a universe's looks (CA4), or a game's enemy looks
  *  (`enemy-art/<game>`, EA1). */
-export function remoteAt(prefix: string): Remote {
+export function remoteAt(prefix: string, bucket = BUCKET): Remote {
   if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(prefix)) throw new Error(`A bucket folder is lowercase names joined by slashes: ${prefix}`)
-  const base = `gs://${BUCKET}/${prefix}`
+  const base = `gs://${bucket}/${prefix}`
   const world = prefix === 'art/universes/farm-life' ? 'uma-farm'
     : prefix === 'art/universes/cyberpunk' || prefix === 'enemy-art/cyberpunk' ? 'uma-cyberpunk' : undefined
   return {
@@ -760,7 +841,10 @@ export function remoteAt(prefix: string): Remote {
       return body === null ? null : { text: body, generation }
     },
     uploadFolder(dir) { gcloud(['rsync', '--recursive', dir, base]) },
-    uploadFile(file, path, ifGeneration) { return gcloud(['cp', `--if-generation-match=${ifGeneration}`, file, `${base}/${path}`], ['precondition']) !== null },
+    uploadFile(file, path, ifGeneration) {
+      const cache = prefix.startsWith('art-private/') ? ['--cache-control=private,no-store'] : []
+      return gcloud(['cp', `--if-generation-match=${ifGeneration}`, ...cache, file, `${base}/${path}`], ['precondition']) !== null
+    },
     list(wanted = []) {
       const out = gcloud(['objects', 'list', `${base}/**`, '--format=json(name,size,md5_hash)'], ['missing'])
       const start = `${prefix}/`
@@ -772,10 +856,9 @@ export function remoteAt(prefix: string): Remote {
       const paths = wanted.filter(path => !existing.has(path))
       if (!paths.length) return files
       const result = execFileSync(process.execPath, [fileURLToPath(new URL('./relocated-art.mjs', import.meta.url))], {
-        input: JSON.stringify({ world, prefix, bucket: BUCKET, paths }), encoding: 'utf8', maxBuffer: 16 * 2 ** 20,
+        input: JSON.stringify({ world, prefix, bucket, paths }), encoding: 'utf8', maxBuffer: 16 * 2 ** 20,
       })
       return files.concat(JSON.parse(result) as RemoteFile[])
     },
   }
 }
-import { farmOutfitSplashSlot, farmWardrobeRevision, matchesFarmOutfitBase, pinnedFarmOutfitSplash } from './farm-outfit-splashes.mjs'

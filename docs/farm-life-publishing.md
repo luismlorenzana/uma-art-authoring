@@ -2,58 +2,39 @@
 
 Run from `uma-art-authoring` with the sibling `uma-platform` checkout and the existing scoped Google Cloud CLI configuration. Keep plans, staged releases, and readback evidence under ignored `content/`. Replace the example character keys and numeric master-data IDs with the approved selections.
 
-## Standard outfit-date splashes
-
-The active standard set has one slot per regular outfit. Use the Platform
-[outfit-date packet](https://github.com/luismlorenzana/uma-platform/tree/main/docs/authoring/farm-life-splash-art).
-Use `date-look-<outfit>` as the local ID and the same outfit key as the approved base. Mark the exact fresh
-full-body base row with `wardrobeRevision: "farm-outfit-dates-v1"` after owner approval. Give the splash row
-`sourceBaseSha256` from that approved base PNG and record the source reference in the generation record
-with role `fresh-outfit-base`. The splash must have its own exact-image approval. Publish the matching base
-and splash together so Platform can verify the pairing.
-
-The Kimono slot can serve both confession beats. Meeting uses the dialogue portrait. Previously approved event
-paintings are historical. Keep their files and receipts available to retained editions. Household visits use the regular Spring slot. The wedding night uses the regular Wedding slot. Shared duo splashes use their own collection.
-
-## Reconcile a ranked release batch
-
-For a five-town release, use the [accepted Farm roster and franchise tags](farm-character-authoring.md). Map
-each selected Ranker identity to its Farm `storyId`. Check the standard scene and walking sprite review batches
-alongside the active albums. Draft albums can still display an empty earlier selection after finished files land
-in a batch. Record which required sets have verified files, exact owner approval, an active selection,
-a published catalog entry, and a game bundle.
-
-For the five standard scenes, match the selected scene key, revision and PNG hash to both its study and the batch approval. For walking sprites, match the chosen version to the batch receipt, the actor's approval record and the active album pointer. Verify the exact PNG hashes and sheet dimensions. Check Spring, Farm Work, and Pajamas. Each has a standing sheet and four direction strips. Copy approved batches into a staging input that the normal publisher reads, preserving the original hashes and actor bindings. Read the selected hashes back from the Farm gallery after publication.
-
-For a five-town tier, hand the approved assets and exact hash receipt to the Farm tier packer. Check the scoped
-master, thumbnails, full-size replays, and all three runtime walking wardrobes under the Farm `storyId` values.
-Use the edition's candidate checks and production pointer. [Farm tier release packet](https://github.com/luismlorenzana/uma-farm/blob/feat/farm-tier-release/docs/handoff/tasks/farm-tier-releases.md)
-
 ## Publish to Character Art
+
+Resolve the approved actors by stable ID and match their current franchise board using the
+[installed index and gallery](workflows/authoring.md#verify-the-ranker-placement). Tier 1–4 defines the official
+Farm art queue. The delivery scope is the exact owner-authorized `--only` selection and its game bindings.
+Verify the published board/category and numeric master-data ID where the Farm release uses one.
 
 Check each character's `active-study.json`, wardrobe approval hashes, dialogue recipe and approval record, and splash study before pushing. The active portrait manifest needs collection-level `approval.status: approved` and `approval.by: owner`, even when `ownerApproved` and every state flag are already true. Set this metadata from the recorded owner approval and link the existing approval record. Keep all approved PNG, face, and crop hashes intact.
 
 ```powershell
 $keys = 'harbor-runner,orchard-scout'
 
-pnpm run publish farm-life "--only=$keys" --no-release --dry-run
-pnpm run publish farm-life "--only=$keys" --portraits --no-release --dry-run
+pnpm run publish uma-farm "--only=$keys" --no-release --dry-run
+pnpm run publish uma-farm "--only=$keys" --portraits --no-release --dry-run
 ```
 
-Review both plans. The first matches the normalized Character Art character name or look ID and includes outfits and splash PNGs. The portrait pass matches the character IDs in the portrait recipe, normally the local character folder keys. Verify the keys in each plan if their spellings differ. Use the [expression workflow](farm-life-expressions.md) and `pnpm farm:expressions check --manifest <selected-manifest> --actor <farm-story-id> --exceptions <local-report> --approved` to check the selected reviews for an audited Uma. The ten standard looks start at 106 reviews. Derive expected state counts from the selected looks, scene requirements and existing approval records. Keep exact hash/pixel verification and investigate missing or refused assets before publishing.
+Review both plans. The first matches the normalized Character Art character name or look ID and includes standard outfits and splash PNGs. The portrait pass matches the character IDs in the existing release recipe, normally the local character folder keys. Verify the keys in each plan if their spellings differ. Use the selected release manifest for the expected artifact count and verify each approved hash before publishing. Author and approve new local expressions through the [face emote workflow](workflows/face-emotes.md).
+
+Use the normal Spring and Wedding slots. Keep the approval and base association for every outfit-date splash.
+Publish the matching regular base and splash together for each selected actor.
 
 ```powershell
-pnpm run publish farm-life "--only=$keys" --no-release
-pnpm run publish farm-life "--only=$keys" --portraits --no-release
+pnpm run publish uma-farm "--only=$keys" --no-release
+pnpm run publish uma-farm "--only=$keys" --portraits --no-release
 ```
 
 Save the live `art/universes/farm-life/index.json` and `art/universes/farm-life/portraits/index.json` from the Character Art bucket before the upload. Run the passes in order and stop on a nonzero exit. Each pass checks the uploaded bytes and updates its index last. Read both indexes back and verify the selected entries against their approved SHA-256 values and expected counts. Compare the unselected entries with the saved indexes.
 
-Keep `--no-release` on both passes for a selected-character release. `--only` scopes the Character Art upload. The automatic Farm master-data release repacks the full published roster, which can produce different profile encodings even when the original PNG and crop are unchanged.
+Keep `--no-release` on both passes for a selected-character release. `--only` scopes the Character Art upload.
+Farm keeps existing published rows when local sources are absent, except retired Farm night art. An unscoped push can add approved looks.
+Use `--only` to publish an approved replacement for an existing look. The automatic Farm master-data release repacks the full published roster, which can produce different profile encodings even when the original PNG and crop are unchanged.
 
-## Windows launcher for the shared master-data release
-
-Use the steps below for the existing single-town Farm channel. Follow the tier release packet for five-town editions.
+## Windows launcher for Platform commands
 
 The art repo's publisher already launches `gcloud.cmd` on Windows. If the sibling release tools call `execFile('gcloud', …)` and report `ENOENT`, use a per-session Node preload until those tools support Windows directly. A second Windows issue is `cmd.exe`'s command-line limit on large multi-file copies. The preload below batches the Platform tools' `storage cp` calls to a directory and keeps conditional writes and single-object copies intact.
 
@@ -149,7 +130,7 @@ pnpm --dir $platform portraits:pack farm-life
 pnpm --dir $platform illustrations:pack farm-life
 ```
 
-For an outfit-date edition, pack the illustration family in its working release directory. Platform sets the scene ID and moment from the exact `date-look-<outfit>` slot and checks the approved base hash. The older Farm moments map belongs to retained release history. Routine `art:release farm-life` carries the current illustration family forward during portrait publishing.
+The illustration packer expects `uma-platform/content/authoring/illustrations/farm-life.json`. If it is missing, compare the Farm brief's `scene-set.json` defaults with the existing `latest` illustration manifests. The scene ID takes precedence, with the next unused slot for its outfit as the fallback. Restore explicit overrides for any live scene whose moment differs from that default. If all live moments match the defaults, use `{"universe":"farm-life","moments":{}}`. Keep an existing map and its overrides.
 
 Stage a fresh release input whose `dialoguePortraits` and `illustrations` maps contain only the selected numeric master-data IDs from their `character.json` files. Keep each character manifest and every picture it references. The families-only publisher will merge those maps into the live `latest` art index. The example below uses the existing release helpers to bind the staged files to their hashes. The staging manifest retains set metadata for schema validation. The live release supplies the actual master sets.
 
@@ -282,16 +263,4 @@ if ($LASTEXITCODE -ne 0) { throw 'Profile publication failed' }
 
 The game-client readback downloads and validates the release's images and can take several minutes. To speed it up, download the exact candidate objects from the release bucket in batches with `gcloud storage cp --read-paths-from-stdin`. Put them at their bucket-relative paths under a private directory. Pass that directory as `--local` to `release:check` and leave the channel pointers live so the checker reads the actual candidate and latest versions.
 
-After promotion, read `latest` again and verify each selected character's dialogue manifest, expected approved outfit-date slots and profile thumbnails. Check that the selected Spring and Wedding art matches the fresh bases. The profiles command builds the full Character Art profile index from that release. For a selected-only thumbnail upload, use the existing Platform `buildProfilesIndex` helper with the selected characters' dialogue manifests from the promoted release. Verify the thumbnail bytes against that release and merge the selected rows into the live profile index. Verify the uploaded objects before updating the index with its generation precondition, then read the index back. Record the new and previous release versions and the selected character IDs in the private handoff.
-
-## Stage a standard Farm wardrobe
-
-Use the actor's stable Ranker ID and the existing `BASE01` through `BASE10` order. For each approved selection,
-record the source PNG, dimensions, exact SHA-256 and approval date. A splash references her exact current base,
-the PNG used during rendering, and the checked provenance record. Record an approved derived fitting as a fitting.
-Keep the illustrated outfit scope in the local selection.
-
-Run `pnpm farm:wardrobe <selection.json> <new ignored content directory>` with Uma Platform available through
-`UMA_PLATFORM_ROOT` or the sibling checkout. The command verifies PNGs and writes an ordered index and review page.
-Use `--complete` to require a painting in every specified illustrated slot. A staged selection may be reviewed
-while other paintings are still awaiting approval. Use `--resume` to continue the same interrupted staging directory before its catalog has been written.
+After promotion, read `latest` again and verify each selected character's dialogue manifest, the selected regular outfit-date splashes, and profile thumbnails. Check the Spring and Wedding slots and their matching bases. The profiles command builds the full Character Art profile index from that release. For a selected-only thumbnail upload, use the existing Platform `buildProfilesIndex` helper with the selected characters' dialogue manifests from the promoted release. Verify the thumbnail bytes against that release and merge the selected rows into the live profile index. Verify the uploaded objects before updating the index with its generation precondition, then read the index back. Record the new and previous release versions and the selected character IDs in the private handoff.

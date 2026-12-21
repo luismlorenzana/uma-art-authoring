@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Farm expression review</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f6efeb;
+      --panel: #fffaf7;
+      --ink: #2e2025;
+      --muted: #64545e;
+      --line: #dfd2cb;
+      --accent: #584574;
+      --lilac: #ede3f3;
+      --portrait-width: 300px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0 auto;
+      max-width: 74rem;
+      padding: 2rem clamp(1rem, 4vw, 3rem) 4rem;
+      color: var(--ink);
+      background: var(--paper);
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(1.85rem, 4vw, 2.75rem); line-height: 1.15; }
+    h2 { font-size: 1.25rem; }
+    a { color: var(--accent); text-underline-offset: .16em; }
+    button, select { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    header, main, .section { display: grid; gap: 1rem; }
+    header { gap: .45rem; margin-bottom: 1.5rem; }
+    .context, .muted { color: var(--muted); }
+    .links, .counts, .controls { display: flex; flex-wrap: wrap; gap: .55rem 1rem; align-items: center; }
+    .section { padding: clamp(.9rem, 3vw, 1.5rem); background: var(--panel); border: 1px solid var(--line); border-radius: .75rem; }
+    .controls label { display: grid; gap: .25rem; font-size: .87rem; font-weight: 650; }
+    .controls .toggle { display: flex; gap: .45rem; align-items: center; align-self: end; min-height: 2.75rem; }
+    input[type="checkbox"] { accent-color: var(--accent); width: 1.1rem; height: 1.1rem; }
+    select { min-height: 2.75rem; max-width: 100%; padding: .35rem .55rem; border: 1px solid #a593a4; border-radius: .4rem; background: #fff; }
+    .pair { display: flex; gap: .85rem; overflow-x: auto; padding-bottom: .3rem; }
+    figure { margin: 0; flex: 0 0 min(var(--portrait-width), calc((100% - .85rem) / 2)); min-width: 0; }
+    .pair.native figure { flex-basis: 525px; }
+    .portrait { position: relative; display: grid; place-items: center; aspect-ratio: 525 / 700; overflow: hidden; background: #f1e9e2; }
+    .portrait img { position: absolute; display: block; width: 100%; height: auto; }
+    .portrait .mask { width: calc(224 / 525 * 100%); opacity: .55; pointer-events: none; }
+    .placeholder { padding: .6rem; text-align: center; color: var(--muted); font-size: .87rem; }
+    figcaption { display: grid; gap: .15rem; padding: .55rem .65rem; background: var(--lilac); }
+    figcaption a, .status { font-size: .88rem; }
+    .evidence { display: grid; gap: .45rem; }
+    dl { display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr); gap: .25rem .85rem; margin: 0; font-size: .88rem; }
+    dt { color: var(--muted); }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    .counts span { padding: .17rem .5rem; background: var(--lilac); border-radius: .3rem; font-size: .88rem; }
+    details { border-top: 1px solid var(--line); }
+    summary { cursor: pointer; padding: .65rem .2rem; font-weight: 650; }
+    table { width: 100%; border-collapse: collapse; font-size: .93rem; }
+    th, td { padding: .45rem .45rem; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    td button { min-height: 2rem; padding: .15rem .35rem; border: 1px solid transparent; border-radius: .3rem; background: transparent; color: var(--accent); text-decoration: underline; cursor: pointer; }
+    button[aria-current="true"] { background: var(--lilac); border-color: #b9a6c2; }
+    @media (max-width: 38rem) {
+      body { padding-top: 1.25rem; }
+      dl { grid-template-columns: 1fr; gap: .1rem; }
+      dd { margin-bottom: .35rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Facial expression review</h1>
+    <p id="context" class="context"></p>
+    <nav id="files" class="links" aria-label="Batch files" hidden></nav>
+  </header>
+  <main>
+    <section class="section" aria-labelledby="compare-title">
+      <h2 id="compare-title">Compare portraits</h2>
+      <div class="controls">
+        <label>Outfit <select id="outfit"></select></label>
+        <label>Expression <select id="expression"></select></label>
+        <label>Compare with <select id="reference"></select></label>
+        <label>Size <select id="size">
+          <option value="300">Dialogue · 300 px</option>
+          <option value="240">Phone · 240 px</option>
+          <option value="525">Native · 525 px</option>
+        </select></label>
+        <label class="toggle"><input id="show-mask" type="checkbox" disabled> Show mask</label>
+      </div>
+      <div id="pair" class="pair" role="region" aria-label="Side-by-side portraits" tabindex="0">
+        <figure>
+          <div class="portrait"><p class="placeholder">Portrait PNG needed</p><img width="525" height="700" alt="" hidden></div>
+          <figcaption><strong></strong><span class="status"></span><a hidden>Open exact PNG</a></figcaption>
+        </figure>
+        <figure>
+          <div class="portrait"><p class="placeholder">Portrait PNG needed</p><img width="525" height="700" alt="" hidden><img class="mask" width="224" height="224" alt="" hidden></div>
+          <figcaption><strong></strong><span class="status"></span><a hidden>Open exact PNG</a></figcaption>
+        </figure>
+      </div>
+      <div class="evidence" aria-labelledby="evidence-title">
+        <h3 id="evidence-title">Review evidence</h3>
+        <p id="note" hidden></p>
+        <div id="evidence-links" class="links" hidden></div>
+        <dl id="hashes" hidden></dl>
+      </div>
+    </section>
+    <section class="section" aria-labelledby="batch-title">
+      <h2 id="batch-title">Batch checklist</h2>
+      <p id="review-scope" class="muted" hidden></p>
+      <div id="counts" class="counts"></div>
+      <div id="batch"></div>
+    </section>
+  </main>
+
+  <!-- Fill in this JSON in the candidate copy. Keep one row for each planned state.
+       Use file paths relative to this page. Empty paths and hashes are placeholders.
+       Use missing, pending, revision, fit-checked, approved, or carried for status.
+       Set referenceOutfit to the outfit label for the owner’s review set.
+       Use fit-checked for compositions with verified fit that await the batch verdict.
+       Mark an extra reference composition with previewOnly: true.
+       Approved and carried statuses come from the exact recorded owner verdict.
+       position is the mask tile's top-left pixel on the 525 × 700 neutral base.
+       Optional notes identify the visible feature or scene beat to review. -->
+  <script type="application/json" id="review-data">
+  {
+    "actor": "Actor name",
+    "version": "v001",
+    "referenceOutfit": "Spring",
+    "files": { "plan": "", "manifest": "", "verification": "" },
+    "outfits": [
+      {
+        "label": "Spring",
+        "source": "",
+        "neutral": { "status": "missing", "image": "", "sha256": "" },
+        "expressions": [
+          {
+            "label": "Happy",
+            "status": "missing",
+            "image": "",
+            "sha256": "",
+            "face": "",
+            "faceSha256": "",
+            "mask": "",
+            "maskSha256": "",
+            "position": null,
+            "note": ""
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <script>
+    const get = id => document.getElementById(id);
+    const data = JSON.parse(get('review-data').textContent);
+    const labels = {
+      missing: 'Needed',
+      pending: 'Awaiting owner review',
+      revision: 'Needs revision',
+      'fit-checked': 'Fit checked',
+      approved: 'Approved',
+      carried: 'Approval carried forward'
+    };
+    const outfits = data.outfits.map(outfit => ({
+      ...outfit, states: [{ ...outfit.neutral, label: 'Neutral' }, ...outfit.expressions]
+    }));
+    const referenceOutfit = outfits.findIndex(outfit => outfit.label === data.referenceOutfit);
+    const initialOutfit = Math.max(referenceOutfit, 0);
+    const outfitSelect = get('outfit'), expression = get('expression'), reference = get('reference');
+    const pair = get('pair'), size = get('size'), showMask = get('show-mask');
+    const [left, right] = pair.querySelectorAll('figure');
+    const mask = right.querySelector('.mask');
+
+    function element(tag, text) {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      return node;
+    }
+
+    function localPath(path) {
+      if (typeof path !== 'string' || !path.trim() || /^(?:[\\/]|[a-z][a-z0-9+.-]*:)/i.test(path.trim())) return '';
+      try {
+        const url = new URL(path.trim(), location.href);
+        const segments = decodeURIComponent(url.pathname).toLowerCase().split(/[\\/]+/);
+        const reserved = ['owner-private', 'owner-only', 'private-variants', 'private-art-outbox', 'art-private'];
+        return url.origin === location.origin && url.protocol === location.protocol &&
+          !segments.some(segment => reserved.includes(segment) || segment.includes('.private.')) ? url.href : '';
+      } catch {
+        return '';
+      }
+    }
+
+    function links(id, entries) {
+      const container = get(id);
+      const items = [];
+      for (const [title, path] of entries) {
+        const href = localPath(path);
+        if (!href) continue;
+        const link = element('a', title);
+        link.href = href;
+        items.push(link);
+      }
+      container.replaceChildren(...items);
+      container.hidden = !items.length;
+    }
+
+    function options(control, values, selected = 0) {
+      control.replaceChildren(...values.map(({ label }, i) => new Option(label, i)));
+      control.value = String(selected);
+    }
+
+    function status(state) {
+      return Object.hasOwn(labels, state.status) ? labels[state.status] : labels.missing;
+    }
+
+    function portrait(figure, state) {
+      const image = figure.querySelector('img');
+      const placeholder = figure.querySelector('.placeholder');
+      const link = figure.querySelector('a');
+      const src = localPath(state.image);
+      figure.querySelector('strong').textContent = state.label;
+      figure.querySelector('.status').textContent = status(state);
+      if (src) {
+        image.src = src;
+        image.alt = state.label + ' portrait';
+        link.href = src;
+      } else {
+        image.removeAttribute('src');
+        link.removeAttribute('href');
+      }
+      image.hidden = link.hidden = !src;
+      placeholder.hidden = Boolean(src);
+    }
+
+    function evidence(outfit, state, withPosition) {
+      const note = get('note');
+      note.textContent = state.note ?? '';
+      note.hidden = !note.textContent;
+      links('evidence-links', [
+        ['Full-body source', outfit.source], ['Face layer PNG', state.face], ['Mask PNG', state.mask]
+      ]);
+      const entries = [
+        ['Neutral SHA-256', outfit.neutral.sha256], ['Selected PNG SHA-256', state.sha256],
+        ['Face SHA-256', state.faceSha256], ['Mask SHA-256', state.maskSha256],
+        ['Face placement', withPosition ? state.position.x + ', ' + state.position.y + ' px' : '']
+      ];
+      const hashes = get('hashes');
+      hashes.replaceChildren(...entries.filter(([, value]) => value).flatMap(([label, value]) => [
+        element('dt', label), element('dd', value)
+      ]));
+      hashes.hidden = !hashes.children.length;
+    }
+
+    function update() {
+      const outfit = outfits[Number(outfitSelect.value)];
+      const state = outfit.states[Number(expression.value)];
+      portrait(left, outfit.states[Number(reference.value)]);
+      portrait(right, state);
+      const position = state.position;
+      const placed = Number.isInteger(position?.x) && Number.isInteger(position?.y);
+      const maskUrl = localPath(state.mask);
+      showMask.disabled = !placed || !maskUrl || !localPath(state.image);
+      mask.hidden = showMask.disabled || !showMask.checked;
+      if (mask.hidden) {
+        mask.removeAttribute('src');
+      } else {
+        mask.src = maskUrl;
+        mask.style.left = position.x / 525 * 100 + '%';
+        mask.style.top = position.y / 700 * 100 + '%';
+      }
+      evidence(outfit, state, placed);
+      for (const button of get('batch').querySelectorAll('button')) {
+        button.setAttribute('aria-current', String(button.dataset.outfit === outfitSelect.value && button.dataset.state === expression.value));
+      }
+    }
+
+    function selectOutfit(outfitIndex, stateIndex) {
+      outfitSelect.value = String(outfitIndex);
+      const states = outfits[outfitIndex].states;
+      options(expression, states, stateIndex);
+      options(reference, states);
+      update();
+    }
+
+    get('context').textContent = data.actor + ' · ' + data.version;
+    links('files', [['Review plan', data.files.plan], ['Portrait manifest', data.files.manifest], ['Pixel verification', data.files.verification]]);
+    options(outfitSelect, outfits);
+    if (referenceOutfit >= 0) {
+      const scope = get('review-scope');
+      scope.textContent = outfits[referenceOutfit].label + ' is the owner review set. Other outfits list their fit checks and any states needing attention.';
+      scope.hidden = false;
+    }
+    const counts = new Map(Object.values(labels).map(label => [label, 0]));
+    outfits.forEach((outfit, outfitIndex) => {
+      const details = document.createElement('details');
+      details.open = outfitIndex === initialOutfit;
+      const role = outfitIndex === referenceOutfit ? ' · Owner review' : '';
+      details.append(element('summary', outfit.label + role + ' · ' + outfit.states.length + ' states'));
+      const table = document.createElement('table');
+      table.setAttribute('aria-label', outfit.label + ' expression review states');
+      const headings = table.createTHead().insertRow();
+      for (const label of ['Expression', 'Review status']) {
+        const th = element('th', label);
+        th.scope = 'col';
+        headings.append(th);
+      }
+      const rows = table.createTBody();
+      outfit.states.forEach((state, stateIndex) => {
+        const label = status(state);
+        counts.set(label, counts.get(label) + 1);
+        const row = rows.insertRow();
+        const button = element('button', state.label);
+        button.type = 'button';
+        button.dataset.outfit = outfitIndex;
+        button.dataset.state = stateIndex;
+        button.addEventListener('click', () => {
+          selectOutfit(outfitIndex, stateIndex);
+          expression.focus();
+        });
+        row.insertCell().append(button);
+        row.insertCell().textContent = state.previewOnly ? label + ' · Reference preview' : label;
+      });
+      details.append(table);
+      get('batch').append(details);
+    });
+    for (const [label, count] of counts) {
+      if (count) get('counts').append(element('span', count + ' ' + label.toLowerCase()));
+    }
+    outfitSelect.addEventListener('change', () => selectOutfit(Number(outfitSelect.value), 0));
+    for (const control of [expression, reference, showMask]) control.addEventListener('change', update);
+    size.addEventListener('change', () => {
+      pair.style.setProperty('--portrait-width', size.value + 'px');
+      pair.classList.toggle('native', size.value === '525');
+    });
+    selectOutfit(initialOutfit, outfits[initialOutfit].states.length > 1 ? 1 : 0);
+  </script>
+</body>
+</html>

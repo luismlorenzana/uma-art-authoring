@@ -5,8 +5,9 @@
 import { enemiesDir, enemyPrefix, enemyStatus, enemyUniverses } from './enemies.js'
 import { approvedDir, authoring, bucketRemote, isUniverse, remoteAt, status, universesIn } from './lib.js'
 import { portraitsDir, portraitStatus, portraitUniverses } from './portraits.js'
+import { universeId } from './workspace-layout.mjs'
 
-const named = process.argv.slice(2).filter((a) => a !== '--' && !a.startsWith('--'))
+const named = [...new Set(process.argv.slice(2).filter(a => !a.startsWith('--')).map(id => universeId(id) ?? id))]
 const all = universesIn()
 const universes = named.length ? named : all
 if (universes.length === 0) throw new Error(`No approved collection in ${authoring}.`)

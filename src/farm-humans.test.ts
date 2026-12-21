@@ -1,14 +1,13 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { expect, test } from 'vitest'
-import { prepareFarmHumans } from './farm-humans.js'
 import { approvedFarmTranslationBase } from './farm-sections.js'
 import { galleryPage } from './gallery-pages.js'
 import { digest } from './private-art.js'
 
-test('keeps Farm Human references until an approved baseline appears in Character Art', () => {
-  const work = mkdtempSync(join(tmpdir(), 'farm-humans-')), cyberpunk = join(work, 'cyberpunk'), farm = join(work, 'farm-life')
+test('shows Farm Human original references and validates the exact approved downstream base', () => {
+  const work = mkdtempSync(join(tmpdir(), 'farm-humans-')), farm = join(work, 'farm-life')
   mkdirSync(farm)
   const write = (root: string, name: string, data: unknown) => {
     const file = join(root, name)
@@ -22,33 +21,28 @@ test('keeps Farm Human references until an approved baseline appears in Characte
   png.write('IHDR', 12)
   png.writeUInt32BE(2, 16)
   png.writeUInt32BE(3, 20)
-  write(cyberpunk, folder + '/references/art.webp', original)
-  write(cyberpunk, folder + '/character.json', {
-    id: 'fern-guide', references: [{ kind: 'art', file: 'references/art.webp', sha256: digest(original) }],
+  write(farm, folder + '/references/art.webp', original)
+  write(farm, folder + '/references/profile.webp', Buffer.from('fixture profile'))
+  write(farm, folder + '/character.json', {
+    id: 'fern-guide', references: [{ kind: 'art', file: 'references/art.webp', sha256: digest(original) },
+      { kind: 'face', file: 'references/profile.webp' }],
   })
-  write(cyberpunk, 'enemies/approved/pilot.png', png)
-  write(cyberpunk, 'enemies/approved/manifest.json', { assets: [{
-    id: 'fern-pilot', unitId: 'fern-guide', look: 'combat-station', image: 'pilot.png', sha256: digest(png),
-    width: 2, height: 3, approval: { status: 'approved', by: 'owner' },
-  }] })
-  write(cyberpunk, 'cast/ranker-albums.json', {
+  write(farm, 'enemies/cast/ranker-albums.json', {
     schemaVersion: 1, kind: 'ranker-albums', revision: 1, publishedAt: '2026-01-01',
     albums: { bosses: [{ folder, key: 'fern-guide', identity: 'fern-guide', name: 'Fern Guide', tier: 'T1', spot: 1 }] },
   })
+  write(farm, folder + '/active-study.json', { schemaVersion: 1, activeVersion: 'v001' })
 
-  expect(prepareFarmHumans({ work })).toMatchObject({ ranked: 1, sourcePairs: 1, copiedImages: 0 })
   write(farm, folder + '/v001/test.png', png)
   const manifest = { fullBodyAssets: [{ id: 'test', outfit: 'garden-coat', title: 'Garden Coat Study', image: 'test.png' }] }
   write(farm, folder + '/v001/manifest.json', manifest)
-  expect(prepareFarmHumans({ work, check: true }).changedFiles).toBe(0)
-  expect(JSON.parse(readFileSync(join(farm, folder, 'v001/manifest.json'), 'utf8'))).toEqual(manifest)
 
   const render = (url: string) => galleryPage({ work, art: '', enemy: '' }, url, new URLSearchParams())
   expect(render('/gallery/farm-life')).toContain('/character-art/uma-farm/human')
   const member = render('/gallery/farm-life/human-umas/fern-guide')
   expect(member).toContain('Garden Coat Study')
-  expect(member).toContain('Cyberpunk pilot suit')
-  expect(member).toContain('Original reference')
+  expect(member).toContain('Original profile portrait')
+  expect(member).toContain('Original full-body reference')
 
   const baseline = {
     id: 'spring-base', unitId: 'fern-guide', outfit: 'spring', title: 'Spring Baseline', image: 'spring.png',
@@ -58,8 +52,8 @@ test('keeps Farm Human references until an approved baseline appears in Characte
   write(farm, folder + '/active-study.json', { schemaVersion: 1, activeVersion: 'v002' })
   write(farm, folder + '/v002/manifest.json', { fullBodyAssets: [baseline] })
   const pending = render('/gallery/farm-life/human-umas/fern-guide')
-  expect(pending).toContain('Spring Baseline')
-  expect(pending).toContain('Authoring references')
+  expect(pending).toContain('<strong>Spring</strong>')
+  expect(pending).toContain('Original references')
 
   const routes = ['expressions', 'splash-art', 'sprites'].map(section =>
     `/character-art/uma-farm/human/fern-guide/${section}`)
@@ -69,16 +63,15 @@ test('keeps Farm Human references until an approved baseline appears in Characte
   }
 
   write(farm, folder + '/active-study.json', { schemaVersion: 1, activeVersion: 'v002', ownerApproved: true })
+  write(farm, folder + '/v002/summer.png', png)
   write(farm, folder + '/v002/manifest.json', { fullBodyAssets: [{ ...baseline, ownerApproved: true,
     approval: { status: 'approved', by: 'owner', on: '2026-01-02', sha256: digest(png) },
-  }] })
+  }, { ...baseline, id: 'summer-base', outfit: 'summer', image: 'summer.png' }] })
   const approved = render('/gallery/farm-life/human-umas/fern-guide')
-  expect(approved).toContain('Spring Baseline')
+  expect(approved).toContain('<strong>Spring</strong>')
   expect(approved).toContain('>Approved</span>')
-  expect(approved).not.toContain('Authoring references')
+  expect(approved).toContain('<summary>Original references</summary>')
   expect(approved).not.toContain('Cyberpunk pilot suit')
-  expect(approved).not.toContain('Original reference')
-  expect(prepareFarmHumans({ work, check: true }).changedFiles).toBe(0)
   expect(approvedFarmTranslationBase(join(farm, folder), 'fern-guide')).toMatchObject({ version: 'v002', sha256: digest(png) })
   for (const route of routes) {
     const page = render(route)

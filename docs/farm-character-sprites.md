@@ -1,8 +1,8 @@
 # Farm Character Sprites
 
-Character Sprites is a separate tab inside each Farm character album. Use the [accepted tier roster and franchise
-tags](farm-character-authoring.md) to select a five-town batch. For each actor, resolve the existing identity and
-approved Farm art before authoring a sprite.
+Character Sprites is a separate tab inside each Farm character album. Work from the actor's current album and
+approved Farm art. The category preparation tool uses the existing 50-character role-album cast and creates
+starter metadata. The four-tier franchise roster is listed in the [Farm intake guide](farm-character-authoring.md#ranker-and-the-authoring-queue).
 
 ## Prepare and check
 
@@ -12,22 +12,21 @@ pnpm farm:categories --category character-sprites
 pnpm farm:categories --category character-sprites --check
 ```
 
-The private workspace is `content/authoring/character-universes/farm-life/categories/character-sprites/`:
+The private workspace is `content/uma-farm/roster/categories/character-sprites/`:
 
 - `approved/manifest.json` holds promoted selections; it starts with an empty `assets` list.
-- `characters/<key>/brief.md` links the existing character record and describes the sprite workflow.
-- `characters/<key>/active-study.json` starts on `v001` with `ownerApproved: false`.
-- `characters/<key>/v001/manifest.json` starts with the character-name mapping and an empty `fullBodyAssets` list.
+- `actors/<actor-id>/categories/character-sprites/brief.md` links the existing character record and describes the sprite workflow.
+- `actors/<actor-id>/categories/character-sprites/active-study.json` starts on `v001` with `ownerApproved: false`.
+- `actors/<actor-id>/categories/character-sprites/v001/manifest.json` starts with the character-name mapping and an empty `fullBodyAssets` list.
 
-The folder command prepares metadata for the existing 50-character Uma gallery roster and preserves every brief,
-active pointer and manifest. `--check` reports missing preparation files without writing them. New attempts use
-`v002/`, `v003/` and subsequent versions.
+Preparation requires all 50 role-album cast entries and preserves every existing brief, active pointer and manifest. `--check`
+reports missing preparation files without writing them. New attempts use `v002/`, `v003/` and subsequent versions.
 Keep the active approved selection while developing a correction and preserve earlier studies and approval evidence.
 
 ## Author and review
 
-For an imported actor, resolve the owner-approved Farm design through the
-[outside-character handoff](farm-character-authoring.md#outside-character-intake) and work in that actor's sprite section.
+For a Human, Elf, Devil, or Angel actor, resolve the owner-approved Farm design through the
+[outside-character handoff](farm-character-authoring.md#outside-character-intake) and work in that role's sprite section.
 
 Use the character's existing owner-approved Farm designs as references. Record the intended pose, direction, native
 canvas size, transparency and any frame-grid layout before authoring. This category does not establish a particular
@@ -44,16 +43,11 @@ After approval, set the exact version's active pointer to `ownerApproved: true`.
 replace each asset's approval and hash checks. Existing unapproved or damaged assets cannot become published by
 moving them into this folder.
 
-When the owner approves a ranked batch, retain the batch receipt and its exact version and sheet hashes. Record the
-matching approval and active pointer in each album. Use the pinned Ranker identity to locate the sprite study, including
-the `character-sprites/` folder inside newly registered franchise albums. The batch review and its exported sheets can
-exist before those albums have a selected version. See [ranked release reconciliation](farm-life-publishing.md#reconcile-a-ranked-release-batch).
-
 ## Publish into Uma Platform
 
 ```text
-pnpm run publish farm-life --category character-sprites --only pilot-one --dry-run
-pnpm run publish farm-life --category character-sprites --only pilot-one
+pnpm run publish uma-farm --category character-sprites --only pilot-one --dry-run
+pnpm run publish uma-farm --category character-sprites --only pilot-one
 ```
 
 Use real character keys in place of the invented example. Run the live command only on the owner's publishing
@@ -67,7 +61,6 @@ images under a separate **Character Sprites** section on the matching character/
 and alternate outfit identities keep their existing identity matching. Empty categories do not create a Platform
 section until an approved image has been published.
 
-The category command stops at Platform Character Art. For five-town game delivery, pack Spring, Farm Work,
-and Pajamas for each selected actor. Each runtime wardrobe uses 64 × 88 cells with standing and four-direction
-walking art. Bind the exported sheets and packed bundle to the Farm `storyId` and verify the result in town, on
-the farm, and indoors. See the [ranked release runbook](farm-life-publishing.md#reconcile-a-ranked-release-batch).
+The category command stops at Platform Character Art. It does not run Farm's automatic master-data release hook,
+replace the existing master sprite families or change the game's renderer. Gameplay animation packing and release
+bindings can be added when their format is established.
