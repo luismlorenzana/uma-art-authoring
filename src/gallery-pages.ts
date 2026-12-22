@@ -43,7 +43,7 @@ interface Crumb { label: string; href?: string }
 
 function frame(title: string, crumbs: Crumb[], body: string, accent: string = '', script?: string) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html(title)} · Art Gallery</title><link rel="stylesheet" href="/_gallery/style.css">${script ? `<script type="module" src="/_gallery/${script}"></script>` : ''}</head>
-<body class="${accent}"><a class="skip" href="#main">Skip to content</a><header class="top"><div class="top-inner"><a class="wordmark" href="/character-art">Character Art</a><a href="/enemy-art">Enemy Art</a><a href="/character-art">Canon albums</a><nav aria-label="Breadcrumb"><ol>${crumbs.map(({ label, href }) =>
+<body class="${accent}"><a class="skip" href="#main">Skip to content</a><header class="top"><div class="top-inner"><a class="wordmark" href="/character-art">Character Art</a><a href="/enemy-art">Enemy Art</a><nav aria-label="Breadcrumb"><ol>${crumbs.map(({ label, href }) =>
     `<li>${href ? `<a href="${href}">${html(label)}</a>` : `<span aria-current="page">${html(label)}</span>`}</li>`).join('')}</ol></nav></div></header><main id="main">${body}</main></body></html>`
 }
 
@@ -425,8 +425,8 @@ function franchiseBoardPage(mounts: Mounts, u: Universe, board: FranchiseGallery
   const search = `<div class="list-tools"><label for="search">Find a character</label><input id="search" type="search" autocomplete="off"><span id="search-count" role="status">${members.length} ranked</span></div>`
   return frame(board.label, [{ label: u.title, href: urlFor(u) }, { label: board.label }],
     headline(board.label, members.length + (dlc ? ' DLC' : ' official') + ' · Ranker ' + board.revision) + search +
-    '<nav class="tabs" aria-label="Roster"><a href="' + franchiseBoardURL(u, board) + (dlc ? '' : '" aria-current="page') + '">Official roster</a><a href="' +
-    franchiseBoardURL(u, board) + '?roster=dlc' + (dlc ? '" aria-current="page' : '') + '">DLC</a></nav>' +
+    (board.soulNames ? '' : '<nav class="tabs" aria-label="Roster"><a href="' + franchiseBoardURL(u, board) + (dlc ? '' : '" aria-current="page') + '">Official roster</a><a href="' +
+      franchiseBoardURL(u, board) + '?roster=dlc' + (dlc ? '" aria-current="page' : '') + '">DLC</a></nav>') +
     (sections || '<p class="empty">No ranked characters.</p>') + archive +
     '<p class="empty" id="no-results" hidden>No matching entries.</p>', u.accent, 'gallery.mjs')
 }
