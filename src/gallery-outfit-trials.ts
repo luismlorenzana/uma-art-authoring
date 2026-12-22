@@ -95,7 +95,7 @@ type GalleryOutfitCandidate = { url: string; approved: boolean; variantId?: stri
 
 export async function galleryFarmSeasonalMasters(mounts: Mounts, outfit: string, board: FranchiseGalleryBoard, members: FranchiseBoardEntry[]) {
   const results = new Map<string, GalleryOutfitCandidate>()
-  if (!isFarmSeason(outfit) || board.id !== 'uma') return results
+  if (!isFarmSeason(outfit) || (board.id !== 'group-1' && board.id !== 'uma')) return results
   const lineup = installedFarmSeasonalLineup(mounts.work)
   if (!lineup) return results
   await Promise.all(members.map(async member => {

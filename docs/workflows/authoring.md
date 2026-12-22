@@ -79,6 +79,10 @@ Use local numbers and outfit keys when selecting and registering art. The
 
 Open Ranker for source references. The Character Art and Enemy Art galleries use canon slots, approved game art and construction references.
 
+After the one-time Farm soul cutover, run `node tools/migrate-soul-duos.mjs --content <art-content> --ranker <ranker-content>`
+to check the former duo scaffold. Add `--apply` to archive the old scaffold in Ranker and install pairs whose two members
+are official souls. A folder with authored work needs review before it can be moved by this command.
+
 ## Author, approve, and deliver
 
 1. Resolve the applicable universe's identity and construction references. Pin their roles, native dimensions,
