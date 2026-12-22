@@ -9,7 +9,7 @@
 // goes on to master data `latest` (portraits, illustrations, the candidate read back, promoted, profile pictures), so
 // publishing her art ends with the games able to read it. `--no-release` stops at Character Art; a dry run never goes on.
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { platform } from '../paths.mjs'
@@ -17,7 +17,7 @@ import { approvedDir, authoring, bucketRemote, BUCKET, isUniverse, keyOf, mirror
 import { portraitsDir, portraitUniverses, pushPortraits } from './portraits.js'
 import { isArtCategory, supportsCategory } from './art-categories.js'
 import { derivedRetirementIndex, parseDerivedRetirements } from './derived-retirements.js'
-import { canonicalWorkspace, enemiesRoot, rosterPath, universeId } from './workspace-layout.mjs'
+import { canonicalWorkspace, enemiesRoot, rosterPath, universeFolders, universeId } from './workspace-layout.mjs'
 import { enemyUnits, rosterProblems } from './one-roster.mjs'
 
 const initial = process.argv.slice(2).filter((a) => a !== '--')
@@ -35,6 +35,18 @@ const dryRun = args.includes('--dry-run'), portraits = args.includes('--portrait
 if (args.includes('--guest-cast') || args.includes('--enemies')) throw new Error('Every character publishes the same way. Leave the flag out.')
 if (category && portraits) throw new Error('--category selects outfit or splash collections.')
 const named = [...new Set(args.filter(a => !a.startsWith('--')).map(id => universeId(id) ?? id))]
+const selected = args.includes('--all') ? Object.keys(universeFolders) : named
+const installed = selected.map(universe => {
+  const index = resolve(rosterPath(authoring, universe), 'ranker/character-index.json')
+  return existsSync(index) && JSON.parse(readFileSync(index, 'utf8')).canonRosterRevision
+})
+if (installed.some(Boolean)) {
+  if (installed.some(revision => !revision)) throw new Error('Choose only worlds with installed canon albums.')
+  const publisher = fileURLToPath(new URL('../tools/publish-canon-art.mjs', import.meta.url))
+  const result = spawnSync(process.execPath, [...process.execArgv, publisher, ...initial], { stdio: 'inherit' })
+  if (result.error) throw result.error
+  process.exit(result.status ?? 1)
+}
 if (named.includes('high-fantasy')) {
   if (named.length !== 1 || args.includes('--all') || portraits || category || only.length) {
     throw new Error('Use pnpm quest:publish [--dry-run] for current Quest character art.')

@@ -19,13 +19,14 @@ const approved = (value: unknown) => {
   return stamp.status === 'approved' && stamp.by === 'owner' && /^\d{4}-\d{2}-\d{2}$/.test(text(stamp.on))
 }
 const title = (id: string) => id.split('-').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
-interface Actor { id: string; name: string; key: string; board: typeof franchiseBoardIds[number]; folder: string }
+interface Actor { id: string; name: string; key: string; board: string; folder: string }
 interface Asset { actorId: string; name: string; title: string; path: string; sha256: string; bytes: number; width: number; height: number }
 
 interface QuestPublicationScope {
   officialIds: ReadonlySet<string>
   rankerRevision: number
   installedRoster?: string
+  canon?: { rosterRevision: number; placementRevision: number }
 }
 
 export async function planQuestPublication(authoring: string, retired: DerivedRetirements, scope: QuestPublicationScope) {
@@ -63,11 +64,15 @@ export async function planQuestPublication(authoring: string, retired: DerivedRe
   const index = read(join(root, 'ranker/character-index.json'))
   if (index.kind !== 'ranker-albums' || index.schemaVersion !== 1) throw new Error('Quest needs its current ranked albums before publishing')
   const roster = new Map<string, Actor>()
-  if (index.actorLayout !== 'stable-id' || index.franchiseRevision !== scope.rankerRevision) {
+  if (index.actorLayout !== 'stable-id' || (scope.canon ?
+    index.canonRosterRevision !== scope.canon.rosterRevision || index.canonPlacementRevision !== scope.canon.placementRevision
+    : index.franchiseRevision !== scope.rankerRevision)) {
     throw new Error('Refresh the installed Quest Ranker index before publishing')
   }
   for (const record of rows(index.officialBoards)) for (const member of rows(record.members)) {
-    const board = franchiseBoardIds.find(id => id === record.id), actor = text(member.identity)
+    const candidate = text(record.id)
+    const board = scope.canon ? (/^group-[1-5]$/.test(candidate) ? candidate : undefined) : franchiseBoardIds.find(id => id === candidate)
+    const actor = text(member.identity)
     if (!board || !safeAlbumId(actor) || !safeAlbumId(member.key) || !text(member.name) ||
         member.folder !== 'actors/' + actor || !scope.officialIds.has(actor) || roster.has(actor)) {
       throw new Error('The installed Quest roster differs from the official publication scope')
@@ -82,7 +87,8 @@ export async function planQuestPublication(authoring: string, retired: DerivedRe
     const sha256 = digest(bytes), folder = `uma-quest/${actor.board}/${category}`
     if ((category === 'expressions' && retired.expressions.has(sha256)) || (category === 'sprites' && retired.sprites.has(sha256)) ||
         (category === 'splash-art' && retired.splashes.has(sha256))) return false
-    const path = `${folder}/images/${id}.${sha256.slice(0, 16)}.png`
+    const path = scope.canon ? ['uma-quest', actor.board, actor.id, category, sha256 + '.png'].join('/') :
+      folder + '/images/' + id + '.' + sha256.slice(0, 16) + '.png'
     if (media.has(path)) throw new Error('Duplicate Quest album object')
     media.set(path, bytes)
     const assets = output.get(folder) ?? []
@@ -167,9 +173,12 @@ export async function planQuestPublication(authoring: string, retired: DerivedRe
       }
     }
   }
-  const catalogs = new Map([...output].map(([folder, assets]) => [folder + '/index.json', {
-    schemaVersion: 1, kind: 'uma-art-catalog', assets,
-  }]))
+  const catalogs = new Map([...output].map(([folder, assets]) => {
+    const [world, group, category] = folder.split('/')
+    return scope.canon ? [folder + '/board-index.json', {
+      schemaVersion: 1, kind: 'canon-art-catalog', world, group, category, ...scope.canon, assets,
+    }] : [folder + '/index.json', { schemaVersion: 1, kind: 'uma-art-catalog', assets }]
+  }))
   if (!catalogs.size) throw new Error('There are no approved Quest assets to publish')
   const assertCurrent = () => {
     for (const [path, hash] of selections) {

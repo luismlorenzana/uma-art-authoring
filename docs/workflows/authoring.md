@@ -150,3 +150,13 @@ Use `pnpm layout:move <universe>` to preview a migration on an older installatio
 temporary filesystem links while older sessions switch paths.
 Generated indexes, receipts, and temporary exports stay under ignored `content/`. Shared reference and publication caches
 retain their existing locations.
+
+## Publish canon art
+
+Run the normal publisher for an installed world, such as `pnpm run publish uma-farm --dry-run`. Use a soul ID with
+`--only` when a single album is in scope. The publisher checks the installed canon placement, owner approval
+and image bytes. It writes each approved image under the soul album and updates the selected group's catalog
+after verification.
+
+Quest uses the same canon layout through `pnpm quest:publish --dry-run`. Use `--portraits` for Farm and Cyberpunk
+expression pieces. Published game releases are selected through each game's content delivery workflow.

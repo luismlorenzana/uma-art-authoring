@@ -114,7 +114,7 @@ export function characterStudies(universeDir: string): CharacterStudy[] {
   const out: CharacterStudy[] = []
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory() || !KEBAB.test(entry.name) || ownerPrivatePath(entry.name)) continue
-    if (stable && !legacySources.has('actors/' + entry.name)) continue
+    if (stable && !/^soul-[a-f0-9-]{36}$/.test(entry.name) && !legacySources.has('actors/' + entry.name)) continue
     const folder = join(root, entry.name), activeFile = join(folder, 'active-study.json')
     if (ownerPrivatePath(realpathSync(folder))) continue
     if (!existsSync(activeFile)) continue
