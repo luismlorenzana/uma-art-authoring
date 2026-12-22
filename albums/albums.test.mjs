@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { Script } from 'node:vm'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderCharacterAlbum } from './character-album.mjs'
-import { fill, jsList, keepFlags } from './lib.mjs'
+import { fill, jsList, keepFlags, exists } from './lib.mjs'
 import { renderUniverseAlbums } from './universe-album.mjs'
 import { renderSplashContent } from './splash.mjs'
 
@@ -305,6 +305,12 @@ describe('the helpers', () => {
     expect(keepFlags('<html><body>new</body></html>', `<body>old${FLAGS}</body>`)).toBe(`<html><body>new${FLAGS}</body></html>`)
     expect(keepFlags('<body>x</body>', '<body>no block</body>')).toBe('<body>x</body>')
     expect(jsList(['dinner', "it's"])).toBe("['dinner','it\\'s']")
+  })
+
+  it('finds a folder as well as a file', async () => {
+    expect(await exists(here)).toBe(true)
+    expect(await exists(join(here, 'lib.mjs'))).toBe(true)
+    expect(await exists(join(here, 'nowhere'))).toBe(false)
   })
 
   it('the committed code names no character, universe or source', () => {
