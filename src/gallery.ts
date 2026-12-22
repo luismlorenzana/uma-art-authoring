@@ -1,4 +1,3 @@
-import { isLieutenantAlbum } from './ranker-album-data.js'
 // Loopback-only gallery. Existing study files can still be opened through their private paths.
 import { createServer } from 'node:http'
 import { fork } from 'node:child_process'
@@ -6,11 +5,9 @@ import { createReadStream, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { authoring, content, platformContent } from '../paths.mjs'
 import { join } from 'node:path'
-import { enemyMirror } from './enemies.js'
-import { mirror } from './lib.js'
+import { enemyMirror, mirror } from './lib.js'
 import { fileForAsync, relocatedReviewRedirect, typeOf } from './gallery-lib.js'
 import { artTypes, mediaFileAsync, universes, type Mounts } from './gallery-data.js'
-import { bossAlbumRedirect } from './gallery-pages.js'
 import { farmPajamaImage, farmPajamaMediaPath } from './farm-pajama-style.js'
 import { galleryProfile } from './gallery-profile.js'
 import { isArtCategory, supportsCategory } from './art-categories.js'
@@ -19,7 +16,7 @@ const mounts: Mounts = { work: authoring, art: mirror, enemy: enemyMirror,
   farmSpring: join(content, 'reference-cache', 'farm-spring'),
   profiles: process.env.UMA_PROFILE_RELEASE_DIR ?? join(platformContent, 'release'),
   rankerPlan: join(platformContent, 'authoring/ranker/plan.json'),
-  rankerEnemies: join(platformContent, 'authoring/ranker/assets/enemies'),
+  rankerCast: join(platformContent, 'authoring/ranker/assets/cast'),
   rankerMaster: join(platformContent, 'authoring/ranker/master-releases') }
 const assets: Readonly<Record<string, string>> = {
   '/_gallery/style.css': fileURLToPath(new URL('./gallery.css', import.meta.url)),
@@ -30,7 +27,6 @@ const assets: Readonly<Record<string, string>> = {
 const oldLists = new Map<string, string>([['/index.html', '/']])
 for (const { slug } of universes) {
   for (const [type, { folder }] of Object.entries(artTypes)) {
-    if (isLieutenantAlbum(type)) continue
     const base = '/' + [slug, ...(type === 'characters' ? [] : folder)].join('/')
     for (const tail of ['cast', 'cast/', 'cast/review.html', 'approved/review.html']) {
       oldLists.set(base + '/' + tail, `/gallery/${slug}/${type}`)
@@ -116,7 +112,7 @@ createServer(async (req, res) => {
       const review = await fileForAsync(authoring, pathname)
       if (review) return serve(review)
     }
-    const next = bossAlbumRedirect(pathname) ?? oldLists.get(pathname)
+    const next = oldLists.get(pathname)
     if (next) {
       const query = searchParams.toString()
       res.writeHead(302, { Location: next + (query ? '?' + query : ''), 'Cache-Control': 'no-store' })

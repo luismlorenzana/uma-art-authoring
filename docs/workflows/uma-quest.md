@@ -371,7 +371,7 @@ When an outfit changes, refresh the section inputs and compare the new plate wit
 changes, compare the current emote set with the new Spring frame and record which assets need a new version.
 
 `quest:albums --dlc-1` scopes preparation to the installed DLC 1 label. The unfiltered dry run covers the
-installed franchise and legacy role albums. Use the current board placement and indexed actor folder when
+installed boards. Use the current board placement and indexed actor folder when
 scoping an individual Quest art pass.
 
 ### Facial Expressions

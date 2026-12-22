@@ -3,8 +3,7 @@ import { parseArgs } from 'node:util'
 import { existsSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { authoring, content } from '../paths.mjs'
-import { artRoles } from '../src/art-layout.js'
-import { enemyMirror } from '../src/enemies.js'
+import { enemyMirror } from '../src/lib.js'
 import { approvedFarmWardrobePng, assertApprovedOutfitTrial, outfitPngPin, verifyOutfitPng } from '../src/farm-outfit-references.js'
 import { approvedFarmTranslationBase } from '../src/farm-sections.js'
 import { farmSpringConstructionReferences, farmSpringIdentityIntake } from '../src/farm-spring-intake.js'
@@ -141,25 +140,22 @@ pnpm farm:${season} --actor <id> [--board <board>]
 pnpm farm:${season} --board <board> (--tier <1-4> | --dlc <1-4>) --spot <1-10>
 Boards: ${franchiseBoardIds.join(', ')}${season === 'spring' ? `
 pnpm farm:spring --intake --actor <id> [--board <board>]
-pnpm farm:spring --intake --board <board> (--tier <1-4> | --dlc <1-4>) --spot <1-10>
-pnpm farm:spring --intake --role <uma|human|elf|devil|angel> --actor <id>` : ''}`
+pnpm farm:spring --intake --board <board> (--tier <1-4> | --dlc <1-4>) --spot <1-10>` : ''}`
   const { values } = parseArgs({ options: {
     help: { type: 'boolean' }, check: { type: 'boolean' }, styles: { type: 'boolean' }, queue: { type: 'boolean' },
     actor: { type: 'string' }, board: { type: 'string' }, tier: { type: 'string' }, dlc: { type: 'string' }, spot: { type: 'string' },
-    intake: { type: 'boolean' }, role: { type: 'string' },
+    intake: { type: 'boolean' },
   } })
   if (values.help || Object.keys(values).length === 0) return console.log(usage)
-  const { check, styles, queue, actor, board, tier, spot, intake, role } = values
+  const { check, styles, queue, actor, board, tier, spot, intake } = values
   const dlc = values.dlc
   const selectedBand = selectAuthoringBand(tier, dlc)
-  const albumRole = artRoles.find(item => item.slug === role)
   const bySlot = spot !== undefined
   if ([check, styles, queue, actor !== undefined, bySlot].filter(Boolean).length !== 1 ||
       (board !== undefined && (!isBoard(board) || check)) ||
       (selectedBand !== undefined && !queue && !bySlot && !actor) ||
       (actor !== undefined && !identity(actor)) ||
       (intake && (season !== 'spring' || (!actor && !bySlot))) ||
-      (role !== undefined && (!albumRole || !intake || !actor || board || selectedBand || bySlot)) ||
       (bySlot && (!board || !selectedBand || !/^(?:[1-9]|10)$/.test(spot)))) throw new Error(usage)
 
   const lineup = loadFarmSeasonalLineup(content)
@@ -208,22 +204,20 @@ pnpm farm:spring --intake --role <uma|human|elf|devil|angel> --actor <id>` : ''}
       styles,
     })
   }
-  if (albumRole) {
-    const matchesInRole = entries(mounts, farm, albumRole.type).filter(entry => (entry.identity ?? entry.id) === actor)
-    if (matchesInRole.length !== 1 || !matchesInRole[0]) throw new Error('Expected one actor in the selected Farm album.')
-    if (!matches.length) {
-      const entry = matchesInRole[0]
-      const identityIntake = farmSpringIdentityIntake(content, entry.referenceFolder ?? entry.folder, actor!)
-      const spring = approvedFarmTranslationBase(entry.folder, actor!)
-      const [fit, jacketFit, construction] = await Promise.all([
-        verifiedFit(), verifiedExample(), farmSpringConstructionReferences(content),
-      ])
-      return print({ actorId: actor, role, name: entry.name,
-        status: spring ? 'Ready for Spring re-authoring' : 'Ready for first Spring draft',
-        ...identityIntake, references: { spring: spring ?? null, jacketFit, fit, construction },
-        wardrobe: 'Use the actor’s recorded Spring design brief.',
-      })
-    }
+  // A character no board places still has an album of their own, filed by the same stable id.
+  const outside = intake && actor && !board && !selectedBand && !matches.length
+    ? entries(mounts, farm, 'characters').find(entry => (entry.identity ?? entry.id) === actor) : undefined
+  if (outside) {
+    const identityIntake = farmSpringIdentityIntake(content, outside.referenceFolder ?? outside.folder, actor!)
+    const spring = approvedFarmTranslationBase(outside.folder, actor!)
+    const [fit, jacketFit, construction] = await Promise.all([
+      verifiedFit(), verifiedExample(), farmSpringConstructionReferences(content),
+    ])
+    return print({ actorId: actor, name: outside.name,
+      status: spring ? 'Ready for Spring re-authoring' : 'Ready for first Spring draft',
+      ...identityIntake, references: { spring: spring ?? null, jacketFit, fit, construction },
+      wardrobe: 'Use the actor’s recorded Spring design brief.',
+    })
   }
   if (matches.length !== 1 || !matches[0]) throw new Error('Expected one ranked character. Use --queue to find the actor ID, board, tier, and spot.')
   const { member, rank, variant } = matches[0]

@@ -6,15 +6,15 @@ import { approvedFarmTranslationBase } from './farm-sections.js'
 import { galleryPage } from './gallery-pages.js'
 import { digest } from './private-art.js'
 
-test('shows Farm Human original references and validates the exact approved downstream base', () => {
-  const work = mkdtempSync(join(tmpdir(), 'farm-humans-')), farm = join(work, 'farm-life')
+test('shows a guest franchise character’s original references and validates the exact approved downstream base', () => {
+  const work = mkdtempSync(join(tmpdir(), 'farm-translations-')), farm = join(work, 'farm-life')
   mkdirSync(farm)
   const write = (root: string, name: string, data: unknown) => {
     const file = join(root, name)
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, Buffer.isBuffer(data) ? data : JSON.stringify(data))
   }
-  const folder = 'enemies/cast/tier-1/01-rider/fern-guide'
+  const folder = 'actors/fern-guide'
   const original = Buffer.from('fixture image')
   const png = Buffer.alloc(24)
   Buffer.from('89504e470d0a1a0a', 'hex').copy(png)
@@ -27,9 +27,12 @@ test('shows Farm Human original references and validates the exact approved down
     id: 'fern-guide', references: [{ kind: 'art', file: 'references/art.webp', sha256: digest(original) },
       { kind: 'face', file: 'references/profile.webp' }],
   })
-  write(farm, 'enemies/cast/ranker-albums.json', {
-    schemaVersion: 1, kind: 'ranker-albums', revision: 1, publishedAt: '2026-01-01',
-    albums: { bosses: [{ folder, key: 'fern-guide', identity: 'fern-guide', name: 'Fern Guide', tier: 'T1', spot: 1 }] },
+  const member = (identity: string, name: string, album: string, spot: number) =>
+    ({ folder: 'actors/' + identity, key: identity, identity, name, tier: 'T1', spot, album })
+  const guest = member('fern-guide', 'Fern Guide', 'franchise', 1), uma = member('orchard-runner', 'Orchard Runner', 'characters', 1)
+  write(farm, 'cast/ranker-albums.json', {
+    schemaVersion: 1, kind: 'ranker-albums', revision: 1, publishedAt: '2026-01-01', albums: { characters: [guest, uma] },
+    franchiseBoards: [{ id: 'gen', label: 'GEN', members: [guest] }, { id: 'uma', label: 'UMA', members: [uma] }],
   })
   write(farm, folder + '/active-study.json', { schemaVersion: 1, activeVersion: 'v001' })
 
@@ -38,11 +41,11 @@ test('shows Farm Human original references and validates the exact approved down
   write(farm, folder + '/v001/manifest.json', manifest)
 
   const render = (url: string) => galleryPage({ work, art: '', enemy: '' }, url, new URLSearchParams())
-  expect(render('/gallery/farm-life')).toContain('/character-art/uma-farm/human')
-  const member = render('/gallery/farm-life/human-umas/fern-guide')
-  expect(member).toContain('Garden Coat Study')
-  expect(member).toContain('Original profile portrait')
-  expect(member).toContain('Original full-body reference')
+  expect(render('/gallery/farm-life')).toContain('/character-art/uma-farm/gen')
+  const page = render('/gallery/farm-life/gen/fern-guide')
+  expect(page).toContain('Garden Coat Study')
+  expect(page).toContain('Original profile portrait')
+  expect(page).toContain('Original full-body reference')
 
   const baseline = {
     id: 'spring-base', unitId: 'fern-guide', outfit: 'spring', title: 'Spring Baseline', image: 'spring.png',
@@ -51,12 +54,12 @@ test('shows Farm Human original references and validates the exact approved down
   write(farm, folder + '/v002/spring.png', png)
   write(farm, folder + '/active-study.json', { schemaVersion: 1, activeVersion: 'v002' })
   write(farm, folder + '/v002/manifest.json', { fullBodyAssets: [baseline] })
-  const pending = render('/gallery/farm-life/human-umas/fern-guide')
+  const pending = render('/gallery/farm-life/gen/fern-guide')
   expect(pending).toContain('<strong>Spring</strong>')
   expect(pending).toContain('Original references')
 
   const routes = ['expressions', 'splash-art', 'sprites'].map(section =>
-    `/character-art/uma-farm/human/fern-guide/${section}`)
+    `/character-art/uma-farm/gen/fern-guide/${section}`)
   for (const route of routes) {
     expect(render(route)).toContain('Approve a Farm baseline in Base Art')
     expect(render(route)).not.toContain('Cyberpunk pilot suit')
@@ -67,7 +70,7 @@ test('shows Farm Human original references and validates the exact approved down
   write(farm, folder + '/v002/manifest.json', { fullBodyAssets: [{ ...baseline, ownerApproved: true,
     approval: { status: 'approved', by: 'owner', on: '2026-01-02', sha256: digest(png) },
   }, { ...baseline, id: 'summer-base', outfit: 'summer', image: 'summer.png' }] })
-  const approved = render('/gallery/farm-life/human-umas/fern-guide')
+  const approved = render('/gallery/farm-life/gen/fern-guide')
   expect(approved).toContain('<strong>Spring</strong>')
   expect(approved).toContain('>Approved</span>')
   expect(approved).toContain('<summary>Original references</summary>')
@@ -85,22 +88,5 @@ test('shows Farm Human original references and validates the exact approved down
   expect(render(routes[0]!)).toContain('Approve a Farm baseline in Base Art')
   expect(render(routes[0]!)).not.toContain(`${folder}/v002/spring.png`)
 
-  const lanes = [['elf', 'elves'], ['devil', 'tieflings'], ['angel', 'aasimar']] as const
-  const albums = Object.fromEntries(lanes.map(([role, type]) => {
-    const id = `${role}-gardener`, home = `enemies/lieutenants/cast/tier-1/01-rider/${id}`
-    write(farm, `${home}/active-study.json`, { activeVersion: 'v001', ownerApproved: true })
-    write(farm, `${home}/v001/spring.png`, png)
-    write(farm, `${home}/v001/manifest.json`, { fullBodyAssets: [{ ...baseline, unitId: id,
-      approval: { status: 'approved', by: 'owner', on: '2026-01-02', sha256: digest(png) },
-    }] })
-    return [type, [{ identity: id, key: id, name: 'Garden Guide', folder: home, tier: 'T1' }]]
-  }))
-  const uma = { identity: 'orchard-runner', key: 'orchard-runner', name: 'Orchard Runner', folder: 'characters/orchard-runner', tier: 'T1' }
-  write(farm, 'cast/ranker-albums.json', { schemaVersion: 1, kind: 'ranker-albums', albums: { ...albums, characters: [uma] } })
-  for (const [role] of lanes) {
-    const page = render(`/character-art/uma-farm/${role}/${role}-gardener/sprites`)
-    expect(page).toContain('Approved Farm baseline')
-    expect(page).toContain(`${role}-gardener/v001/spring.png`)
-  }
   expect(render('/character-art/uma-farm/uma/orchard-runner/sprites')).not.toContain('Approve a Farm baseline')
 })

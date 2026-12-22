@@ -5,8 +5,7 @@ import { content } from '../paths.mjs'
 import { farmExpressions } from '../src/farm-expression-plan.ts'
 import { pngSize, sha256 } from '../src/lib.ts'
 import { contentDestination, normalSourceFile } from '../src/private-art.ts'
-import { roleCastFolder } from '../src/workspace-layout.mjs'
-import { albumIndexPath, normalizeAlbumIndex, isLieutenantAlbum, isSafeAlbumFolder, safeAlbumId } from '../src/ranker-album-data.ts'
+import { albumIndexPath, normalizeAlbumIndex, isSafeAlbumFolder, safeAlbumId } from '../src/ranker-album-data.ts'
 import { decodePortraitPNG, composePortraitRGBA } from '../albums/portrait-pixels.mjs'
 
 const roster = 'uma-cyberpunk/roster'
@@ -40,10 +39,8 @@ function plan(board, identity, numbers) {
   const matches = index.franchiseBoards?.find(candidate => candidate.id === board)?.members.filter(member => member.identity === identity)
   expect(matches?.length === 1, `Expected one Ranker match for ${board}/${identity}`)
   const [actor] = matches
-  const standardWardrobe = actor.album === 'characters' || actor.album === 'franchise'
-  const boss = actor.album === 'bosses'
-  expect((standardWardrobe || boss || isLieutenantAlbum(actor.album)) && isSafeAlbumFolder(actor.folder, actor.album, undefined, roleCastFolder('cyberpunk')) && safeAlbumId(actor.key), 'Invalid Cyberpunk roster role or folder')
-  const collection = roster + '/' + (standardWardrobe ? 'approved' : roleCastFolder('cyberpunk') + (boss ? '/approved' : '/lieutenants/approved'))
+  expect(isSafeAlbumFolder(actor.folder, 'franchise', identity) && safeAlbumId(actor.key), 'Invalid Cyberpunk character folder')
+  const collection = roster + '/approved'
   const wardrobe = read(join(content, collection, 'manifest.json'))
   const assets = wardrobe.assets.filter(asset => asset.unitId === identity || (actor.album === 'characters' && !asset.unitId && asset.characterKey === actor.key))
   const outfits = numbers.map(number => {
@@ -55,7 +52,7 @@ function plan(board, identity, numbers) {
     if (asset.approval?.status !== 'approved' || asset.approval.by !== 'owner' || !hash(asset.sha256) || asset.approval.sha256 !== asset.sha256) {
       return { number, label, expressions, source: null }
     }
-    const outfit = standardWardrobe ? asset.outfit : asset.look
+    const { outfit } = asset
     expect(safeAlbumId(outfit) && safeAlbumId(asset.id), `Base Art ${number} has no stable outfit or asset key`)
     const image = slashed(join(collection, asset.image))
     const imageFile = local(join(content, image))

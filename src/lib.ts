@@ -18,6 +18,8 @@ import { rosterDirectories, rosterPath, rosterSupportFile } from './workspace-la
 export { authoring, content, SITE } from '../paths.mjs'
 
 export const mirror = resolve(process.env.ART_DIR ?? resolve(content, 'published/art'))
+/** The local copy of the published enemy boards, for the gallery: the 90 foes, never a Heroine. */
+export const enemyMirror = resolve(process.env.ENEMY_ART_DIR ?? resolve(content, 'published/enemy-art'))
 export const BUCKET = process.env.CONTENT_BUCKET ?? 'uma-platform-content'
 
 export const INDEX = 'index.json', MANIFEST = 'manifest.json', GALLERY = 'review.html'

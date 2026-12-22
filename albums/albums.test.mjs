@@ -9,8 +9,6 @@ import { fileURLToPath } from 'node:url'
 import { Script } from 'node:vm'
 import { afterEach, describe, expect, it } from 'vitest'
 import { renderCharacterAlbum } from './character-album.mjs'
-import { renderEnemyAlbum } from './enemy-album.mjs'
-import { castApps, renderCastAlbum } from './cast-album.mjs'
 import { fill, jsList, keepFlags } from './lib.mjs'
 import { renderUniverseAlbums } from './universe-album.mjs'
 import { renderSplashContent } from './splash.mjs'
@@ -216,7 +214,7 @@ describe('a character’s own album', () => {
   })
 })
 
-describe('a looks-only album and the enemy album (P182)', () => {
+describe('a looks-only album (P182)', () => {
   it('gives a character with no dialogue portraits a looks-only album, lead outfit first, with no tabs', async () => {
     const v = join(temp(), 'v001')
     put(join(v, 'manifest.json'), { characterNames: { 'rider-four': 'Rider Four' }, outfits: ['street', 'armor'],
@@ -264,53 +262,6 @@ describe('a looks-only album and the enemy album (P182)', () => {
     if (dialogue) expect(html).toContain('data-outfit="spring"')
   })
 
-  it('builds the enemy album faction by faction from the approved records, and keeps its flag block', async () => {
-    const { u } = universe()
-    const e = join(u, 'enemies/approved')
-    const foe = (id, character, faction, look, status = 'approved') => ({ id, character, faction, look, image: `${faction}/${id}.png`, width: 64, height: 96, sha256: 'a'.repeat(64), approval: { status, by: 'owner', date: '2026-01-02', scope: 'uniform' } })
-    put(join(e, 'manifest.json'), { assets: [foe('foe-a', 'Foe A', 'north-pact', 'combat-station'), foe('foe-b', 'Foe B', 'south-guild', 'free'), foe('foe-c', 'Foe C', 'north-pact', 'free', 'pending')] })
-    put(join(e, 'album.json'), { title: 'Sky City foes', header: '<h1>Foes</h1><p>{total} looks in {factions} factions.</p>', footer: '<footer>{total} approved</footer>', factions: { 'south-guild': 'The South Guild', 'north-pact': 'The North Pact' }, looks: { 'combat-station': 'Combat station' } })
-    put(join(e, 'review.html'), `<html><body>old${FLAGS}</body></html>`)
-    const page = await renderEnemyAlbum(u)
-    expect(page.html).toContain('<title>Sky City foes</title>')
-    expect(page.html).toContain('<p>2 looks in 2 factions.</p>')
-    // In album.json's order, the unapproved look left out.
-    expect(page.html.indexOf('<h2>The South Guild</h2>')).toBeLessThan(page.html.indexOf('<h2>The North Pact</h2>'))
-    expect(page.html).not.toContain('Foe C')
-    expect(page.html).toContain('<strong>Foe A</strong><span class="badge">Approved</span></div><p class="detail">Combat station<br>Approved 2026-01-02 · uniform</p>')
-    expect(page.html).toContain('<p class="detail">Free<br>')
-    expect(page.html).toContain('<footer>2 approved</footer>')
-    expect(page.html.split(FLAGS).length - 1).toBe(1)
-  })
-
-  it('the command builds the enemy album with the rest', () => {
-    const { base, u } = universe()
-    put(join(u, 'enemies/approved/manifest.json'), { assets: [] })
-    put(join(u, 'enemies/approved/album.json'), { title: 'Foes' })
-    const out = execFileSync(process.execPath, [join(here, 'build.mjs'), 'sky-city'], { env: { ...process.env, UNIVERSES_DIR: base }, encoding: 'utf8' })
-    expect(out).toContain('enemies/approved/review.html')
-    expect(readFileSync(join(u, 'enemies/approved/review.html'), 'utf8')).toContain('No enemy look is approved yet.')
-  })
-
-  it('builds the casual enemy album from its own collection, apart from the combat looks (P185)', async () => {
-    const { base, u } = universe()
-    const foe = (id, faction, look) => ({ id, character: `Foe ${id}`, faction, look, image: `${faction}/${id}.png`, width: 64, height: 96, sha256: 'a'.repeat(64), approval: { status: 'approved', by: 'owner', date: '2026-01-03', scope: 'casual' } })
-    put(join(u, 'enemies/approved/manifest.json'), { assets: [foe('combat-a', 'north-pact', 'combat-station')] })
-    put(join(u, 'enemies/approved/album.json'), { title: 'Foes', factions: { 'north-pact': 'The North Pact' } })
-    put(join(u, 'enemies/casual/approved/manifest.json'), { assets: [] })
-    put(join(u, 'enemies/casual/approved/album.json'), { title: 'Casual foes', header: '<h1>Casual</h1><p>{looks}</p>', noun: 'casual look', empty: 'No casual look is approved yet.', factions: { 'north-pact': 'The North Pact' }, looks: { casual: 'Casual clothing' } })
-    expect((await renderEnemyAlbum(u, 'enemies/casual')).html).toContain('<p>No casual look is approved yet.</p>')
-    put(join(u, 'enemies/casual/approved/manifest.json'), { assets: [foe('casual-a', 'north-pact', 'casual')] })
-    const page = await renderEnemyAlbum(u, 'enemies/casual')
-    expect(page.file).toBe(join(u, 'enemies/casual/approved/review.html'))
-    expect(page.html).toContain('<p>1 casual look</p>')
-    expect(page.html).toContain('<strong>Foe casual-a</strong><span class="badge">Approved</span></div><p class="detail">Casual clothing<br>')
-    expect(page.html).not.toContain('combat-a')
-    const out = execFileSync(process.execPath, [join(here, 'build.mjs'), 'sky-city'], { env: { ...process.env, UNIVERSES_DIR: base }, encoding: 'utf8' })
-    expect(out).toContain('enemies/approved/review.html')
-    expect(out).toContain('enemies/casual/approved/review.html')
-    expect(readFileSync(join(u, 'enemies/approved/review.html'), 'utf8')).not.toContain('casual-a')
-  })
 })
 
 describe('compact character portraits', () => {
@@ -333,131 +284,6 @@ describe('compact character portraits', () => {
     expect(page.html.split(FLAGS).length - 1).toBe(1)
     put(join(v, m.faces[0].file), 'changed bytes')
     await expect(renderCharacterAlbum(v)).rejects.toThrow(/hash mismatch/)
-  })
-})
-
-describe('a cast album (P200)', () => {
-  /** An invented app with two Umas' cast: her record, her reference, and what the author added. */
-  function castApp() {
-    const { base, u } = universe()
-    const app = join(u, 'enemies', 'lieutenants')
-    const record = (id, name, uma, order, tier = 'T1') => ({ schemaVersion: 1, kind: 'enemy-cast-character', id, name, franchise: 'invented', rankerTier: 'S', uma: { id: uma, name: `Rider ${uma}`, tier, order }, faction: { id: 'f1', title: 'Faction 1', color: '#123456' }, references: [{ kind: 'art', file: 'references/art.webp' }], castRevision: 9 })
-    const add = (rel, rec) => { put(join(app, 'cast', rel, 'character.json'), rec); put(join(app, 'cast', rel, 'references', 'art.webp'), `ref ${rec.id}`) }
-    add('tier-2/01-rider-3/foe-z', record('foe-z', 'Foe Z', '3', 1, 'T2'))
-    add('tier-1/02-rider-2/foe-b', record('foe-b', 'Foe B', '2', 2))
-    add('tier-1/01-rider-1/foe-a', record('foe-a', 'Foe A', '1', 1))
-    put(join(app, 'cast', 'album.json'), { kind: 'cast-album', title: 'Cast', noun: 'lieutenant', plural: 'lieutenants', header: '<h1>Cast</h1><p>{characters} against {umas}: {withWork} with pictures, {approved} approved, {published} published</p>', footer: '<footer>revision {revision}</footer>' })
-    return { base, u, app }
-  }
-
-  it('shows every cast character in tier and board order, her reference, and nothing else until pictures are added', async () => {
-    const { app } = castApp()
-    const page = await renderCastAlbum(app)
-    expect(page.file).toBe(join(app, 'cast', 'review.html'))
-    expect(page.html).toContain('<p>3 lieutenants against 3 Umas: 0 with pictures, 0 approved, 0 published</p>')
-    expect(page.html.indexOf('Foe A')).toBeLessThan(page.html.indexOf('Foe B'))
-    expect(page.html.indexOf('Foe B')).toBeLessThan(page.html.indexOf('Foe Z'))
-    expect(page.html).toContain('<h2>Tier 1</h2>')
-    expect(page.html).toContain('<b>01 · Rider 1</b><span class="chip">Faction 1</span>')
-    expect(page.html).toContain('<img src="tier-1/01-rider-1/foe-a/references/art.webp" alt="Foe A, her Ranker reference" loading="lazy">')
-    expect(page.html).toContain('data-id="foe-a" data-state="empty"')
-    expect(page.html).toContain('<footer>revision 9</footer>')
-  })
-
-  it('shows each picture added to her folder, newest first, and her approved looks, a work copy of one shown once', async () => {
-    const { app } = castApp()
-    const folder = join(app, 'cast', 'tier-1', '01-rider-1', 'foe-a')
-    put(join(folder, 'v001', 'images', 'first try.png'), 'a study')
-    put(join(folder, 'v002', 'images', 'kept.png'), 'the approved picture')
-    const kept = createHash('sha256').update('the approved picture').digest('hex')
-    put(join(app, 'approved', 'manifest.json'), { assets: [{ id: 'foe-a-look', unitId: 'foe-a', look: 'station', image: 'f/foe-a/look.png', sha256: kept, approval: { status: 'approved', by: 'owner' } }] })
-    put(join(app, 'approved', 'publication.json'), { looks: [{ id: 'foe-a-look', state: 'published' }] })
-    const page = await renderCastAlbum(app)
-    expect(page.html).toContain('data-id="foe-a" data-state="published"')
-    expect(page.html).toContain('1 new picture · 1 approved · 1 published')
-    expect(page.html).toContain('<a href="../approved/f/foe-a/look.png"')
-    expect(page.html).toContain('<span class="tag pub">Published</span>')
-    expect(page.html).toContain('href="tier-1/01-rider-1/foe-a/v001/images/first%20try.png"')
-    expect(page.html).not.toContain('v002/images/kept.png')
-    expect(page.html).toContain('<p>3 lieutenants against 3 Umas: 1 with pictures, 1 approved, 1 published</p>')
-    // With a leadLook, her approved look of that key is her card's picture, not among the thumbnails (P201).
-    const words = JSON.parse(readFileSync(join(app, 'cast', 'album.json'), 'utf8')); words.leadLook = 'station'; put(join(app, 'cast', 'album.json'), words)
-    const led = await renderCastAlbum(app)
-    expect(led.html).toContain('data-id="foe-a" data-state="published" data-lead="look"><a class="ref" href="../approved/f/foe-a/look.png" target="_blank" rel="noopener"><img src="../approved/f/foe-a/look.png" alt="Foe A: station" loading="lazy"><span class="tag pub">Published</span></a>')
-    expect(led.html.split('../approved/f/foe-a/look.png').length - 1).toBe(2)
-    expect(led.html).toContain('data-id="foe-b" data-state="empty"><a class="ref" href="tier-1/02-rider-2/foe-b/references/art.webp"')
-  })
-
-  it('can restrict an enemy cast album to approved art without showing drafts or reference fallbacks', async () => {
-    const { app } = castApp()
-    const folder = join(app, 'cast', 'tier-1', '01-rider-1', 'foe-a')
-    put(join(folder, 'v001', 'images', 'old.png'), 'an old iteration')
-    put(join(folder, 'v002', 'images', 'draft.png'), 'a draft')
-    put(join(app, 'approved', 'manifest.json'), { assets: [{ id: 'foe-a-current', unitId: 'foe-a', look: 'station', image: 'f/foe-a/current.png', approval: { status: 'approved', by: 'owner' } }] })
-    const words = JSON.parse(readFileSync(join(app, 'cast', 'album.json'), 'utf8'))
-    put(join(app, 'cast', 'album.json'), { ...words, approvedOnly: true, leadLook: 'station' })
-    const { html } = await renderCastAlbum(app)
-    expect([...html.matchAll(/<img /g)]).toHaveLength(1)
-    expect(html).toContain('<img src="../approved/f/foe-a/current.png"')
-    expect(html).toContain('No approved looks yet')
-    expect(html).not.toContain('v001/images/old.png')
-    expect(html).not.toContain('v002/images/draft.png')
-    expect(html).not.toContain('her Ranker reference')
-    expect(html).not.toContain('class="thumbs"')
-  })
-
-  it('omits retired work only for its character and keeps the source image intact', async () => {
-    const { app } = castApp()
-    const first = join(app, 'cast', 'tier-1', '01-rider-1', 'foe-a')
-    const second = join(app, 'cast', 'tier-1', '02-rider-2', 'foe-b')
-    const record = JSON.parse(readFileSync(join(first, 'character.json'), 'utf8'))
-    record.retiredWork = ['v001/images/old.png']
-    put(join(first, 'character.json'), record)
-    put(join(first, 'v001/images/old.png'), 'retained historical image')
-    put(join(first, 'v002/images/current.png'), 'current image')
-    put(join(second, 'v001/images/old.png'), 'another character image')
-    const { html } = await renderCastAlbum(app)
-    expect(html).not.toContain('tier-1/01-rider-1/foe-a/v001/images/old.png')
-    expect(html).toContain('tier-1/01-rider-1/foe-a/v002/images/current.png')
-    expect(html).toContain('tier-1/02-rider-2/foe-b/v001/images/old.png')
-    expect(readFileSync(join(first, 'v001/images/old.png'), 'utf8')).toBe('retained historical image')
-  })
-
-  it('is found in its app folder, and the command builds it with the rest', async () => {
-    const { base, u, app } = castApp()
-    expect(await castApps(u)).toEqual([app])
-    const out = execFileSync(process.execPath, [join(here, 'build.mjs'), 'sky-city'], { env: { ...process.env, UNIVERSES_DIR: base }, encoding: 'utf8' })
-    expect(out).toContain('enemies/lieutenants/cast/review.html')
-  })
-
-  it('links crew references and displays only approved looks in Ranker order', async () => {
-    const { u } = universe()
-    const add = (key, name, id, order) => {
-      const folder = join(u, 'characters', key)
-      put(join(folder, 'character.json'), { kind: 'playable-cast-character', id, name, uma: { id, name, tier: 'T1', order }, references: [{ kind: 'art', file: 'references/art.webp' }] })
-      put(join(folder, 'references', 'art.webp'), 'reference')
-      return folder
-    }
-    add('rider-one', 'Rider One', '701', 2)
-    const first = add('rider-two', 'Rider Two', '702', 1)
-    put(join(u, 'cast', 'album.json'), { kind: 'playable-cast-album', title: 'Crew', leadLook: 'street' })
-    const approval = { status: 'approved', by: 'owner' }
-    const studyHash = createHash('sha256').update('approved study').digest('hex')
-    put(join(u, 'approved', 'manifest.json'), { assets: [{ id: 'two-street', character: 'Rider Two', outfit: 'street', image: 'two/street.png', sha256: 'a'.repeat(64), approval }] })
-    put(join(u, 'approved', 'publication.json'), { looks: [{ id: 'two-street', state: 'published', sha256: 'b'.repeat(64) }] })
-    put(join(first, 'active-study.json'), { activeVersion: 'v001', ownerApproved: true })
-    put(join(first, 'v001', 'manifest.json'), { fullBodyAssets: [{ id: 'two-quarters', outfit: 'quarters', image: 'images/quarters.png', sha256: studyHash, approval }] })
-    put(join(first, 'v001', 'images', 'quarters.png'), 'approved study')
-    put(join(first, 'v002', 'images', 'new.png'), 'draft')
-    const { html } = await renderCastAlbum(u)
-    expect(html.indexOf('data-id="702"')).toBeLessThan(html.indexOf('data-id="701"'))
-    expect(html).toContain('data-id="702" data-state="approved" data-lead="look"')
-    expect(html).toContain('../characters/rider-two/references/art.webp')
-    expect(html).not.toContain('<img src="../characters/rider-one/references/art.webp"')
-    expect(html).not.toContain('../characters/rider-two/v002/images/new.png')
-    expect(html).toContain('2 approved')
-    expect(html).toContain('No approved looks yet')
-    expect(html).not.toContain('<span class="tag pub">Published</span>')
   })
 })
 

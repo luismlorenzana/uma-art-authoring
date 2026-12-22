@@ -18,14 +18,14 @@ function url(mounts: Mounts, mount: keyof Mounts, base: string, file: unknown) {
 
 export function duoLibrary(mounts: Mounts, universe: Universe) {
   const root = rosterPath(mounts.work, universe.slug), roster = readDuoRoster(root)
-  const characters = entries(mounts, universe, 'characters'), allies = universe.slug === 'cyberpunk' ? entries(mounts, universe, 'bosses') : []
+  const characters = entries(mounts, universe, 'characters')
   const publishedRoot = join(mounts.art, 'universes', universe.slug)
   const profileIndex = duoDocument(join(publishedRoot, 'profiles', 'index.json'))
   const releaseRoot = universe.slug === 'farm-life' ? mounts.profiles : undefined
   const releaseManifest = releaseRoot ? duoDocument(join(releaseRoot, 'manifest.json')) : {}
   const releaseArt = releaseRoot && text(releaseManifest.art) ? duoDocument(join(releaseRoot, text(releaseManifest.art))) : {}
   function entry(member: DuoMember): Entry | undefined {
-    return member.role === 'character' ? characters.find(item => item.key === member.key) : allies.find(item => item.id === member.id.slice('ally-'.length))
+    return characters.find(item => item.identity === member.id) ?? characters.find(item => item.key === member.key)
   }
   function profile(member: DuoMember): string {
     if (member.role === 'character') {
@@ -50,7 +50,7 @@ export function duoLibrary(mounts: Mounts, universe: Universe) {
     }
     const own = entry(member)
     if (!own) return ''
-    return library(mounts, universe, member.role === 'character' ? 'characters' : 'bosses').files(own).find(file => file.status !== 'In progress')?.url ?? ''
+    return library(mounts, universe, 'characters').files(own).find(file => file.status !== 'In progress')?.url ?? ''
   }
   function works(pair: DuoPair): Work[] {
     const study = duoStudy(root, pair), selected = new Map<string, Work>(), hashes = new Map<string, string>()
@@ -74,7 +74,7 @@ export function duoLibrary(mounts: Mounts, universe: Universe) {
     }
     return [...selected.values()]
   }
-  return { roster, profile, works, members: roster?.members.filter(member => member.role === 'character').sort((a, b) => a.order - b.order) ?? [],
+  return { roster, profile, works, members: [...roster?.members ?? []].sort((a, b) => a.order - b.order),
     pairsFor: (member: DuoMember) => roster?.pairs.filter(pair => pair.members.includes(member.id)) ?? [],
     folder: duoFolder(root) }
 }

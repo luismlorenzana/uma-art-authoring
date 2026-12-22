@@ -8,8 +8,7 @@ existing art manifests.
 Farm reads the locked household assignments in Story Authoring's `content/farm/story/household.json`. The 50
 participants have three mutual partners each and 75 unique pairs. Their actor details and current Ranker order
 come from `roster/actors/` and `roster/ranker/character-index.json`. Set `UMA_FARM_STORY_DIR` to override the story
-directory. Cyberpunk uses reciprocal crew and Boss relationships recorded in the same index when both actors belong
-to the official roster. Refresh the local Ranker index before preparing updated pairing metadata. The pair registry pins
+directory. Cyberpunk has no authored duo list yet, so `pnpm duos uma-cyberpunk` stops with that message. Refresh the local Ranker index before preparing updated pairing metadata. The pair registry pins
 its source path and hash. The Farm pairing register below is the owner-authorized committed exception for pairing names
 and cast IDs. Other cast metadata, briefs, approval records, artwork and story text remain private under ignored `content/`.
 
@@ -17,8 +16,7 @@ The Farm universe has a Duos menu for the 50 household participants. Their membe
 register and household assignments. It references the existing local square profile
 library, then the existing local Platform release's profile files when a mirror file is missing. Set
 `UMA_PROFILE_RELEASE_DIR` to override that release folder. An approved authored look is the fallback when a profile is unavailable; a missing authored image remains
-an empty slot. Character albums in both universes have a Duo Splash Art tab. Cyberpunk shows the pairing only in the
-crew member's album. The boss participant links to her combined Bosses album.
+an empty slot. Both participants' albums show the pair in their Duo Splash Art tab.
 
 Use Ranker order for the active Farm participants. Keep a participant with an established pair in the
 duo album when the character moves to a DLC tier or Unranked. The pairing register sets membership.
@@ -124,14 +122,12 @@ Use the existing scoped publisher, for example:
 
 ```text
 pnpm run publish uma-farm --category duo-splash --only pilot-one --dry-run
-pnpm run publish uma-cyberpunk --category duo-splash --only pilot-one --dry-run
 ```
 
 `--only` accepts a character key, cast ID, pair ID or published image ID. Selecting either Farm participant selects
 the same canonical asset. A published record has `kind: "splash"`, `category: "duo-splash"`, and a `duo` object with
 the pair ID and both participants. It has one hash-named PNG and one index record. Character Art projects the record
-onto both Farm identities, including distinct outfit identities. A Cyberpunk ally is marked `boss-ally`; she does not
-receive an Uma identity or a separate character splash record.
+onto both identities, including distinct outfit identities.
 
 The publisher checks exact owner approval, date, PNG hash and dimensions. Damaged local files preserve a prior
 published selection. Pairs held on another machine remain published. The private index and local mirror use the

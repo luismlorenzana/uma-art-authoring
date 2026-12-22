@@ -44,8 +44,6 @@ export function validateRankerTaxonomy(plan) {
 export const legacyRosterRoot = (content, id) => join(content, 'authoring', 'character-universes', id)
 export const worldRoot = (content, id) => join(content, universeFolders[id])
 export const rosterRoot = (content, id) => join(worldRoot(content, id), 'roster')
-export const roleCastFolder = (id, roster) => universeId(id) === 'cyberpunk' ||
-  (universeId(id) === 'farm-life' && roster && existsSync(join(roster, 'guest-cast'))) ? 'guest-cast' : 'enemies'
 export const enemiesRoot = (content, id) => join(worldRoot(content, id), 'enemies')
 
 function installedRoster(content, id) {
@@ -88,7 +86,7 @@ export function actorAlbumDirectory(roster, identityOrKey) {
   if (!existsSync(indexPath)) return join(roster, 'characters', identityOrKey)
   const index = JSON.parse(readFileSync(indexPath, 'utf8'))
   const members = [...(index.officialBoards ?? []).flatMap(board => board.members),
-    ...(index.dlcBoards ?? []).flatMap(board => board.members), ...Object.values(index.roleAlbums ?? {}).flat()]
+    ...(index.dlcBoards ?? []).flatMap(board => board.members), ...(index.history ?? [])]
   const direct = members.find(member => member.identity === identityOrKey)
   const matches = direct ? [direct] : members.filter(member => member.key === identityOrKey)
   const folders = new Set(matches.map(member => member.folder))
@@ -96,30 +94,6 @@ export function actorAlbumDirectory(roster, identityOrKey) {
   const folder = folders.values().next().value
   if (!/^actors\/[a-z0-9][a-z0-9-]*$/.test(folder)) throw new Error('Actor album is outside the canonical directory.')
   return join(roster, folder)
-}
-
-export const questAlbumAliasesFile = 'cast/legacy-album-paths.json'
-const oldQuestActor = /^(?:characters\/[a-z0-9][a-z0-9-]*|enemies\/(?:lieutenants\/)?cast\/tier-[1-9][0-9]*\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*)$/
-const oldQuestSprites = /^(?:enemies\/(?:lieutenants\/)?)?categories\/character-sprites\/characters\/[a-z0-9][a-z0-9-]*$/
-
-function questAlias(work, tail) {
-  const length = [6, 5, 4, 3, 2].find(count => {
-    if (tail.length <= count) return false
-    const prefix = tail.slice(0, count).join('/')
-    return oldQuestActor.test(prefix) || oldQuestSprites.test(prefix)
-  })
-  if (!length) return tail
-  try {
-    const pin = join(realpathSync(work), 'uma-quest', 'roster', questAlbumAliasesFile)
-    if (!lstatSync(pin).isFile() || relative(pin, realpathSync(pin)) !== '') return tail
-    const doc = JSON.parse(readFileSync(pin, 'utf8'))
-    if (doc.schemaVersion !== 1 || doc.kind !== 'quest-album-path-aliases') return tail
-    const key = tail.slice(0, length).join('/')
-    const to = doc.paths?.[key]
-    if (typeof to !== 'string' || !/^franchise-cast\/[a-z0-9][a-z0-9-]*(?:\/character-sprites)?$/.test(to) ||
-        oldQuestSprites.test(key) !== to.endsWith('/character-sprites')) return tail
-    return [...to.split('/'), ...tail.slice(length)]
-  } catch { return tail }
 }
 
 const safeMovedPath = path => typeof path === 'string' && !ownerPrivatePath(path) &&
@@ -172,18 +146,13 @@ export function workspaceFileParts(work, parts) {
           for (let length = Math.min(8, parts.length - 1); length >= 2; length--) {
             const key = parts.slice(0, length).join('/')
             const destination = registry.paths?.[key]
-            if (typeof destination === 'string' && /^actors\/[a-z0-9][a-z0-9-]*(?:\/categories\/[a-z0-9][a-z0-9-]*|\/character-sprites)?$/.test(destination)) {
+            if (typeof destination === 'string' && /^(?:approved|splash-art|actors\/[a-z0-9][a-z0-9-]*(?:\/categories\/[a-z0-9][a-z0-9-]*|\/character-sprites)?)$/.test(destination)) {
               return [head, 'roster', ...destination.split('/'), ...parts.slice(length)]
             }
           }
         }
       }
     } catch { /* Workspaces with earlier layouts retain their saved links. */ }
-    if (head === 'uma-quest') return [head, 'roster', ...questAlias(work, tail.slice(1))]
-    // Compatibility for saved URLs only. Character files live in the roster's guest cast.
-    if (tail[1] === 'enemies' && roleCastFolder(head, physicalRoster) === 'guest-cast') {
-      return [head, 'roster', 'guest-cast', ...tail.slice(2)]
-    }
     return normalized
   }
   if (world && tail[0] === 'enemies' && tail[1] === 'authoring' &&
@@ -201,6 +170,14 @@ export function workspaceFileParts(work, parts) {
     return ['authoring', 'character-universes', 'publication-flag.js']
   }
   return null
+}
+
+/** The current place of a path an older receipt recorded. The receipt keeps its bytes; the link table knows the move. */
+export function currentWorkspaceFile(work, file) {
+  if (existsSync(file)) return file
+  const parts = relative(work, file).split(sep)
+  const current = parts[0] === '..' ? null : workspaceFileParts(work, parts)
+  return current ? join(work, ...current) : file
 }
 
 /** Only serve the exact expected roster file, even if another content folder is reachable by a link. */

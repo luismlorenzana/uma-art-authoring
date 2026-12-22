@@ -6,10 +6,9 @@ import { encodePortraitPNG } from '../albums/encode-portrait-png.mjs'
 import type { DerivedRetirements } from './derived-retirements.js'
 import { pngSize } from './lib.js'
 import { digest, normalSourceFile, row } from './private-art.js'
-import { albumIndexFile, isSafeAlbumFolder, rankedAlbums, safeAlbumId } from './ranker-album-data.js'
+import { franchiseBoardIds } from './franchise-tiers.js'
+import { safeAlbumId } from './ranker-album-data.js'
 
-const roles = { characters: 'uma', bosses: 'human', elves: 'elf', tieflings: 'devil', aasimar: 'angel' } as const
-type Role = typeof roles[keyof typeof roles]
 type Row = Record<string, unknown>
 const rows = (value: unknown) => Array.isArray(value) ? value.map(row) : []
 const text = (value: unknown) => typeof value === 'string' ? value : ''
@@ -20,7 +19,7 @@ const approved = (value: unknown) => {
   return stamp.status === 'approved' && stamp.by === 'owner' && /^\d{4}-\d{2}-\d{2}$/.test(text(stamp.on))
 }
 const title = (id: string) => id.split('-').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
-interface Actor { id: string; name: string; key: string; role: Role; folder: string }
+interface Actor { id: string; name: string; key: string; board: typeof franchiseBoardIds[number]; folder: string }
 interface Asset { actorId: string; name: string; title: string; path: string; sha256: string; bytes: number; width: number; height: number }
 
 interface QuestPublicationScope {
@@ -31,7 +30,6 @@ interface QuestPublicationScope {
 
 export async function planQuestPublication(authoring: string, retired: DerivedRetirements, scope: QuestPublicationScope) {
   if (scope.officialIds.size !== 200) throw new Error('Quest publication requires the current official Ranker placements')
-  const stable = Boolean(scope.installedRoster)
   const root = realpathSync(scope.installedRoster ?? rosterPath(authoring, 'high-fantasy'))
   const selections = new Map<string, string>()
   const read = (file: string, optional = false) => {
@@ -51,12 +49,10 @@ export async function planQuestPublication(authoring: string, retired: DerivedRe
   const source = (dir: string, name: unknown, expected: unknown) => {
     if (!sha.test(text(expected)) || !text(name).endsWith('.png') || !text(name)) throw new Error('Quest art approval is missing an exact PNG hash')
     const path = normalSourceFile(root, resolve(dir, text(name)))
-    if (stable) {
-      const [area, actor, ...tail] = relative(root, path).split(sep)
-      const owner = relative(root, dir).split(sep)[1]
-      if (area !== 'actors' || actor !== owner || tail.some(part => /^(?:archive|history|retired)$/i.test(part))) {
-        throw new Error('A Quest art approval leaves its current actor album')
-      }
+    const [area, actor, ...tail] = relative(root, path).split(sep)
+    const owner = relative(root, dir).split(sep)[1]
+    if (area !== 'actors' || actor !== owner || tail.some(part => /^(?:archive|history|retired)$/i.test(part))) {
+      throw new Error('A Quest art approval leaves its current actor album')
     }
     const bytes = readFileSync(path)
     const size = pngSize(bytes)
@@ -64,44 +60,26 @@ export async function planQuestPublication(authoring: string, retired: DerivedRe
     return { bytes, ...size }
   }
 
-  const index = read(join(root, stable ? 'ranker/character-index.json' : 'cast/' + albumIndexFile))
-  const albums = stable ? {} : row(index.albums)
+  const index = read(join(root, 'ranker/character-index.json'))
   if (index.kind !== 'ranker-albums' || index.schemaVersion !== 1) throw new Error('Quest needs its current ranked albums before publishing')
   const roster = new Map<string, Actor>()
-  if (stable) {
-    if (index.actorLayout !== 'stable-id' || index.franchiseRevision !== scope.rankerRevision) {
-      throw new Error('Refresh the installed Quest Ranker index before publishing')
-    }
-    for (const board of rows(index.officialBoards)) for (const record of rows(board.members)) {
-      const actor = text(record.identity), role = roles[record.album as keyof typeof roles] ??
-        (record.album === 'franchise' ? 'uma' : undefined)
-      if (!role || !safeAlbumId(actor) || !safeAlbumId(record.key) || !text(record.name) ||
-          record.folder !== 'actors/' + actor || !scope.officialIds.has(actor) || roster.has(actor)) {
-        throw new Error('The installed Quest roster differs from the official publication scope')
-      }
-      roster.set(actor, { id: actor, name: text(record.name), role, key: text(record.key), folder: join(root, 'actors', actor) })
-    }
-    if (roster.size !== scope.officialIds.size) throw new Error('An official Quest album is missing')
+  if (index.actorLayout !== 'stable-id' || index.franchiseRevision !== scope.rankerRevision) {
+    throw new Error('Refresh the installed Quest Ranker index before publishing')
   }
-  const excluded = new Set<string>()
-  for (const type of rankedAlbums) {
-    for (const record of rows(albums[type])) {
-      if (!scope.officialIds.has(text(record.identity))) {
-        excluded.add(text(record.identity))
-        excluded.add(text(record.key))
-        continue
-      }
-      if (!safeAlbumId(record.identity) || !safeAlbumId(record.key) || !text(record.name) || !isSafeAlbumFolder(record.folder, type, record.identity) || roster.has(record.identity)) {
-        throw new Error('Invalid or duplicate Quest album member')
-      }
-      roster.set(record.identity, { id: record.identity, name: text(record.name), role: roles[type], key: record.key, folder: join(root, text(record.folder)) })
+  for (const record of rows(index.officialBoards)) for (const member of rows(record.members)) {
+    const board = franchiseBoardIds.find(id => id === record.id), actor = text(member.identity)
+    if (!board || !safeAlbumId(actor) || !safeAlbumId(member.key) || !text(member.name) ||
+        member.folder !== 'actors/' + actor || !scope.officialIds.has(actor) || roster.has(actor)) {
+      throw new Error('The installed Quest roster differs from the official publication scope')
     }
+    roster.set(actor, { id: actor, name: text(member.name), board, key: text(member.key), folder: join(root, 'actors', actor) })
   }
+  if (roster.size !== scope.officialIds.size) throw new Error('An official Quest album is missing')
   const output = new Map<string, Asset[]>(), media = new Map<string, Buffer>(), baseHashes = new Set<string>()
   const counts = { base: 0, neutral: 0, flattened: 0, composed: 0, splash: 0, sprite: 0 }
   const add = (actor: Actor, category: string, id: string, label: string, bytes: Buffer, width: number, height: number) => {
     if (!safeAlbumId(id) || !label || !width || !height) throw new Error('Quest album asset has an invalid identity or dimensions')
-    const sha256 = digest(bytes), folder = `uma-quest/${actor.role}/${category}`
+    const sha256 = digest(bytes), folder = `uma-quest/${actor.board}/${category}`
     if ((category === 'expressions' && retired.expressions.has(sha256)) || (category === 'sprites' && retired.sprites.has(sha256)) ||
         (category === 'splash-art' && retired.splashes.has(sha256))) return false
     const path = `${folder}/images/${id}.${sha256.slice(0, 16)}.png`
@@ -121,18 +99,6 @@ export async function planQuestPublication(authoring: string, retired: DerivedRe
     add(actor, 'base-art', text(asset.id), text(asset.title) || title(text(asset.outfit ?? asset.look)), image.bytes, image.width, image.height)
     baseHashes.add(key)
     counts.base++
-  }
-  // Registered wardrobe plates and the independently selected exact owner-approved neutral studies.
-  const shared = stable ? [] : [['approved', 'uma'], ['enemies/approved', 'human'], ['enemies/lieutenants/approved', 'elf']] as const
-  for (const [folder, role] of shared) {
-    const dir = join(root, folder)
-    for (const asset of rows(read(join(dir, 'manifest.json')).assets)) {
-      if (!approved(asset.approval) || asset.ownerApproved !== true ||
-          excluded.has(text(asset.unitId)) || excluded.has(text(asset.characterKey))) continue
-      const actor = role === 'uma' ? [...roster.values()].find(member => member.role === 'uma' && member.key === asset.characterKey) : roster.get(text(asset.unitId))
-      if (!actor || (role === 'elf' ? !['elf', 'devil', 'angel'].includes(actor.role) : actor.role !== role)) throw new Error('An approved wardrobe plate has no role in the current Quest cast')
-      base(actor, dir, asset)
-    }
   }
   const layers = new Map<string, Awaited<ReturnType<typeof decodePortraitPNG>>>()
   for (const actor of roster.values()) {
@@ -188,9 +154,7 @@ export async function planQuestPublication(authoring: string, retired: DerivedRe
         }
       }
     }
-    const categoryRoot = actor.role === 'uma' ? root : join(root, actor.role === 'human' ? 'enemies' : 'enemies/lieutenants')
-    const spriteHome = stable || actor.folder === join(root, 'franchise-cast', actor.id) ? join(actor.folder, 'character-sprites')
-      : join(categoryRoot, 'categories/character-sprites/characters', actor.role === 'uma' ? actor.key : actor.id)
+    const spriteHome = join(actor.folder, 'character-sprites')
     for (const [home, category, field, count] of [[join(actor.folder, 'splash-art'), 'splash-art', 'assets', 'splash'],
       [spriteHome, 'sprites', 'fullBodyAssets', 'sprite']] as const) {
       const selected = study(home)

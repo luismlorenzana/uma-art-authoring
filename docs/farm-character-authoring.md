@@ -1,7 +1,7 @@
 # Farm character authoring
 
 Open the actor in [Farm Character Art](http://127.0.0.1:4323/character-art/uma-farm). Resolve the existing actor ID
-and folder from the installed franchise placement or the applicable role album. Keep art, character records,
+and folder from the installed franchise placement, or from `actors/<actor-id>/` for a character no board places. Keep art, character records,
 prompts, and approvals under ignored `content/`. Roster paths in this guide are relative to `content/uma-farm/roster/`.
 Put shared batch plans and reviews under `content/uma-farm/work/`. Follow the repository's owner-private boundary
 for every reference and review.
@@ -25,9 +25,9 @@ is a pinned comparison set. Use the current Ranker placement for a new assignmen
 | Shared figure fit and red-jacket Spring standing reference | Natural scale and proportions, straight-on alignment, narrow stance, jacket positioning, and framing. Copy the positioning cues while keeping the wearer's figure and garment identity. |
 | Farm studio and finished translation examples | Linework, studio light and background, materials, ear-root ornament scale, and hair-to-tail separation. |
 
-Start with `pnpm farm:spring --intake --actor <actor-id>` for a ranked wearer, or add `--role <uma|human|elf|devil|angel>`
-to find an actor in a role album. The intake checks both local originals and the locked Spring references before a
-first draft. For an unranked wearer, record the design in the role's brief. For ranked wearers, carry the resolved
+Start with `pnpm farm:spring --intake --actor <actor-id>` for any wearer, on a board or not.
+The intake checks both local originals and the locked Spring references before a
+first draft. For an unranked wearer, record the design in the character's own brief. For ranked wearers, carry the resolved
 board, tier, spot, and Ranker revision into the study. Record each reference's role, path, dimensions, and SHA-256.
 Read the original image dimensions in the viewer if the source record omits them. Record any
 intentional change to an approved identity color, accessory, expression, or garment detail with its reference and
@@ -120,16 +120,16 @@ for the cast at each tier. Select character album images through the exact-image
 ## Choose the base workflow
 
 Read the wearer's `character.json` before using an identity reference. Apply its `authoringNotes` together with the
-[True Spring base standard](#true-spring-base-standard). Apply the shared Uma anatomy and jewelry rules across all source lanes.
+[True Spring base standard](#true-spring-base-standard). Apply the shared Uma anatomy and jewelry rules to all five groups.
 
-- **Uma** follows the current Farm `README.md`, `handoff.md`, and `approved/style-guide.md` under the Farm universe.
+- **The UMA board** follows the current Farm `README.md`, `handoff.md`, and `approved/style-guide.md` under the Farm universe.
   Use the established identity, horse ears, tail, ornaments, proportions, and approved selections for the direct
-  Farm translation. Continue using the regular Uma cast, manifests, and approval records.
-- **Human, Elf, Devil, and Angel** use the outside-character intake below when the actor has no approved Farm
-  baseline. The lane identifies the source cast. Keep the actor's lane, ID, folder, and rank when designing the
+  Farm translation. Continue using her current manifests and approval records.
+- **The GEN, HSR, WUWA and ZZZ boards** use the outside-character intake below when the actor has no approved Farm
+  baseline. Every one of them is an Uma. Keep the actor's group, ID, folder, and rank when designing the
   Farm Uma version. The shared Farm art workflow starts as soon as the exact baseline is approved.
 
-Human, Elf, Devil, and Angel sessions use the same [local review page](#local-review-pages) for Spring translations
+All five groups use the same [local review page](#local-review-pages) for Spring translations
 and outfit studies.
 
 ## Outside-character intake
@@ -211,8 +211,8 @@ changes. Update the set when the owner selects a new reference.
 
 Reopen Base Art and confirm the selected **Spring** outfit serves the approved PNG. For a franchise
 album, rerun `pnpm farm:spring --intake --actor <actor-id> --board <board>` and match `references.spring.sha256`
-and `approvedSha256` to the owner-approved candidate. For a Human, Elf, Devil or Angel role album, use
-`pnpm farm:sections --baseline <human|elf|devil|angel> <actor-id>`. Resolve a pending or invalid approval before
+and `approvedSha256` to the owner-approved candidate. For a character no board places, use
+`pnpm farm:sections --baseline <actor-id>`. Resolve a pending or invalid approval before
 using the plate downstream. Carry the approved baseline entry into later wardrobe manifests with its stable ID
 and exact PNG, including when Cyberpunk or Quest references it by the same Ranker identity.
 
@@ -250,8 +250,8 @@ for staging, location and light. The original Beach scene uses its locked two-in
 Loving confession, edit the selected Flustered splash in place with the approved Loving emote and review both together.
 
 Use the translated actor's own folder for Base Art, `dialogue-portraits/`, and `splash-art/`. Solo category
-studies use `actors/<actor-id>/categories/<category>/`. Shared approvals for Human, Elf, Devil, and Angel artwork
-live in the guest-role approval collections. Game bindings
+studies use `actors/<actor-id>/categories/<category>/`. Every character's approvals live
+in the one `approved/` list. Game bindings
 and publishing follow their own owner request.
 
 ### Camera gaze in every splash

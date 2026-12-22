@@ -6,10 +6,10 @@ import { franchiseTierPage, galleryPage } from './gallery-pages.js'
 
 test('the art queue separates official tiers and DLC, with slot order and source art', () => {
   const pick = (id: string, name: string, franchise: string) => ({
-    id, identity: id, name, franchise, art: 'assets/enemies/game/art/' + id + '.webp',
-    face: 'assets/enemies/game/face/' + id + '.webp',
+    id, identity: id, name, franchise, art: 'assets/cast/game/art/' + id + '.webp',
+    face: 'assets/cast/game/face/' + id + '.webp',
   })
-  const mounts = { work: 'missing', art: 'missing', enemy: 'missing', rankerEnemies: 'missing' }
+  const mounts = { work: 'missing', art: 'missing', enemy: 'missing', rankerCast: 'missing' }
   const plan = {
     rankerCanon: { franchiseRankings: [{ id: 'gen', tiers: [
       { tier: 'T10', slots: [{ spot: 1, pick: pick('alpha', 'Guest Alpha', 'hi3') }] },
@@ -21,7 +21,7 @@ test('the art queue separates official tiers and DLC, with slot order and source
   const dlc = franchiseTierPage(mounts, plan, 'gen', true)
   expect(official.indexOf('Guest Charlie')).toBeLessThan(official.indexOf('Guest Bravo'))
   expect(official).toContain('Spot 9 · AZL')
-  expect(official).toContain('/_gallery/media/rankerEnemies/game/art/bravo.webp')
+  expect(official).toContain('/_gallery/media/rankerCast/game/art/bravo.webp')
   expect(official).not.toContain('Spot 6')
   expect(official).not.toContain('Guest Alpha')
   expect(dlc).toContain('DLC 5')

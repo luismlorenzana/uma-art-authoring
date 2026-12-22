@@ -138,7 +138,7 @@ future poses and outfits.
 
 Author `garden-party-flower-bed` for the official Farm roster, across UMA, GEN, HSR, WUWA, and ZZZ in Tiers 1–4.
 Use the same scene for a DLC wearer when that placement is in scope. The queue follows current Ranker placements
-across the character role albums. Filter by the requested tier when running a batch.
+across the five boards. Filter by the requested tier when running a batch.
 
 ```powershell
 pnpm farm:garden-party --splash-queue

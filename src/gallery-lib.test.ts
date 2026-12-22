@@ -3,11 +3,10 @@ import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
-import { entries, franchiseGalleryBoards, library, mediaFile, mediaFileAsync, universes, writeEnemyRoster, type Mounts } from './gallery-data.js'
-import { bossAlbumRedirect, galleryPage, renderGalleryPage } from './gallery-pages.js'
+import { entries, franchiseGalleryBoards, library, mediaFile, mediaFileAsync, universes, type Mounts } from './gallery-data.js'
+import { galleryPage, renderGalleryPage } from './gallery-pages.js'
 import { fileFor, fileForAsync, relocatedReviewRedirect, typeOf } from './gallery-lib.js'
 import { farmCategories } from './art-categories.js'
-import { BOSS_LAYOUT } from './bosses-layout.mjs'
 
 const folders: string[] = []
 const blank = new URLSearchParams()
@@ -60,23 +59,6 @@ it('serves canonical roster media and saved URLs without junctions or access to 
   expect(await fileForAsync(mounts.work, '/farm-life/redirect/frame.png')).toBeNull()
 })
 
-it('serves Cyberpunk guest-cast reviews separately from the actual enemy board', async () => {
-  const { mounts, put } = fixture()
-  mounts.work = dirname(mounts.work)
-  const cast = '/uma-cyberpunk/roster/guest-cast'
-  const review = '/cast/tier-1/01-captain/guest/v001/review.html'
-  const image = review.replace('review.html', 'frame.png')
-  const former = '/cyberpunk/enemies'
-  const actual = '/uma-cyberpunk/enemies/authoring/index.json'
-  put(cast.slice(1) + review, 'guest review')
-  put(cast.slice(1) + image)
-  put(actual.slice(1), {})
-  await expect(relocatedReviewRedirect(mounts.work, former + review)).resolves.toBe(cast + review)
-  expect(fileFor(mounts.work, former + image)).toBe(fileFor(mounts.work, cast + image))
-  expect(fileFor(mounts.work, actual)).toBe(realpathSync(join(mounts.work, actual.slice(1))))
-  expect(fileFor(mounts.work, former + '/authoring/index.json')).toBeNull()
-})
-
 it('keeps official and DLC rosters separate in all three games and resolves saved actor URLs', async () => {
   const { mounts, put } = fixture()
   mounts.work = dirname(mounts.work)
@@ -90,7 +72,7 @@ it('keeps official and DLC rosters separate in all three games and resolves save
   for (const [i, id] of ['uma-quest', 'uma-farm', 'uma-cyberpunk'].entries()) {
     const home = id + '/roster/'
     put(home + 'ranker/character-index.json', { kind: 'ranker-albums', schemaVersion: 1, franchiseRevision: 9, actorLayout: 'stable-id',
-      officialBoards: boards, dlcBoards: [{ id: 'uma', members: [dlc] }], roleAlbums: {} })
+      officialBoards: boards, dlcBoards: [{ id: 'uma', members: [dlc] }], history: [{ ...dlc, identity: 'uma-former', key: 'uma-former', name: 'Former', tier: 'Unranked', folder: 'actors/uma-former' }] })
     put(home + 'ranker/saved-links.json', { schemaVersion: 1, kind: 'saved-character-album-links', paths: { 'characters/demo': 'actors/uma-demo' } })
     put(home + 'actors/uma-demo/v001/review.html', 'review')
     const core = franchiseGalleryBoards(mounts, universes[i]!).flatMap(board => board.members)
@@ -98,6 +80,14 @@ it('keeps official and DLC rosters separate in all three games and resolves save
     const all = franchiseGalleryBoards(mounts, universes[i]!, true).flatMap(board => board.members)
     expect(all).toHaveLength(201)
     expect(all.find(member => member.identity === dlc.identity)?.folder).toBe(join(mounts.work, home, 'actors/uma-demo'))
+    const album = '/character-art/' + id
+    expect(galleryPage(mounts, album + '/characters/gen-1-1', blank)).toContain('/gen">GEN</a>')
+    expect(galleryPage(mounts, album, blank)).toContain('/characters/uma-former">Former</a>')
+    expect(galleryPage(mounts, album + '/characters/uma-former', blank)).toContain('<h1>Former</h1>')
+    for (const retired of ['human', 'elf', 'devil', 'angel', 'bosses', 'lieutenants', 'boss-allies']) {
+      expect(galleryPage(mounts, album + '/' + retired, blank)).toBeNull()
+      expect(galleryPage(mounts, album + '/' + retired + '/gen-1-1', blank)).toBeNull()
+    }
     await expect(relocatedReviewRedirect(mounts.work, '/' + home + 'characters/demo/v001/review.html'))
       .resolves.toBe('/' + home + 'actors/uma-demo/v001/review.html')
   }
@@ -589,35 +579,36 @@ it('shows a single seasonal image per character in the selected tier, in board a
   expect(tier2).not.toContain('id="actor-uma-first-trial"')
 })
 
-it('scopes Combat Sprites by enemy album and unit ID', () => {
+it('keeps two characters who share a name on their own art, by stable identity', () => {
   const { mounts, put } = fixture()
-  const roles = [
-    ['bosses', 'guest-cast', 'unit-one'],
-    ['boss-allies', 'guest-cast/casual', 'unit-one'],
-    ['lieutenants', 'guest-cast/lieutenants', 'unit-two'],
-  ] as const
-  for (const [type, folder, id] of roles) {
-    put(`work/cyberpunk/${folder}/cast/tier-1/01-rider/common-name/character.json`, {
-      id, name: 'Common Name', uma: { name: 'Rider One' },
-    })
-    const work = `work/cyberpunk/${folder}/categories/combat-sprites/characters/${id}/v001`
-    const sprite = { id: 'first', outfit: 'first', image: `${type}-sprite.png` }
-    put(work + '/manifest.json', { fullBodyAssets: [sprite] })
-    put(work + '/' + sprite.image)
-    const album = `/gallery/cyberpunk/${type}/${id}`
-    const tab = new URLSearchParams('view=combat-sprites')
-    expect(galleryPage(mounts, album, tab)).not.toContain(sprite.image)
-    put(work + '/manifest.json', { fullBodyAssets: [{ ...sprite, approval: { status: 'approved' } }] })
-    const html = galleryPage(mounts, album, tab)!
-    expect(html).toContain('/sprites" aria-current="page"')
-    expect(html).toContain(sprite.image)
-    expect(html.match(/<nav class="tabs"[\s\S]*?<\/nav>/)?.[0].match(/<a /g)).toHaveLength(4)
-    expect(galleryPage(mounts, album, blank)).not.toContain(sprite.image)
+  const universe = universes.find(({ slug }) => slug === 'cyberpunk')!, root = 'work/cyberpunk'
+  const approval = { status: 'approved', by: 'owner' }, ids = ['unit-one', 'unit-two']
+  put(root + '/cast/ranker-albums.json', { schemaVersion: 1, kind: 'ranker-albums', revision: 1, albums: { characters: ids.map((identity, i) => ({
+    identity, key: 'common-name', name: 'Common Name', tier: 'T1', spot: i + 1, folder: 'actors/' + identity, album: 'franchise' })) } })
+  const rows = (field: string) => ids.map(unitId => ({ id: unitId, unitId, character: 'Common Name', characterKey: 'common-name', outfit: 'pilot',
+    scene: 'battle', [field]: unitId + '.png', approval, neutralOwnerApproved: true }))
+  for (const [folder, field] of [['approved', 'image'], ['splash-art', 'image'], ['dialogue-portraits', 'base']] as const) {
+    put(`${root}/${folder}/manifest.json`, { assets: rows(field) })
+    for (const id of ids) put(`${root}/${folder}/${id}.png`)
   }
-  const ally = galleryPage(mounts, '/gallery/cyberpunk/boss-allies/unit-one', new URLSearchParams('view=combat-sprites'))!
-  expect(ally).toContain('bosses-sprite.png')
-  expect(ally).toContain('boss-allies-sprite.png')
-  expect(ally).not.toContain('lieutenants-sprite.png')
+  for (const id of ids) {
+    const sprites = `${root}/actors/${id}/categories/combat-sprites/v001`
+    put(sprites + '/manifest.json', { fullBodyAssets: [{ id: 'draft', image: 'draft.png' }, { id: 'first', image: 'sprite.png', approval }] })
+    put(sprites + '/draft.png')
+    put(sprites + '/sprite.png')
+  }
+  const cast = entries(mounts, universe, 'characters')
+  expect(cast.map(({ identity }) => identity)).toEqual(ids)
+  const names = (works: { url: string }[]) => works.map(({ url }) => url.split('/').at(-1))
+  for (const entry of cast) {
+    const album = library(mounts, universe, 'characters')
+    expect(names(album.files(entry))).toEqual([entry.identity + '.png'])
+    expect(names(album.files(entry, true))).toEqual([entry.identity + '.png'])
+    expect(album.portraits(entry).map(({ base }) => base.split('/').at(-1))).toEqual([entry.identity + '.png'])
+    const page = galleryPage(mounts, '/character-art/uma-cyberpunk/characters/' + entry.identity, new URLSearchParams('view=combat-sprites'))!
+    expect(page).toContain(`/actors/${entry.identity}/categories/combat-sprites/v001/sprite.png`)
+    expect(page).not.toContain('draft.png')
+  }
 })
 
 it('shows Combat Sprites and falls back to Character Art for a retired Weapons tab link', async () => {
@@ -735,17 +726,18 @@ it('uses one album route for outfits, approved facial expression crops, and spla
   expect(splash).not.toContain('approved/look.png')
 })
 
-it('prefers approved boss portrait sets and resolves the face for the selected outfit', () => {
+it('prefers approved shared portrait sets and resolves the face for the selected outfit', () => {
   const { mounts, put } = fixture()
-  const boss = 'work/cyberpunk/guest-cast/cast/tier-1/01-captain/unit'
-  put(`${boss}/character.json`, { id: 'unit-one', name: 'Unit' })
-  put(`${boss}/active-study.json`, { activeVersion: 'v001' })
-  put(`${boss}/v001/manifest.json`, { assets: [
+  const own = 'work/cyberpunk/actors/unit-one'
+  put('work/cyberpunk/cast/ranker-albums.json', { schemaVersion: 1, kind: 'ranker-albums', revision: 1, albums: { characters: [
+    { identity: 'unit-one', key: 'unit', name: 'Unit', tier: 'T1', spot: 1, folder: 'actors/unit-one', album: 'franchise' }] } })
+  put(`${own}/active-study.json`, { activeVersion: 'v001' })
+  put(`${own}/v001/manifest.json`, { assets: [
     { outfit: 'quarters-front', base: 'old-quarters.png' },
     { outfit: 'pilot', base: 'pilot.png' },
   ] })
-  put(`${boss}/v001/old-quarters.png`)
-  put(`${boss}/v001/pilot.png`)
+  put(`${own}/v001/old-quarters.png`)
+  put(`${own}/v001/pilot.png`)
 
   const portraits = 'work/cyberpunk/dialogue-portraits'
   put(`${portraits}/manifest.json`, {
@@ -773,8 +765,8 @@ it('prefers approved boss portrait sets and resolves the face for the selected o
   }
 
   const universe = universes.find(({ slug }) => slug === 'cyberpunk')!
-  const [entry] = entries(mounts, universe, 'bosses')
-  const sets = library(mounts, universe, 'bosses').portraits(entry!)
+  const [entry] = entries(mounts, universe, 'characters')
+  const sets = library(mounts, universe, 'characters').portraits(entry!)
   expect(sets.map(({ label }) => label)).toEqual(['Quarters Front', 'Pilot'])
   const [quarters] = sets
   expect(quarters!.base).toContain('/approved-quarters.png')
@@ -806,29 +798,6 @@ it('shows the whole portrait only for the matching published outfit and neutral 
   expect(set?.states[1]).toEqual({ label: 'Relieved', image: expect.stringContaining('/portraits/relieved.png') })
 })
 
-it('keeps same-name boss and lieutenant dialogue portraits on their respective unit albums', () => {
-  const { mounts, put } = fixture()
-  const universe = universes[2]
-  const cast = 'work/cyberpunk/guest-cast'
-  const folder = 'cast/tier-1/01-captain/common-name'
-  put(`${cast}/${folder}/character.json`, { id: 'boss-unit', name: 'Common Name' })
-  put(`${cast}/lieutenants/${folder}/character.json`, { id: 'lieutenant-unit', name: 'Common Name' })
-  const libraryRoot = 'work/cyberpunk/dialogue-portraits'
-  const approval = { status: 'approved', by: 'owner' }
-  put(`${libraryRoot}/manifest.json`, { assets: [
-    { character: 'common-name', unitId: 'boss-unit', outfit: 'combat-station', base: 'boss.png', approval },
-    { character: 'common-name-lieutenant', unitId: 'lieutenant-unit', outfit: 'combat-station', base: 'lieutenant.png', approval },
-    { character: 'common-name', outfit: 'legacy-outfit', base: 'legacy.png', approval },
-  ] })
-  for (const file of ['boss.png', 'lieutenant.png', 'legacy.png']) put(`${libraryRoot}/${file}`)
-  const boss = entries(mounts, universe, 'bosses')[0]!
-  const lieutenant = entries(mounts, universe, 'lieutenants')[0]!
-  const bases = (type: 'bosses' | 'lieutenants', entry: typeof boss) =>
-    library(mounts, universe, type).portraits(entry).map(({ base }) => base.split('/').at(-1))
-  expect(bases('bosses', boss)).toEqual(['boss.png', 'legacy.png'])
-  expect(bases('lieutenants', lieutenant)).toEqual(['lieutenant.png', 'legacy.png'])
-})
-
 it('finds published expressions by her name when the portrait index keys her differently from the roster', () => {
   const { mounts, put } = fixture()
   const universe = universes.find(({ slug }) => slug === 'farm-life')!
@@ -857,40 +826,6 @@ it('finds published expressions by her name when the portrait index keys her dif
   expect(lib.portraits(amber!).map(({ base }) => base.split('/').at(-1))).toEqual(['amber-spring.png'])
 })
 
-it('unions legacy boss looks by unit ID and renders one album without lieutenants of the same name', () => {
-  const { mounts, put } = fixture()
-  for (const [dir, id] of [['guest-cast', 'unit-one'], ['guest-cast/casual', 'unit-one'], ['guest-cast/lieutenants', 'unit-two']]) {
-    put(`work/cyberpunk/${dir}/cast/tier-1/01-captain/common-name/character.json`, { id, name: 'Common Name', uma: { name: 'Captain' } })
-  }
-  const approval = { status: 'approved', by: 'owner' }
-  const pilot = { unitId: 'unit-one', look: 'combat-station', image: 'local-pilot.png', approval, sha256: 'same-pilot' }
-  put('work/cyberpunk/guest-cast/approved/manifest.json', { assets: [pilot, { unitId: 'unit-one', character: 'Common Name', look: 'armor', image: 'boss.png', approval }] })
-  put('work/cyberpunk/guest-cast/approved/boss.png')
-  put('work/cyberpunk/guest-cast/approved/local-pilot.png')
-  put('work/cyberpunk/guest-cast/casual/approved/local-pilot.png')
-  put('work/cyberpunk/guest-cast/casual/approved/manifest.json', { assets: [pilot, { unitId: 'unit-one', look: 'everyday', image: 'ally.png', approval }] })
-  put('work/cyberpunk/guest-cast/casual/approved/ally.png')
-  put('enemy/cyberpunk/index.json', { looks: [
-    { unitId: 'unit-one', look: 'combat-station', path: 'pilot.png', kind: 'base' },
-    { unitId: 'unit-one', look: 'jacket', path: 'jacket.png', kind: 'casual' },
-  ] })
-  put('enemy/cyberpunk/pilot.png')
-  put('enemy/cyberpunk/jacket.png')
-  const universe = universes[2]
-  const bosses = entries(mounts, universe, 'bosses')
-  const lieutenants = entries(mounts, universe, 'lieutenants')
-  expect(bosses.map(({ id }) => id)).toEqual(['unit-one'])
-  expect(lieutenants.map(({ id }) => id)).toEqual(['unit-two'])
-  expect(library(mounts, universe, 'bosses').files(bosses[0]!).map(({ url, group }) => [url.split('/').at(-1), group])).toEqual([
-    ['local-pilot.png', 'Shared'], ['boss.png', 'Combat'], ['ally.png', 'Off duty'], ['jacket.png', 'Off duty'],
-  ])
-  expect(library(mounts, universe, 'lieutenants').files(lieutenants[0]!)).toEqual([])
-  expect(galleryPage(mounts, '/gallery/cyberpunk', blank)).not.toContain('/boss-allies')
-  expect(bossAlbumRedirect('/gallery/cyberpunk/boss-allies/unit-one')).toBe('/character-art/uma-cyberpunk/human/unit-one')
-  expect(bossAlbumRedirect('/cyberpunk/enemies/casual/approved/review.html')).toBe('/character-art/uma-cyberpunk/human')
-  expect(galleryPage(mounts, '/gallery/cyberpunk/boss-allies/unit-one', blank)).toBe(galleryPage(mounts, '/gallery/cyberpunk/bosses/unit-one', blank))
-})
-
 it('keeps raw media routes inside the configured root and excludes manifests from image routes', async () => {
   const { mounts, put } = fixture()
   put('work/farm-life/approved/photo with spaces.png')
@@ -906,48 +841,9 @@ it('keeps raw media routes inside the configured root and excludes manifests fro
   expect(typeOf('file.mjs')).toBe('text/javascript; charset=utf-8')
 })
 
-it('reads the migrated boss workspace and ignores the historical approval manifest', () => {
-  const { mounts, put } = fixture()
-  const root = 'work/cyberpunk/guest-cast'
-  put(root + '/' + BOSS_LAYOUT, { schemaVersion: 1 })
-  put(root + '/cast/tier-1/01-captain/unit/character.json', { id: 'unit-one', name: 'Unit One' })
-  const approval = { status: 'approved', by: 'owner' }
-  put(root + '/approved/manifest.json', { assets: [{ id: 'armor', unitId: 'unit-one', kind: 'combat', image: 'armor.png', approval }] })
-  put(root + '/approved/armor.png')
-  put(root + '/casual/approved/manifest.json', { assets: [{ id: 'archived', unitId: 'unit-one', image: 'archived.png', approval }] })
-  put(root + '/casual/approved/archived.png')
-  const spriteFolder = root + '/categories/combat-sprites/characters/unit-one'
-  for (const [lane, image] of [['v001', 'combat.png'], ['off-duty/v001', 'quiet.png']]) {
-    put(spriteFolder + '/' + lane + '/manifest.json', { fullBodyAssets: [{ id: 'same-slot', image, approval }] })
-    put(spriteFolder + '/' + lane + '/' + image)
-  }
-  const page = '/gallery/cyberpunk/bosses/unit-one'
-  const wardrobe = galleryPage(mounts, page, blank)!
-  expect(wardrobe).toContain('armor.png')
-  expect(wardrobe).not.toContain('archived.png')
-  const sprites = galleryPage(mounts, page, new URLSearchParams('view=combat-sprites'))!
-  expect(sprites).toContain('combat.png')
-  expect(sprites).toContain('quiet.png')
-})
-
-it('renders the Bosses album before resolving image files and offers the published fallback', () => {
-  const { mounts, put } = fixture()
-  const root = 'work/cyberpunk/guest-cast'
-  put(root + '/cast/tier-1/01-captain/unit/character.json', { id: 'unit-one', name: 'Unit One' })
-  put(root + '/approved/manifest.json', { assets: [{
-    unitId: 'unit-one', look: 'armor', image: 'pending-read.png', approval: { status: 'approved', by: 'owner' },
-  }] })
-  put('enemy/cyberpunk/index.json', { looks: [{ unitId: 'unit-one', look: 'armor', path: 'published.png' }] })
-  const page = galleryPage(mounts, '/gallery/cyberpunk/bosses/unit-one', blank)!
-  expect(page).toContain('src="/_gallery/media/work/cyberpunk/guest-cast/approved/pending-read.png"')
-  expect(page).toContain('data-cover-alternatives="[{&quot;url&quot;:&quot;/_gallery/media/enemy/cyberpunk/published.png')
-  expect(page.match(/<figure class="work">/g)).toHaveLength(1)
-})
-
 it.each([
   ['characters', 'characters/example-unit', 'approved'],
-  ['bosses', 'guest-cast/cast/tier-1/01-captain/example-unit', 'guest-cast/approved'],
-  ['aasimar', 'guest-cast/lieutenants/cast/tier-1/01-captain/example-unit', 'guest-cast/lieutenants/approved'],
+  ['franchise', 'actors/example-unit', 'approved'],
 ])('leads a Cyberpunk %s album with the numbered approved Base Art', (role, folder, collection) => {
   const { mounts, put } = fixture()
   const root = 'work/cyberpunk'
@@ -1021,15 +917,13 @@ it.each([
     ...info, id: look, look, image: look + '.png', baseArtNumber: index + 7,
   }))
   for (const look of seasonal) put(approved + '/' + look.image)
-  const olderCombat = { ...info, id: 'older-combat', look: 'older-combat', kind: 'combat', image: 'older-combat.png' }
-  if (role === 'bosses') put(approved + '/' + olderCombat.image)
   const swimsuit = { ...info, id: 'swimsuit', look: 'swimsuit', image: 'swimsuit.png', baseArtNumber: 10 }
   const mechanic = { ...info, id: 'mechanic-work', look: 'mechanic-work', image: 'mechanic-work.png', baseArtNumber: 11 }
   const awakened = { ...info, id: 'armored-awakened', look: 'armored-awakened', image: 'armored-awakened.png', baseArtNumber: 12 }
   put(approved + '/' + swimsuit.image)
   put(approved + '/' + mechanic.image)
   put(approved + '/' + awakened.image)
-  put(approved + '/manifest.json', { assets: [awakened, mechanic, swimsuit, ...seasonal, ...firstFive, helmet, ...(role === 'bosses' ? [olderCombat] : [])] })
+  put(approved + '/manifest.json', { assets: [awakened, mechanic, swimsuit, ...seasonal, ...firstFive, helmet] })
   const seasonalPage = galleryPage(mounts, route, blank)!
   expect([...seasonalPage.matchAll(/<section class="album-group"><h2>([^<]+)<\/h2>/g)].map(([, heading]) => heading))
     .toEqual(['Seasonal Outfits', 'Date Outfits', 'Combat', 'Other Base Art'])
@@ -1050,7 +944,6 @@ it.each([
     .toEqual(['Body Armor', 'Armored Awakened'])
   expect(seasonalPage).not.toContain(helmet.image)
   expect(combat).not.toContain('Pilot Suit')
-  if (role === 'bosses') expect(combat).toContain(olderCombat.image)
   const sorted = ['first.png', ...seasonal.map(look => look.image), 'second.png', 'body-armor.png', awakened.image]
   const starts = sorted.map(file => seasonalPage.indexOf(file))
   expect(starts[0]).toBeGreaterThanOrEqual(0)
@@ -1084,24 +977,6 @@ it('opens a Cyberpunk DLC Date Outfit album from its direct URL', () => {
   expect(dateOutfit).toContain('<strong>Biker</strong>')
   expect(dateOutfit!.indexOf('swimsuit.png')).toBeLessThan(dateOutfit!.indexOf('biker.png'))
 })
-
-it('refreshes the indexed boss roster and falls back to cast files for an invalid index', () => {
-  const { mounts, put } = fixture()
-  const path = 'work/cyberpunk/guest-cast/cast'
-  const record = path + '/tier-1/01-captain/unit/character.json'
-  const cast = join(mounts.work, 'cyberpunk', 'guest-cast', 'cast')
-  put(record, { id: 'unit-one', name: 'Unit One' })
-  expect(writeEnemyRoster(cast)).toBe(1)
-  put(record, { id: 'unit-one', name: 'Renamed Unit' })
-  const roster = () => entries(mounts, universes[2], 'bosses')
-  expect(roster()[0]?.name).toBe('Unit One')
-  expect(writeEnemyRoster(cast)).toBe(1)
-  expect(roster()[0]?.name).toBe('Renamed Unit')
-  put(path + '/roster.json', { kind: 'enemy-cast-roster', schemaVersion: 1,
-    characters: [{ id: 'wrong', name: 'Wrong', folder: '../outside' }] })
-  expect(roster()[0]?.id).toBe('unit-one')
-})
-
 
 it('keeps Cyberpunk crew drafts out of the character gallery', () => {
   const { mounts, put } = fixture()
@@ -1148,32 +1023,6 @@ it('resolves published portrait keys through the roster name when punctuation ch
     base: '/_gallery/media/art/universes/farm-life/portraits/bases/spring.png',
     states: [{ label: 'Neutral' }, { label: 'Happy', face: '/_gallery/media/art/universes/farm-life/portraits/faces/happy.png' }],
   }])
-})
-
-
-it('combines the boss splash catalogs while preserving shared and lieutenant scenes', () => {
-  const { mounts, put } = fixture()
-  for (const dir of ['guest-cast', 'guest-cast/casual', 'guest-cast/lieutenants']) {
-    put(`work/cyberpunk/${dir}/cast/tier-1/01-captain/member/character.json`, { id: 'unit-one', name: 'Member' })
-  }
-  const scenes = ['seated-neutral', 'seated-relieved', 'seated-remorseful', 'standing-neutral']
-  put('work/cyberpunk/guest-cast/casual/splash-art/manifest.json', { assets: scenes.map((scene) => ({
-    id: scene, scene, unitId: 'unit-one', image: `${scene}.png`, approval: { status: 'approved' },
-  })) })
-  for (const scene of scenes) put(`work/cyberpunk/guest-cast/casual/splash-art/${scene}.png`)
-  put('work/cyberpunk/guest-cast/splash-art/manifest.json', { assets: [{ scene: 'battle', unitId: 'unit-one', image: 'battle.png' }] })
-  put('work/cyberpunk/guest-cast/splash-art/battle.png')
-  put('work/cyberpunk/splash-art/manifest.json', { assets: [{ scene: 'shared', unitId: 'unit-one', image: 'shared.png' }] })
-  put('work/cyberpunk/splash-art/shared.png')
-  const files = (type: 'bosses' | 'lieutenants') => {
-    const entry = entries(mounts, universes[2], type)[0]!
-    return library(mounts, universes[2], type).files(entry, true).map(({ url }) => url.split('/').at(-1))
-  }
-  expect(files('bosses')).toEqual(['battle.png', ...scenes.map((scene) => `${scene}.png`), 'shared.png'])
-  expect(files('lieutenants')).toEqual(['shared.png'])
-  const page = galleryPage(mounts, '/gallery/cyberpunk/boss-allies/unit-one', new URLSearchParams('view=splash'))!
-  for (const scene of scenes) expect(page).toContain(`${scene}.png`)
-  expect(page).toContain('battle.png')
 })
 
 

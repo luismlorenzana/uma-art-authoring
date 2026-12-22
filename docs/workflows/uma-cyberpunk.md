@@ -18,7 +18,7 @@ Start actor-specific work once the owner assigns the actor or batch and the art 
    `pnpm ranker:albums --universe uma-cyberpunk --dry-run`. After verifying the placement,
    confirm that the preview succeeds before applying a roster refresh. If the importer rejects the current
    Ranker export, preserve the installed roster. Use the verified installed albums and report any missing
-   placement or album. Use the installed role and key for each approval below.
+   placement or album. Use the installed identity and key for each approval below.
 3. For a fresh 01, read the actor's `character.json` and verify the Farm Spring PNG against
    `farmSpringReference.sha256`. Resolve `farmSpringReference.file` under `content/uma-farm/roster` when
    `storage` is `farm-roster` and under
@@ -63,7 +63,7 @@ Keep the existing Base Art numbers. Slot 06 is retired.
    slots and resume at the first incomplete requested slot. For a revision, start from the exact active approved
    outfit and limit changes to the assigned correction. Use the recorded original full-body and profile references,
    approved Farm Spring, and Garden Party fit for the first Outdoors plate.
-2. Show the exact 01 candidate. Once the owner approves it, register it in the role's album and pin the
+2. Show the exact 01 candidate. Once the owner approves it, register it in the character's album and pin the
    approved PNG. For a full new set, author 02–05, 07–09, and 11 from that exact 01 for likeness and palette.
    Use each outfit's own construction pin for the cut. Review 07–09 beside the approved Spring.
 3. After slot 05 is approved and registered, author 12 from that wearer's exact approved Body Armor. Use the
@@ -102,7 +102,7 @@ Before showing the full-body candidate, compare its face with the approved Farm 
 that the head angle, facial centerline, and gaze match. Compare same-scale torso crops of the candidate and neckline
 reference to check the opening, wrap seam junction, and surrounding lapels. Correct any drift and recheck the whole plate.
 
-Approve 01 before using it on 02–05, 07–09, or 11. Resolve the exact approved 01 PNG from the actor's role manifest.
+Approve 01 before using it on 02–05, 07–09, or 11. Resolve the exact approved 01 PNG from `roster/approved/manifest.json`.
 Pin its asset ID, path, and SHA-256 as the source of their Cyberpunk likeness and colors. Use 01 for the face emote
 frame. For splash art, pin the wearable outfit selected for the scene.
 
@@ -167,7 +167,7 @@ proportions when needed. Record the exact reference roles, paths, and SHA-256 va
 The album lists Pajamas (04), Swimsuit (10), Mechanic Work (11), and Biker (02) in **Date Outfits**.
 For a Swimsuit import,
 match the Farm and Cyberpunk albums by stable Ranker identity. Resolve the wearer's active, owner-approved [Farm Swimsuit](../farm-swimsuit-authoring.md)
-and verify the PNG against its approved manifest. Copy the exact PNG to the Cyberpunk role's approval collection
+and verify the PNG against its approved manifest. Copy the exact PNG to the Cyberpunk approval collection
 and register it as `swimsuit` with its original dimensions and SHA-256. Leave the slot open when the wearer has
 no approved Farm Swimsuit.
 
@@ -191,7 +191,7 @@ diagnostic wrist cuff and steel-toed deck boots. Use the wearer's palette for fa
 
 Save the full-body 1086 × 1448 study in `mechanic-work-studies/vNNN/` under the actor's indexed album. Compare
 it beside the approved Spring and construction plate. Register the exact owner-approved version as Base Art
-11 with outfit key `mechanic-work` using the role's approval collection.
+11 with outfit key `mechanic-work` in the approval collection.
 
 ## Evangelion-inspired pilot suit
 
@@ -258,9 +258,9 @@ Armor and check wing construction against the pin. Register the approved candida
    garment details, palette, anatomy, stance, framing, footwear, and ear, hair, and tail continuity. Check the
    neck at full size for standalone chokers on 01, 02, and 07–09. Show the exact proposed version for review.
    Wait for the owner's explicit selection of that version before promoting it. Revisions get a new `vNNN`.
-3. Copy the selected PNG into the role's approval collection as `<actor-key>/base-art-<NN>-<study-version>.png`,
-   for example `example-actor/base-art-01-v003.png`. Check the source and copy SHA-256. Use the existing
-   collection `manifest.json` and the role keys below. Register the stable per-look asset ID, actor, display
+3. Copy the selected PNG into `content/uma-cyberpunk/roster/approved/` as `<actor-key>/base-art-<NN>-<study-version>.png`,
+   for example `example-actor/base-art-01-v003.png`. Check the source and copy SHA-256. Use its
+   `manifest.json` and the outfit keys below. Register the stable per-look asset ID, actor, display
    title, look key, dimensions, image SHA-256, source study, and integer `baseArtNumber` from the sequence table.
    Keep the owner's exact verdict, date, scope, and selected hash in a study approval record, and include
    `approval.status: approved`, `approval.by: owner`, and the matching `approval.sha256` on the album row.
@@ -270,25 +270,25 @@ Armor and check wing construction against the pin. Register the approved candida
    selection and verify its SHA-256. Publishing and game changes
    require separate owner direction.
 
-| Roster role | Approval collection under `content/uma-cyberpunk/` | Manifest identity and outfit fields |
-| --- | --- | --- |
-| Crew (`characters`, `franchise`) | `roster/approved` | `characterKey`, `unitId`, and `outfit` |
-| Human (`bosses`) | `roster/guest-cast/approved` | `unitId`, `look`, and `kind` (`casual`, `base`, or `combat`) |
-| Lieutenant (`lieutenants`, `aasimar`, `elves`, `tieflings`) | `roster/guest-cast/lieutenants/approved` | `unitId`, `look`, `kind: lieutenant`, and the existing `faction` |
+Every character uses the same collection and the same fields: `characterKey`, `unitId` and `outfit`.
 
-| Base Art | Crew `outfit` | Boss `look` and `kind` | Lieutenant `look` |
-| --- | --- | --- | --- |
-| 01 | `outdoors` | `outdoors` · `casual` | `outdoors` |
-| 02 | `biker` | `biker` · `casual` | `biker` |
-| 03 | `pilot` | `combat-station` · `base` | `combat-station` |
-| 04 | `pajama` | `pajama` · `casual` | `pajama` |
-| 05 | `armor` | `space-body-armor` · `combat` | `full-combat-armor` |
-| 07 | `summer-outdoors` | `summer-outdoors` · `casual` | `summer-outdoors` |
-| 08 | `fall-outdoors` | `fall-outdoors` · `casual` | `fall-outdoors` |
-| 09 | `winter-outdoors` | `winter-outdoors` · `casual` | `winter-outdoors` |
-| 10 | `swimsuit` | `swimsuit` · `casual` | `swimsuit` |
-| 11 | `mechanic-work` | `mechanic-work` · `casual` | `mechanic-work` |
-| 12 | `armored-awakened` | `armored-awakened` · `combat` | `armored-awakened` |
+| Base Art | `outfit` for a new row |
+| --- | --- |
+| 01 | `outdoors` |
+| 02 | `biker` |
+| 03 | `pilot` |
+| 04 | `pajama` |
+| 05 | `armor` |
+| 07 | `summer-outdoors` |
+| 08 | `fall-outdoors` |
+| 09 | `winter-outdoors` |
+| 10 | `swimsuit` |
+| 11 | `mechanic-work` |
+| 12 | `armored-awakened` |
+
+Some earlier rows carry `combat-station` for 03, and `space-body-armor` or `full-combat-armor` for 05. A replacement
+keeps the key and the asset ID of the row it replaces, because portraits and the game refer to them. `baseArtNumber`
+decides where a look appears.
 
 ### Audit approved Outdoors and Biker plates
 
@@ -322,11 +322,10 @@ Author one [Face-relative Balanced emote set](face-emotes.md) per actor from app
 Select approved PNGs in the actor’s `dialogue-portraits/emotes/index.json`. For splash art, pin the selected numbered outfit
 and the active Cyberpunk emote for the requested expression. Follow the
 [Splash Art](../cyberpunk-character-splash-art.md), [Sprites](../cyberpunk-combat-sprites.md), or
-[Duos](../duo-splash-authoring.md) guide for the category's references, review, and registration. The
-[boss](../cyberpunk-bosses.md) and [lieutenant](../cyberpunk-lieutenant-outfits.md) guides cover role-specific delivery.
+[Duos](../duo-splash-authoring.md) guide for the category's references, review, and registration.
 Use `content/uma-cyberpunk/enemies` for the separate Cyberpunk `enemyRanks` board. Group a newly authored enemy
 by its stable unit ID, then by Base Art, Expressions, Splash Art, or Sprites. Preserve the board's faction and slot
-metadata with its manifest. Use `pnpm publish uma-cyberpunk --guest-cast` for the Human and lieutenant roster; their
-published media belongs in Character Art. Keep campaign source manifests, sprite bundles,
+metadata with its manifest. Every character
+on the five boards publishes with `pnpm run publish uma-cyberpunk`. Keep campaign source manifests, sprite bundles,
 and game release bindings with their owning workflow. Use `content/uma-cyberpunk/work/splash-art` for external splash
 studies and `content/uma-cyberpunk/work/handoff` for the shared game publishing handoff.

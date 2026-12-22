@@ -11,7 +11,7 @@ const text = (value: unknown) => typeof value === 'string' ? value : ''
 const rows = (value: unknown): Row[] => Array.isArray(value) ? value.map(row) : []
 const image = /\.(?:png|webp|jpe?g|avif)$/i
 const cyberpunk = /(?:^|[\\/])(?:uma-)?cyberpunk(?:[\\/]|$)/i
-const artPath = /^(?:art\/outfit-(?:renders|faces)\/[0-9]+\.[a-f0-9]+\.webp|assets\/enemies\/[a-z0-9.-]+\.(?:png|webp|jpe?g))$/
+const artPath = /^(?:art\/outfit-(?:renders|faces)\/[0-9]+\.[a-f0-9]+\.webp|assets\/cast\/[a-z0-9.-]+\.(?:png|webp|jpe?g))$/
 export type OriginalReferenceKind = 'art' | 'face'
 export interface ReferencePick { id: string; outfitId: number | null; art: string; face: string }
 type PutImage = (file: string, bytes: Buffer) => void

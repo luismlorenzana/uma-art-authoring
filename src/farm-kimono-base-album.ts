@@ -8,7 +8,7 @@ import { ownerPrivatePath } from './owner-private-boundary.js'
 import { digest, hash, identity, list, normalSourceFile, row } from './private-art.js'
 
 const revision = /^v\d{3,}$/
-const actorPath = /^uma-farm\/roster\/(?:characters\/[\w-]+|franchise-cast\/[\w-]+|enemies\/(?:lieutenants\/)?cast\/tier-[1-5]\/[\w-]+\/[\w-]+)$/
+const actorPath = /^uma-farm\/roster\/(?:actors|characters|franchise-cast)\/[\w-]+$/
 
 type BaseSelection = { actorFolder: string; actorId: string; candidateVersion: string; sha256: string; replacesSha256: string; approvedOn: string }
 
