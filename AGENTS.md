@@ -18,14 +18,11 @@ Shared role approval manifests live with their publication collections. Actor st
 Use `work/outfit-reviews/` for shared outfit reviews. Completed audits and retired batches are under `archive/`.
 Existing local gallery review URLs resolve to the canonical roster.
 
-## Franchise board authoring
+## Canon group authoring
 
 Use the shared Art Authoring checkout and the Local Art Gallery on port 4323. Read
 [Farm](docs/workflows/uma-farm.md), [Cyberpunk](docs/workflows/uma-cyberpunk.md), or [Quest](docs/workflows/uma-quest.md)
-before starting an art batch. The five franchise boards are UMA, GEN, HSR, WUWA, and ZZZ. The shared official character roster covers Tier 1–4 (`T1`–`T4`) in all three games. Use the [Ranker intake steps](docs/workflows/authoring.md#verify-the-ranker-placement)
-to check the installed franchise revision, board, and spot. Work on a DLC placement when the owner includes it in
-the brief. Start new identities from their original full-body and profile references in Base Art. For later passes,
-use the selected baseline from the same universe.
+before starting an art batch. Use the canon group, Tier 1–4 slot and soul ID from Platform's neutral roster. An official character's gallery album should open under her canon name. Author from the approved baseline for that game's universe and preserve the existing files and their approval references. The source catalog belongs to Ranker.
 
 Farm Spring, Summer, Fall and Winter share `VAR01`–`VAR10` by within-tier spot on every board. Use the
 [seasonal authoring workflow](docs/farm-seasonal-authoring.md) and the ignored pinned lineup for new work.

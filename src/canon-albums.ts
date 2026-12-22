@@ -37,7 +37,7 @@ export function canonAlbumBoards(mounts: Mounts, universe: Universe) {
       ids.add(canonicalId)
       members.push({ ...member, name, canonId: canonicalId })
     }
-    mapped.push({ ...board, id, label: 'Group ' + id.slice(-1), members, soulNames: true })
+    mapped.push({ ...board, id, label: 'Group ' + id.slice(-1), members, soulNames: true, sourceBoard: board.id })
   }
   return mapped.sort((a, b) => a.id.localeCompare(b.id))
 }
