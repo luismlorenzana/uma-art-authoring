@@ -306,7 +306,7 @@ function albumEntry(root: string, type: FranchiseAlbumKind, record: Row, tierLab
 }
 
 export interface FranchiseBoardEntry extends Entry { album: FranchiseAlbumKind }
-export interface FranchiseGalleryBoard { id: string; label: string; revision: number; canonical?: true; soulNames?: true; members: FranchiseBoardEntry[] }
+export interface FranchiseGalleryBoard { id: string; label: string; revision: number; canonical?: true; soulNames?: true; sourceBoard?: string; members: FranchiseBoardEntry[] }
 
 export function franchiseGalleryBoards(mounts: Mounts, universe: Universe, includeAllDlc = false): FranchiseGalleryBoard[] {
   const root = rosterPath(mounts.work, universe.slug), index = normalizeAlbumIndex(doc(albumIndexPath(root)))

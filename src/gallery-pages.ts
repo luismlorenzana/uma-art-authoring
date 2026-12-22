@@ -855,13 +855,17 @@ export function galleryPage(mounts: Mounts, pathname: string, search: URLSearchP
   {
     const dlc = current && search.get('roster') === 'dlc'
     const includeAllDlc = current && (Boolean(id) || dlc)
-    const canon = current && /^group-[1-5]$/.test(list) ? canonAlbumBoards(mounts, universe) : undefined
-    const boards = canon ?? franchiseGalleryBoards(mounts, universe, includeAllDlc)
-    // A link by character finds them on whichever board they hold. The bare list opens the first board.
-    const board = list !== 'characters' ? boards.find(item => item.id === list)
-      : boards.find(item => id ? item.members.some(entry => entry.identity === id || entry.id === id) : item.id === 'uma')
+    const canon = !dlc && (/^(?:group-[1-5]|characters)$/.test(list) || franchiseBoardIds.some(board => board === list))
+      ? canonAlbumBoards(mounts, universe) : undefined
+    const matches = (entry: FranchiseBoardEntry) => id === entry.canonId || id === entry.identity || id === entry.id
+    const canonBoard = list === 'characters'
+      ? canon?.find(item => id ? item.members.some(matches) : item.sourceBoard === 'uma')
+      : canon?.find(item => (item.id === list || item.sourceBoard === list) && (!id || item.members.some(matches)))
+    const legacy = canonBoard || /^group-[1-5]$/.test(list) ? [] : franchiseGalleryBoards(mounts, universe, includeAllDlc)
+    const board = canonBoard ?? (list !== 'characters' ? legacy.find(item => item.id === list)
+      : legacy.find(item => id ? item.members.some(matches) : item.id === 'uma'))
     if (board && !id) return franchiseBoardPage(mounts, universe, board, board.soulNames ? false : dlc)
-    const member = board?.members.find(entry => board.soulNames ? entry.canonId === id : entry.identity === id || entry.id === id)
+    const member = board?.members.find(matches)
     if (board && member) {
       const view = nativeSection(universe, extra ?? search.get('view') ?? 'art')
       const type = 'characters'
