@@ -81,7 +81,7 @@ const outfitReviewURL = (u: Universe, outfit: OutfitReview, board?: string) =>
   `${urlFor(u)}/outfit-reviews/${outfit.key}${board ? `?board=${encodeURIComponent(board)}` : ''}`
 const seasonalReviewURL = (u: Universe, outfit: SeasonalOutfitReview, tier: MainTier) =>
   `${urlFor(u)}/outfit-reviews/tier-${tier.slice(1)}/${outfit.key}`
-const defaultLineupBoard = (outfit: CompactOutfitReview) => outfit.key === 'wedding' ? 'all' : 'uma'
+const defaultLineupBoard = (outfit: CompactOutfitReview, first = 'uma') => outfit.key === 'wedding' ? 'all' : first
 const outfitLineupURL = (u: Universe, outfit: CompactOutfitReview, tier: MainTier, board: string = defaultLineupBoard(outfit)) =>
   `${urlFor(u)}/outfit-reviews/tier-${tier.slice(1)}/${outfit.key}${board === defaultLineupBoard(outfit) ? '' : `?board=${encodeURIComponent(board)}`}`
 
@@ -138,14 +138,19 @@ function outfitTrialCard(trial: OutfitTrial, album: string, id: string, outfit: 
   </article>`
 }
 
+function reviewBoardIds(boards: FranchiseGalleryBoard[]) {
+  const groups = boards.map(board => board.id).filter(id => /^group-[1-5]$/.test(id)).sort()
+  return groups.length ? groups : [...franchiseBoardIds]
+}
+
 async function outfitReviewPage(mounts: Mounts, u: Universe, outfit: OutfitReview, search: URLSearchParams) {
   const boards = franchiseGalleryBoards(mounts, u)
-  const requested = search.get('board')
-  const active = franchiseBoardIds.find(id => id === requested) ?? franchiseBoardIds[0]
+  const ids = reviewBoardIds(boards)
+  const active = ids.find(id => id === search.get('board')) ?? ids[0]
   const board = boards.find(item => item.id === active)
   const seasonal = isFarmSeason(outfit.key) ? installedFarmSeasonalLineup(mounts.work) : undefined
-  const tabs = `<nav class="tabs" aria-label="Franchise boards">${franchiseBoardIds.map(id =>
-    `<a href="${outfitReviewURL(u, outfit, id)}"${id === active ? ' aria-current="page"' : ''}>${html(boards.find(item => item.id === id)?.label ?? id.toUpperCase())}</a>`).join('')}</nav>`
+  const tabs = `<nav class="tabs" aria-label="Board selection">${ids.map(id =>
+    `<a href="${outfitReviewURL(u, outfit, id)}"${id === active ? ' aria-current="page"' : ''}>${html(boards.find(board => board.id === id)?.label ?? id.toUpperCase())}</a>`).join('')}</nav>`
 
   const sharedDesign = singleOutfitReviews.find(review => review.key === outfit.key)
   const [trials, summerTrials, official, masters] = await Promise.all([
@@ -212,14 +217,15 @@ async function outfitReviewPage(mounts: Mounts, u: Universe, outfit: OutfitRevie
 }
 
 async function outfitLineupPage(mounts: Mounts, u: Universe, outfit: CompactOutfitReview, tier: MainTier, search: URLSearchParams) {
-  const active = franchiseBoardIds.find(id => id === search.get('board')) ?? defaultLineupBoard(outfit)
   const boards = franchiseGalleryBoards(mounts, u)
+  const ids = reviewBoardIds(boards)
+  const active = ids.find(id => id === search.get('board')) ?? defaultLineupBoard(outfit, ids[0])
   const boardLabel = (id: string) => boards.find(group => group.id === id)?.label ?? id.toUpperCase()
   const tierLabel = `Tier ${tier.slice(1)}`
   const all = active === 'all'
   const title = `${outfit.label} · ${tierLabel}${all ? '' : ` ${boardLabel(active)}`}`
-  const tabIds = outfit.key === 'wedding' ? ['all', ...franchiseBoardIds] : franchiseBoardIds
-  const sections = await Promise.all((all ? franchiseBoardIds : [active]).map(async boardId => {
+  const tabIds = outfit.key === 'wedding' ? ['all', ...ids] : ids
+  const sections = await Promise.all((all ? ids : [active]).map(async boardId => {
     const board = boards.find(group => group.id === boardId)
     if (!board) return ''
     const members = board.members.filter(entry => entry.tier === tier).sort((a, b) => (a.spot ?? 0) - (b.spot ?? 0))
@@ -255,7 +261,7 @@ async function seasonalReviewPage(mounts: Mounts, u: Universe, outfit: SeasonalO
   const boards = franchiseGalleryBoards(mounts, u)
   const seasonal = installedFarmSeasonalLineup(mounts.work)
   const libraries = new Map<ArtType, ReturnType<typeof library>>()
-  const sections = await Promise.all(franchiseBoardIds.map(async id => {
+  const sections = await Promise.all(reviewBoardIds(boards).map(async id => {
     const board = boards.find(item => item.id === id)
     const members = board?.members.filter(entry => entry.tier === tier).sort((a, b) => (a.spot ?? 0) - (b.spot ?? 0))
     if (!board || !members?.length) return
