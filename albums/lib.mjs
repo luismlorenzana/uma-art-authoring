@@ -12,7 +12,8 @@ export const readJson = async (file) => JSON.parse(await fs.readFile(file, 'utf8
 export const readText = async (file) => {
   try { return await fs.readFile(file, 'utf8') } catch (error) { if (error.code === 'ENOENT') return null; throw error }
 }
-export const exists = async (file) => (await readText(file)) !== null
+/** A file or a folder: a roster's `actors` is asked for too. */
+export const exists = (file) => fs.access(file).then(() => true, (error) => { if (error.code === 'ENOENT') return false; throw error })
 
 /** An album text with `{name}` or `{a.b}` placeholders filled from `values`; a missing value stops the build. */
 export function fill(template, values) {
