@@ -1,4 +1,4 @@
-import { sharedEnemyArt, sharedEnemyIndex, sharedEnemySections, sharedEnemySlotId, sharedEnemySource, type SharedEnemySection } from './shared-enemy-albums.js'
+import { sharedEnemyArt, sharedEnemyIndex, sharedEnemySections, sharedEnemySlotId, type SharedEnemySection } from './shared-enemy-albums.js'
 import { artSection, nativeSection, worldSlug } from './art-layout.js'
 import { officialTiers, isOfficialTier } from './ranker-album-data.js'
 import { canonAlbumBoards } from './canon-albums.js'
@@ -9,8 +9,6 @@ import { workFileURL } from './gallery-lib.js'
 import { farmSeasonalVariantFor, installedFarmSeasonalLineup, isFarmSeason } from './farm-seasonal-lineup.js'
 import { retiredFarmAlbumOutfit } from './farm-base-art.mjs'
 import { baseArtGroups, cyberpunkCoreBaseArtNumbers } from './base-art-groups.mjs'
-import { galleryDocument } from './gallery-documents.js'
-import { platformContent } from '../paths.mjs'
 import { join } from 'node:path'
 import { relative } from 'node:path'
 import { artTypes, albumInputReferences, originalAuthoringReferences, questFarmSpringReference, questReferencePins, farmTranslationBaseline, farmSpringBaseReference, usesFarmSpringBase, franchiseReference, franchiseGalleryBoards, categoryEntry, entries, library, universes, type ArtType, type Entry, type Mounts, type FranchiseBoardEntry, type FranchiseGalleryBoard, type Universe, type Work, type Portrait } from './gallery-data.js'
@@ -798,15 +796,11 @@ function sharedEnemyPage(mounts: Mounts, u: Universe, suffix: string | undefined
   if (suffix && sharedEnemySlotId.test(suffix)) {
     const slot = index.slots.find(slot => slot.id === suffix)
     if (!slot) return null
-    const source = sharedEnemySource(mounts, world.slice(4), slot.id)
-    const reference = source && (franchiseReference(mounts, source.art, source.release) || franchiseReference(mounts, source.face, source.release))
     const nav = '<nav class="tabs" aria-label="Album sections">' + Object.entries(sharedEnemySections).map(([id, { label }]) =>
       '<a href="' + root + '/' + slot.id + '/' + id + '"' + (id === selected ? ' aria-current="page"' : '') + '>' + label + '</a>').join('') + '</nav>'
     const works = sharedEnemyArt(mounts, world, slot.id, selected)
-    const sourceView = source && selected === 'base-art' ? '<section class="album-group"><h2>Ranker source reference</h2><p>' +
-      html(source.name) + '</p>' + (reference ? artGrid([{ label: source.name, url: reference, status: 'Published' }]) : '') + '</section>' : ''
     const name = slot.variant + ' · ' + rank(slot)
-    return frame(name, [...crumbs, { label: name }], headline(name, context(slot)) + nav + sourceView +
+    return frame(name, [...crumbs, { label: name }], headline(name, context(slot)) + nav +
       (works.length ? artGrid(works) : '<p class="empty">No authored art in this section yet.</p>'), u.accent)
   }
   const dlc = search.get('dlc') === '1'
@@ -825,11 +819,6 @@ function sharedEnemyPage(mounts: Mounts, u: Universe, suffix: string | undefined
 }
 
 export function galleryPage(mounts: Mounts, pathname: string, search: URLSearchParams) {
-  if (pathname === '/gallery/franchise-tiers' || pathname === '/gallery/franchise-tiers/') {
-    let plan: unknown
-    try { plan = galleryDocument(join(platformContent, 'authoring/ranker/plan.json')) } catch { /* The Ranker mirror is optional. */ }
-    return franchiseTierPage(mounts, plan, search.get('board'), search.get('roster') === 'dlc')
-  }
   if (pathname === '/' || pathname === '/index.html' || /^\/character-art\/?$/.test(pathname)) return homePage(mounts)
   if (pathname === '/enemy-art' || pathname === '/enemy-art/') {
     const list = universes.map(u =>
