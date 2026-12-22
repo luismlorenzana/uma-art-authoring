@@ -16,6 +16,7 @@ const mounts: Mounts = { work: authoring, art: mirror, enemy: enemyMirror,
   farmSpring: join(content, 'reference-cache', 'farm-spring'),
   profiles: process.env.UMA_PROFILE_RELEASE_DIR ?? join(platformContent, 'release'),
   rankerPlan: join(platformContent, 'authoring/ranker/plan.json'),
+  canonRoster: join(platformContent, 'authoring/ranker/neutral-roster/editions-v2.json'),
   rankerCast: join(platformContent, 'authoring/ranker/assets/cast'),
   rankerMaster: join(platformContent, 'authoring/ranker/master-releases') }
 const assets: Readonly<Record<string, string>> = {
