@@ -1,6 +1,7 @@
 import { sharedEnemyArt, sharedEnemyIndex, sharedEnemySections, sharedEnemySlotId, sharedEnemySource, type SharedEnemySection } from './shared-enemy-albums.js'
 import { artSection, nativeSection, worldSlug } from './art-layout.js'
 import { officialTiers, isOfficialTier } from './ranker-album-data.js'
+import { canonAlbumBoards } from './canon-albums.js'
 import { franchiseBoardIds, franchiseTierBoards } from './franchise-tiers.js'
 import { farmSingleOutfitReference, verifyFarmSingleOutfitReference } from './farm-single-outfit.js'
 import { farmPajamaMediaPath, farmPajamaReview } from './farm-pajama-style.js'
@@ -42,7 +43,7 @@ interface Crumb { label: string; href?: string }
 
 function frame(title: string, crumbs: Crumb[], body: string, accent: string = '', script?: string) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html(title)} · Art Gallery</title><link rel="stylesheet" href="/_gallery/style.css">${script ? `<script type="module" src="/_gallery/${script}"></script>` : ''}</head>
-<body class="${accent}"><a class="skip" href="#main">Skip to content</a><header class="top"><div class="top-inner"><a class="wordmark" href="/character-art">Character Art</a><a href="/enemy-art">Enemy Art</a><a href="/gallery/franchise-tiers">Franchise tiers</a><nav aria-label="Breadcrumb"><ol>${crumbs.map(({ label, href }) =>
+<body class="${accent}"><a class="skip" href="#main">Skip to content</a><header class="top"><div class="top-inner"><a class="wordmark" href="/character-art">Character Art</a><a href="/enemy-art">Enemy Art</a><a href="/character-art">Canon albums</a><nav aria-label="Breadcrumb"><ol>${crumbs.map(({ label, href }) =>
     `<li>${href ? `<a href="${href}">${html(label)}</a>` : `<span aria-current="page">${html(label)}</span>`}</li>`).join('')}</ol></nav></div></header><main id="main">${body}</main></body></html>`
 }
 
@@ -342,13 +343,14 @@ export function homePage(mounts: Mounts) {
 }
 
 function universePage(mounts: Mounts, u: Universe) {
-  const boards = franchiseGalleryBoards(mounts, u)
+  const canon = canonAlbumBoards(mounts, u)
+  const boards = canon ?? franchiseGalleryBoards(mounts, u)
   const tiles = boards.length ? boards.map(board => {
     const members = visibleMembers(board)
     const first = members[0]
-    const image = first ? albumProfile(mounts, u, first, library(mounts, u, 'characters')) || (usesFarmSpringBase(mounts, u)
+    const image = first ? (canon ? library(mounts, u, 'characters').baseProfile(first) : albumProfile(mounts, u, first, library(mounts, u, 'characters'))) || (usesFarmSpringBase(mounts, u)
       ? farmSpringBaseReference(mounts, first)?.url ?? ''
-      : originalAuthoringReferences(mounts, u, first).find(ref => ref.kind === 'face')?.url ?? '') : ''
+      : canon ? '' : originalAuthoringReferences(mounts, u, first).find(ref => ref.kind === 'face')?.url ?? '') : ''
     return tile({ label: board.label, detail: members.length + ' ranked', to: franchiseBoardURL(u, board), accent: u.accent, image })
   }) : [tile({ label: artTypes.characters.label, detail: `${visibleLegacyEntries(u, entries(mounts, u, 'characters')).filter(entry => entry.tier !== 'Unranked').length} in the cast`,
     to: urlFor(u, 'characters'), accent: u.accent, image: '' })]
@@ -360,7 +362,7 @@ function universePage(mounts: Mounts, u: Universe) {
     tiles.push(tile({ label: collection.title, detail: [collection.subtitle, `${collection.characters.length} original characters`].filter(Boolean).join(' · '), to: urlFor(u) + '/originals/' + collection.id, accent: u.accent, image: '' }))
   }
   let archive = ''
-  if (boards.length && (u.slug === 'high-fantasy' || boards[0]?.canonical)) {
+  if (!canon && boards.length && (u.slug === 'high-fantasy' || boards[0]?.canonical)) {
     const ranked = new Set(franchiseGalleryBoards(mounts, u, true).flatMap(board => board.members.map(member => member.identity)))
     const earlier = visibleLegacyEntries(u, entries(mounts, u, 'characters')).filter(entry => !ranked.has(entry.identity))
       .map(entry => ({ name: entry.name, href: urlFor(u, 'characters', entry.identity ?? entry.id) }))
@@ -400,10 +402,11 @@ function franchiseBoardPage(mounts: Mounts, u: Universe, board: FranchiseGallery
   const lib = library(mounts, u, 'characters')
   const springRoster = usesFarmSpringBase(mounts, u)
   const artFor = (entry: Entry | FranchiseBoardEntry) => {
-    const authored = albumProfile(mounts, u, entry, lib)
+    const authored = board.soulNames ? lib.baseProfile(entry) : albumProfile(mounts, u, entry, lib)
     if (authored) return authored
     const spring = springRoster ? farmSpringBaseReference(mounts, entry, false) : undefined
     if (spring) return spring.url
+    if (board.soulNames) return lib.cover(entry)?.url ?? ''
     const pinned = entry.franchiseReference
     const profile = pinned && franchiseReference(mounts, pinned.face, pinned.release)
     if (profile) return profile
@@ -411,7 +414,7 @@ function franchiseBoardPage(mounts: Mounts, u: Universe, board: FranchiseGallery
   }
   const cards = (people: readonly Entry[], archived = false) => people.map(entry => {
     const portrait = artFor(entry)
-    const href = archived ? urlFor(u, 'characters', entry.id) : franchiseBoardURL(u, board, entry.identity ?? entry.id)
+    const href = archived ? urlFor(u, 'characters', entry.id) : franchiseBoardURL(u, board, entry.canonId ?? entry.identity ?? entry.id)
     return `<a class="entry" href="${href}" data-entry data-search="${html([entry.name, entry.tierLabel ?? entry.tier].join(' '))}"><div class="entry-image">${cover(portrait, '')}</div><div class="entry-text"><strong>${html(entry.name)}</strong>${entry.spot ? '<span>Spot ' + entry.spot + '</span>' : ''}</div></a>`
   }).join('')
   const sections = [...tiers].map(([tier, label]) =>
@@ -621,7 +624,7 @@ function memberPage(mounts: Mounts, u: Universe, type: ArtType, entry: Entry, ta
   const labels: Readonly<Record<string, string>> = { ...sections,
     ...(u.slug === 'farm-life' ? { 'character-sprites': 'Sprites' } : {}), ...(sections['character-sprites'] ? { 'character-sprites': 'Sprites' } : {}),
     ...(sections['combat-sprites'] ? { 'combat-sprites': 'Sprites' } : {}), ...(sections['duo-splash'] ? { 'duo-splash': 'Duos' } : {}) }
-  const base = board ? franchiseBoardURL(u, board, entry.identity ?? entry.id) : urlFor(u, type, entry.id)
+  const base = board ? franchiseBoardURL(u, board, entry.canonId ?? entry.identity ?? entry.id) : urlFor(u, type, entry.id)
   const nav = `<nav class="tabs" aria-label="Album sections">${Object.entries(labels).map(([value, name]) =>
     `<a href="${base}${value === 'art' ? '' : '/' + artSection(value)}"${tab === value ? ' aria-current="page"' : ''}>${name}</a>`).join('')}</nav>`
   const splash = tab === 'splash' || (extra && artCategories[extra].kind === 'splash')
@@ -655,7 +658,7 @@ function memberPage(mounts: Mounts, u: Universe, type: ArtType, entry: Entry, ta
       ? `<p class="authoring-reference">Approved Farm baseline · <a href="${html(base)}" target="_blank" rel="noopener">Open baseline</a></p>`
       : '<p class="authoring-reference">Approve a Farm baseline in Base Art to start this section.</p>') + panel
   }
-  const questPins = showBaseReferences && u.slug === 'high-fantasy' ? questReferencePins(mounts, entry) : []
+  const questPins = showBaseReferences && u.slug === 'high-fantasy' && !board?.soulNames ? questReferencePins(mounts, entry) : []
   if (questPins.length) {
     const references = questPins.map(source =>
       `<figure class="work"><a class="work-image" href="${html(source.url)}" target="_blank" rel="noopener">${cover(source.url, source.label)}</a><figcaption><strong>${html(source.label)}</strong><span>Reference only</span></figcaption></figure>`).join('')
@@ -677,7 +680,7 @@ function memberPage(mounts: Mounts, u: Universe, type: ArtType, entry: Entry, ta
     }).join('')
     panel = references + panel
   }
-  if (showBaseReferences && (springRoster || u.slug !== 'cyberpunk' || entry.franchiseReference)) {
+  if (showBaseReferences && !board?.soulNames && (springRoster || u.slug !== 'cyberpunk' || entry.franchiseReference)) {
     const originals = originalAuthoringReferences(mounts, u, entry)
     const questFallback = u.slug === 'high-fantasy' && !springRoster && !questPins.length
     const spring = questFallback ? questFarmSpringReference(mounts, entry) : undefined
@@ -852,12 +855,13 @@ export function galleryPage(mounts: Mounts, pathname: string, search: URLSearchP
   {
     const dlc = current && search.get('roster') === 'dlc'
     const includeAllDlc = current && (Boolean(id) || dlc)
-    const boards = franchiseGalleryBoards(mounts, universe, includeAllDlc)
+    const canon = current && /^group-[1-5]$/.test(list) ? canonAlbumBoards(mounts, universe) : undefined
+    const boards = canon ?? franchiseGalleryBoards(mounts, universe, includeAllDlc)
     // A link by character finds them on whichever board they hold. The bare list opens the first board.
     const board = list !== 'characters' ? boards.find(item => item.id === list)
       : boards.find(item => id ? item.members.some(entry => entry.identity === id || entry.id === id) : item.id === 'uma')
-    if (board && !id) return franchiseBoardPage(mounts, universe, board, dlc)
-    const member = board?.members.find(entry => entry.identity === id || entry.id === id)
+    if (board && !id) return franchiseBoardPage(mounts, universe, board, board.soulNames ? false : dlc)
+    const member = board?.members.find(entry => board.soulNames ? entry.canonId === id : entry.identity === id || entry.id === id)
     if (board && member) {
       const view = nativeSection(universe, extra ?? search.get('view') ?? 'art')
       const type = 'characters'

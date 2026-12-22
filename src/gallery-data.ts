@@ -31,12 +31,13 @@ export const artTypes = {
 
 export type Universe = typeof universes[number]
 export type ArtType = keyof typeof artTypes
-export type Mounts = Record<'work' | 'art' | 'enemy', string> & { profiles?: string; rankerCast?: string; rankerMaster?: string; rankerPlan?: string; farmSpring?: string }
+export type Mounts = Record<'work' | 'art' | 'enemy', string> & { profiles?: string; rankerCast?: string; rankerMaster?: string; rankerPlan?: string; farmSpring?: string; canonRoster?: string }
 type Row = Record<string, unknown>
 
 export interface Entry {
   id: string
   identity?: string
+  canonId?: string
   name: string
   key: string
   folder: string
@@ -305,7 +306,7 @@ function albumEntry(root: string, type: FranchiseAlbumKind, record: Row, tierLab
 }
 
 export interface FranchiseBoardEntry extends Entry { album: FranchiseAlbumKind }
-export interface FranchiseGalleryBoard { id: string; label: string; revision: number; canonical?: true; members: FranchiseBoardEntry[] }
+export interface FranchiseGalleryBoard { id: string; label: string; revision: number; canonical?: true; soulNames?: true; members: FranchiseBoardEntry[] }
 
 export function franchiseGalleryBoards(mounts: Mounts, universe: Universe, includeAllDlc = false): FranchiseGalleryBoard[] {
   const root = rosterPath(mounts.work, universe.slug), index = normalizeAlbumIndex(doc(albumIndexPath(root)))
