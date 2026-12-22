@@ -15,6 +15,13 @@ export function runRankerAlbums(defaultUniverse?: 'farm-life' | 'high-fantasy', 
   const universe = values.universe ? universeId(values.universe) : defaultUniverse
   if (values.universe && !universe || universe && !isRankerUniverse(universe)) throw new Error('Choose uma-farm, uma-cyberpunk or uma-quest.')
   if (defaultUniverse && universe !== defaultUniverse) throw new Error('Use ranker:albums for a different universe.')
+  const worlds = universe ? [universe] : ['farm-life', 'cyberpunk', 'high-fantasy']
+  if (worlds.some(world => {
+    const installed = installedRankerIndex(rosterPath(authoring, world))
+    return installed && 'canonRosterRevision' in installed
+  })) {
+    throw new Error('This roster uses canon soul albums. Use the installed Character Art groups and approved base references.')
+  }
   const ranker = resolve(values.ranker ?? join(platformContent, 'authoring/ranker'))
   const plan = jsonFile(resolve(values.plan ?? join(ranker, 'plan.json')))
   validateRankerTaxonomy(plan)

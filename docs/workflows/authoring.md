@@ -68,29 +68,16 @@ Use local numbers and outfit keys when selecting and registering art. The
 
 ## Verify the Ranker placement
 
-1. Read `rankerCanon.revision` and `rankerCanon.rankBands` in the finalized Platform export at
-   `content/authoring/ranker/plan.json` in the Platform checkout. Use `rankerCanon.officialRoster` for official
-   franchise authoring. It covers **Tier 1–4** (`T1`–`T4`), with ten spots per tier on each of the five boards
-   and 200 placements in total. For owner-scoped DLC, use `rankerCanon.franchiseRankings`. Use the current band
-   labels in new records. `T5` is DLC 1, `T6` is DLC 2, `T7` is DLC 3, and `T8` is DLC 4. DLC can have empty spots.
-2. Open `content/<game>/roster/ranker/character-index.json`. Compare its `franchiseRevision` with the export.
-   `officialBoards` contains 200 entries. `dlcBoards` contains DLC assignments. `roleAlbums` retains game cast
-   roles and their history. Use `ranker/official-checklist.md` for official work and `ranker/dlc-checklist.md` for
-   owner-scoped DLC. Confirm the actor's identity, slot, and `character.json` under `roster/actors/<actor-id>/`.
-   The exported handoff snapshots live under `roster/ranker/handoff/`. Retired queues and unassigned studies
-   live under `archive/roster/history/` when a universe has them.
-3. Open `/character-art/<universe>/<board>` for the official gallery or select **DLC** on that board. Open the
-   actor's Base Art to check the originals and current approval. Refresh the installed roster when Ranker
-   has a newer revision. Farm seasonal authoring uses the [shared VAR01–VAR10 lineup](../farm-seasonal-authoring.md)
-   after the placement is confirmed.
-4. Record the board, tier, spot, stable ID and franchise revision in the study. Reuse the indexed album when an
-   actor moves. Keep existing files, asset IDs, exact approvals and historical review labels. Use the current
-   placement for a new assignment. Include DLC in a batch when the owner specifies it.
+1. Use the neutral roster revision and placements at Platform's `content/authoring/ranker/neutral-roster/editions-v2.json`.
+   The active art roster covers Groups 1–5 and Tiers 1–4.
+2. Read the active placement in `content/<game>/roster/ranker/character-index.json` and use
+   `content/<game>/roster/actors/<soul-id>/character.json` for identity. Keep outfits, versions, and approvals under the
+   same soul folder when the character's rank changes.
+3. Open `/character-art/<game>/<group>/<soul-id>` and compare the current approved Base Art against the applicable world
+   baseline. Record the canon soul ID and exact approved image checksum in every new asset receipt.
+4. Run `pnpm roster:check` to verify all three indexes and actor cards against the canon placements.
 
-`pnpm ranker:albums --universe <universe> --dry-run` previews an index refresh for official and DLC
-placements. The preview lists added spots by Ranker band and verifies the original references for new DLC albums.
-`--check` verifies the installed result. Run `pnpm roster:check` to compare all three local indexes, checklists, and actor records against the same export. If the importer rejects an export, preserve the installed roster and
-report any unresolved placement or missing album.
+The source catalog is in Ranker. Current authoring uses the games' approved original Base Art and construction references.
 
 ## Author, approve, and deliver
 

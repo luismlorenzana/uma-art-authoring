@@ -10,6 +10,15 @@ const position = (group: unknown, tier: unknown, spot: unknown) => [group, tier,
 
 /** Only an album index from the verified cutover revision may claim an existing position. */
 export function canonAlbumBoards(mounts: Mounts, universe: Universe) {
+  const source = franchiseGalleryBoards(mounts, universe)
+  const installed = [...source].sort((a, b) => a.id.localeCompare(b.id))
+  if (installed.length === 5 && installed.every((board, index) => board.canonical && board.id === 'group-' + (index + 1) &&
+      board.members.length === 40 && board.members.every(member => member.identity && soulId.test(member.identity)))) {
+    const members = installed.flatMap(board => board.members)
+    if (new Set(members.map(member => member.identity)).size !== 200) throw new Error('A canon album appears twice.')
+    return installed.map(board => ({ ...board, soulNames: true as const,
+      members: board.members.map(member => ({ ...member, canonId: member.identity })) }))
+  }
   if (!mounts.canonRoster) return
   let pack
   try { pack = row(galleryDocument(mounts.canonRoster)) } catch { return }
@@ -18,7 +27,6 @@ export function canonAlbumBoards(mounts: Mounts, universe: Universe) {
   const order = albums.groups
   if (pack.schemaVersion !== 1 || !Array.isArray(order) || order.length !== 5 || new Set(order).size !== 5 ||
       !groups.every(({ id }) => typeof id === 'string' && /^group-[1-5]$/.test(id) && order.includes(id))) return
-  const source = franchiseGalleryBoards(mounts, universe)
   if (source.length !== 5 || source.some(board => !board.canonical || board.revision !== albums.sourceRevision)) return
   const display = new Map(rows(pack.souls).map(soul => [soul.id, soul.displayName]))
   const placements = rows(pack.placements)
