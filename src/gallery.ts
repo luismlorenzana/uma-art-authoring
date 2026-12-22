@@ -14,18 +14,15 @@ import { isArtCategory, supportsCategory } from './art-categories.js'
 
 const mounts: Mounts = { work: authoring, art: mirror, enemy: enemyMirror,
   farmSpring: join(content, 'reference-cache', 'farm-spring'),
-  profiles: process.env.UMA_PROFILE_RELEASE_DIR ?? join(platformContent, 'release'),
-  rankerPlan: join(platformContent, 'authoring/ranker/plan.json'),
-  canonRoster: join(platformContent, 'authoring/ranker/neutral-roster/editions-v2.json'),
-  rankerCast: join(platformContent, 'authoring/ranker/assets/cast'),
-  rankerMaster: join(platformContent, 'authoring/ranker/master-releases') }
+  canonRoster: join(platformContent, 'authoring/ranker/neutral-roster/editions-v2.json') }
 const assets: Readonly<Record<string, string>> = {
   '/_gallery/style.css': fileURLToPath(new URL('./gallery.css', import.meta.url)),
   '/_gallery/combat-sprite-player.mjs': fileURLToPath(new URL('./combat-sprite-player.mjs', import.meta.url)),
   '/_gallery/gallery.mjs': fileURLToPath(new URL('./gallery.mjs', import.meta.url)),
   '/_gallery/portrait-pixels.mjs': fileURLToPath(new URL('../albums/portrait-pixels.mjs', import.meta.url)),
 }
-const oldLists = new Map<string, string>([['/index.html', '/']])
+const oldLists = new Map<string, string>([['/index.html', '/'], ['/gallery/franchise-tiers', '/character-art'],
+  ['/gallery/franchise-tiers/', '/character-art']])
 for (const { slug } of universes) {
   for (const [type, { folder }] of Object.entries(artTypes)) {
     const base = '/' + [slug, ...(type === 'characters' ? [] : folder)].join('/')

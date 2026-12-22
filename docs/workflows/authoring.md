@@ -77,7 +77,7 @@ Use local numbers and outfit keys when selecting and registering art. The
    baseline. Record the canon soul ID and exact approved image checksum in every new asset receipt.
 4. Run `pnpm roster:check` to verify all three indexes and actor cards against the canon placements.
 
-The source catalog is in Ranker. Current authoring uses the games' approved original Base Art and construction references.
+Open Ranker for source references. The Character Art and Enemy Art galleries use canon slots, approved game art and construction references.
 
 ## Author, approve, and deliver
 

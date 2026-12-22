@@ -48,11 +48,3 @@ export function sharedEnemyArt(mounts: Mounts, world: string, id: string, sectio
       url: '/_gallery/media/work/' + target.map(encodeURIComponent).join('/') }]
   })
 }
-
-export function sharedEnemySource(mounts: Mounts, game: string, slot: string) {
-  const plan = mounts.rankerPlan ? document(mounts.rankerPlan) : {}
-  const shared = row(plan.enemyAuthoring), id = text(row(row(shared.picks)[game])[slot])
-  if (!id) return null
-  const candidate = rows(shared.candidates).find(candidate => candidate.id === id)
-  return { id, name: text(candidate?.name) || id, art: text(candidate?.art), face: text(candidate?.face), release: text(plan.release) }
-}
