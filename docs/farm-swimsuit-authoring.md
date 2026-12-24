@@ -1,12 +1,12 @@
 # Farm swimsuit authoring
 
 **VAR04 is the official Farm swimsuit design for every character.** Use the same approved silver-ring halter and
-high-cut bottom across UMA, GEN, HSR, WUWA, and ZZZ, regardless of slot or tier. Each wearer’s approved Spring plate
+high-cut bottom across the five canon groups, regardless of slot or tier. Each wearer’s approved Spring plate
 supplies her likeness and palette. The outfit key stays `swimsuit`.
 
 The [Swimsuit reviewer](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/swimsuit) shows the official full-size
 reference on all five tabs. Each Farm character’s Base Art page links to that same reference. The exact approved PNG
-and the shared `UMAVAR02` fit plate are pinned by path, size and SHA-256 in the ignored local register
+and the shared `GROUP-1VAR02` fit plate are pinned by path, size and SHA-256 in the ignored local register
 `content/uma-farm/work/swimsuit/style-reference.json`. Review batches can change while the approved reference stays pinned.
 
 ## Resolve the inputs
@@ -26,7 +26,7 @@ for any wearer with a pending Spring base before rendering her swimsuit.
 ## Author and review the full-body plate
 
 1. Use the wearer’s own **approved Spring plate** for head scale, face, eyes, hair, ears, tail, ornaments and character
-   palette. Use the **approved VAR04 PNG** for garment construction and coverage. Use **UMAVAR02** for shared body scale,
+   palette. Use the **approved VAR04 PNG** for garment construction and coverage. Use **GROUP-1VAR02** for shared body scale,
    bust, shoulders, legs and relaxed stance. Label the three reference roles in the generation prompt.
 2. Match the low halter neckline, compact gathered cups, single open silver center ring, narrow underbust seam, fine
    halter cords, high-cut V-front bottom and slim hip straps. Retain the fabric coverage and ring scale of the approved
@@ -57,7 +57,7 @@ file is `swimsuit-waterline-recline.png`, and both use `outfit: "swimsuit"`. Use
 and `expression: "tender"` in each review. Retain the keys across boards, tiers, and revisions.
 
 ```powershell
-pnpm farm:swimsuit --splash-queue --board uma --tier 1
+pnpm farm:swimsuit --splash-queue --board group-1 --tier 1
 pnpm farm:swimsuit --splash --actor <actor-id> --board <board>
 ```
 

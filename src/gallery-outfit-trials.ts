@@ -7,7 +7,7 @@ import { mediaFileAsync, type FranchiseBoardEntry, type FranchiseGalleryBoard, t
 import { realFileAsync } from './gallery-lib.js'
 import { isOfficialTier } from './ranker-album-data.js'
 import { assertFarmSeasonalStudy, installedFarmSeasonalLineup, isFarmSeason } from './farm-seasonal-lineup.js'
-import { farmReviewBoard } from './farm-outfit-references.js'
+import { farmReviewBoard, farmOutfitCandidate } from './farm-outfit-references.js'
 
 const row = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
@@ -33,12 +33,6 @@ async function plate(mounts: Mounts, source: unknown, sha256?: string) {
     } catch { return }
   }
   return `/_gallery/media/${mount}/` + parts.map(encodeURIComponent).join('/')
-}
-
-function candidatePin(source: unknown) {
-  const { image, sha256 } = row(source)
-  if (typeof image === 'string' && /^[a-z0-9-]+\.png$/.test(image) &&
-      typeof sha256 === 'string' && /^[a-f0-9]{64}$/.test(sha256)) return { image, sha256 }
 }
 
 function trialVariantId(value: unknown) {
@@ -94,8 +88,11 @@ async function boardReviews(mounts: Mounts, outfit: string, board: FranchiseGall
   }
 }
 
-function candidatePlate(mounts: Mounts, dir: string, pin: NonNullable<ReturnType<typeof candidatePin>>) {
-  return plate(mounts, { path: dir + '/' + pin.image }, pin.sha256)
+const candidatePath = (dir: string, pin: NonNullable<ReturnType<typeof farmOutfitCandidate>>) =>
+  'path' in pin ? pin.path : dir + '/' + pin.image
+
+function candidatePlate(mounts: Mounts, dir: string, pin: NonNullable<ReturnType<typeof farmOutfitCandidate>>) {
+  return plate(mounts, { path: candidatePath(dir, pin) }, pin.sha256)
 }
 
 type GalleryOutfitCandidate = { url: string; approved: boolean; variantId?: string; master?: boolean }
@@ -127,7 +124,7 @@ export async function galleryOutfitCandidates(mounts: Mounts, outfit: string, bo
     if (!identity || !review || results.has(identity)) return
     const item = review.records.get(identity)
     if (!item) return
-    const pin = candidatePin(item.candidate)
+    const pin = farmOutfitCandidate(item.candidate)
     if (!pin) return
     const url = await candidatePlate(mounts, review.candidateDir, pin)
     if (url) results.set(identity, { url, approved: item.variantStatus === 'approved', variantId: trialVariantId(item.variantId) })
@@ -146,20 +143,22 @@ export async function galleryOutfitTrials(mounts: Mounts, outfit: string, boards
     const { version, records, candidateDir } = review
     const item = records.get(actor.identity)
     if (!item || !actor.identity) return
-    const pattern = boards.find(group => group.id === item.patternBoard)?.members.find(donor => donor.identity === item.patternActorId)
-    const pin = candidatePin(item.candidate)
+    const patternBoard = farmReviewBoard(item.patternBoard)
+    const pattern = boards.find(group => group.id === item.patternBoard || (patternBoard && farmReviewBoard(group.id) === patternBoard))
+      ?.members.find(donor => donor.identity === item.patternActorId)
+    const pin = farmOutfitCandidate(item.candidate)
     if (!pattern || !pin) return
-    const { image, sha256 } = pin
+    const { sha256 } = pin
     const alternateRecords = Array.isArray(item.alternates) ? item.alternates.map(row) : []
     const [current, candidate, patternImage, alternates] = await Promise.all([
       plate(mounts, item.current),
       candidatePlate(mounts, candidateDir, pin),
       plate(mounts, item.pattern),
       Promise.all(alternateRecords.map(async alternate => {
-        const pin = candidatePin(alternate.candidate)
+        const alternatePin = farmOutfitCandidate(alternate.candidate)
         const label = typeof alternate.label === 'string' ? alternate.label.trim() : ''
-        if (!pin || !label || pin.image === image) return
-        const url = await candidatePlate(mounts, candidateDir, pin)
+        if (!alternatePin || !label || candidatePath(review.candidateDir, alternatePin) === candidatePath(review.candidateDir, pin)) return
+        const url = await candidatePlate(mounts, candidateDir, alternatePin)
         if (url) return { label, url }
       })),
     ])

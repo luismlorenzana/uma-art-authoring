@@ -43,7 +43,7 @@ export function parseFarmSeasonalLineup(value: unknown) {
   const { schemaVersion, kind, board, tier, rankerRevision, review, slots } = row(value)
   if (schemaVersion !== 1 || kind !== 'farm-uma-pinned-seasonal-outfit-lineup' || (board !== 'group-1' && board !== 'uma') || tier !== 'T1' ||
       typeof rankerRevision !== 'number' || !Number.isSafeInteger(rankerRevision) || rankerRevision < 1 ||
-      typeof review !== 'string' || !safeReviewPath.test(review)) throw new Error('Invalid Farm seasonal lineup.')
+      (review !== undefined && (typeof review !== 'string' || !safeReviewPath.test(review)))) throw new Error('Invalid Farm seasonal lineup.')
 
   const seen = new Set<number>()
   const variants = list(slots).map(value => {

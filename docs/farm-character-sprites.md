@@ -25,7 +25,7 @@ Keep the active approved selection while developing a correction and preserve ea
 
 ## Author and review
 
-For an actor on the GEN, HSR, WUWA or ZZZ board, resolve the owner-approved Farm design through the
+For an actor in Groups 2–5, resolve the owner-approved Farm design through the
 [outside-character handoff](farm-character-authoring.md#outside-character-intake) and work in the actor's sprite album.
 
 Use the character's existing owner-approved Farm designs as references. Record the intended pose, direction, native

@@ -1,9 +1,9 @@
 # Farm Wedding authoring
 
-Use one shared set of five approved Wedding ceremony gowns across UMA, GEN, HSR, WUWA, and ZZZ. The
-[approved Wedding review](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/wedding?board=uma) shows the
+Use one shared set of five approved Wedding ceremony gowns across the five canon groups. The
+[approved Wedding review](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/wedding?board=group-1) shows the
 reference lineup. The normal local register at `content/uma-farm/work/wedding/style-library.json` pins the exact
-approved review version and the garment and `UMAVAR01` fit PNGs by path, dimensions, and SHA-256.
+approved review version and the garment and `GROUP-1VAR01` fit PNGs by path, dimensions, and SHA-256.
 
 | Variant | Within-tier spots | Construction |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ pnpm farm:wedding --actor <ranker-id> --board <board>
 current Wedding look. If the result says `Awaiting approved Spring`, approve the wearer’s Spring base first.
 
 Use the **wearer’s approved Spring plate** for identity, head scale, hair, eyes, ears, tail, ornaments, and color
-palette. Use **UMAVAR01** for torso, shoulders, hips, legs, stance, and framing. Use the **assigned Wedding plate**
+palette. Use **GROUP-1VAR01** for torso, shoulders, hips, legs, stance, and framing. Use the **assigned Wedding plate**
 for the cut, sleeves or straps, waist treatment, drape, embroidery placement, and veil. Adapt the accents, ribbon,
 flowers, trim, and hardware to the wearer’s palette. Keep the ribbon treatment specific to the variant, with clean
 waists on `VAR03` and `VAR05`.
@@ -53,7 +53,7 @@ selected PNG and its exact approval. Use `sceneId: "wedding"`, `outfit: "wedding
 
 ```powershell
 pnpm farm:wedding --splash-queue
-pnpm farm:wedding --splash-queue --board uma --tier 1
+pnpm farm:wedding --splash-queue --board group-1 --tier 1
 pnpm farm:wedding --splash --actor <ranker-id> --board <board>
 ```
 

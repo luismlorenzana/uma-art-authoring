@@ -4,7 +4,7 @@ import { relative, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { authoring, content } from '../paths.mjs'
 import { enemyMirror } from '../src/lib.js'
-import { approvedFarmWardrobePng, outfitPngPin, verifyOutfitPng } from '../src/farm-outfit-references.js'
+import { approvedFarmWardrobePng, farmReviewBoard, outfitPngPin, verifyOutfitPng } from '../src/farm-outfit-references.js'
 import { farmSingleOutfitReference, verifyFarmSingleOutfitReference, type FarmSingleOutfit } from '../src/farm-single-outfit.js'
 import { farmWorkCooldownSplash } from '../src/farm-work-cooldown.js'
 import { installFarmWorkSplash, installKimonoConfession } from '../src/farm-work-album.js'
@@ -71,7 +71,7 @@ pnpm ${command} --queue [--board <board>] [--tier <1-4> | --dlc <1-4>]
 pnpm ${command} --actor <ranker-id> [--board <board>]${splashUsage}${canInstall ? `
 pnpm ${command} --actor <ranker-id> --board <board> --install-splash <candidate-version> --approved-sha256 <digest> --approved-on <date> ${installUsage} [--dry-run]` : ''}${outfit === 'kimono' ? `
 pnpm ${command} --actor <ranker-id> --board <board> --install-base <candidate-version> --approved-sha256 <digest> --replaces-sha256 <digest> --approved-on <date> [--dry-run]` : ''}
-Boards: ${franchiseBoardIds.join(', ')}`
+Boards: ${franchiseBoardIds.map(farmReviewBoard).join(', ')}`
   const { values } = parseArgs({ options: {
     help: { type: 'boolean' }, check: { type: 'boolean' }, queue: { type: 'boolean' },
     actor: { type: 'string' }, board: { type: 'string' }, tier: { type: 'string' }, dlc: { type: 'string' },
@@ -88,7 +88,7 @@ Boards: ${franchiseBoardIds.join(', ')}`
     'approved-on': approvedOn, 'dry-run': dryRun, 'composition-reference': compositionReference, 'install-base': installBase } = values
   const installing = install !== undefined || installBase !== undefined
   if ([check, queue, splashQueue, actor !== undefined].filter(Boolean).length !== 1 || (splash && actor === undefined) ||
-      (board !== undefined && (check || !franchiseBoardIds.some(id => id === board))) ||
+      (board !== undefined && (check || !farmReviewBoard(board))) ||
       (selectedBand !== undefined && !queue && !splashQueue && !actor) ||
       (actor !== undefined && !identity(actor)) ||
       (installBase !== undefined && (!installBase || install !== undefined || compositionReference || !replacesSha256)) ||
@@ -99,7 +99,7 @@ Boards: ${franchiseBoardIds.join(', ')}`
     ? farmSingleOutfitReference(authoring, outfit) : await verifyFarmSingleOutfitReference(authoring, outfit)
   const fit = outfit === 'farm-work' ? { ...reference.pattern, variantId: reference.variantId } : reference.fit
   const boards = franchiseGalleryBoards(mounts, farm, dlc !== undefined)
-  if (!franchiseBoardIds.every(id => boards.some(board => board.id === id))) throw new Error('Install the Farm Ranker boards first.')
+  if (!franchiseBoardIds.every(id => boards.some(board => farmReviewBoard(board.id) === farmReviewBoard(id)))) throw new Error('Install the Farm Ranker boards first.')
 
   const placements = boards.flatMap(group => group.members.flatMap(member => member.identity && member.spot ? [{
     member, rank: { board: group.id, tier: member.tier, spot: member.spot, actorId: member.identity,
@@ -108,7 +108,7 @@ Boards: ${franchiseBoardIds.join(', ')}`
   if (check) return print({ ...reference, fit, ...(outfit === 'farm-work' ? { approvalFit: reference.fit } : {}),
     placements: placements.length })
 
-  const matches = placements.filter(({ rank }) => (!board || rank.board === board) && (!selectedBand || rank.tier === selectedBand) &&
+  const matches = placements.filter(({ rank }) => (!board || farmReviewBoard(rank.board) === farmReviewBoard(board)) && (!selectedBand || rank.tier === selectedBand) &&
     (!actor || rank.actorId === actor))
   if (queue || splashQueue) {
     const characters = matches.map(({ rank }) => rank).sort((a, b) => a.tier.localeCompare(b.tier) || a.spot - b.spot)

@@ -8,7 +8,7 @@ game-specific enemy authoring if that workflow opens. Use `content/uma-farm/work
 and publication staging. Preserve the established outfit and expression keys during publishing.
 
 Start at [Farm Character Art](http://127.0.0.1:4323/character-art/uma-farm). The official run follows Tier 1–4
-across UMA, GEN, HSR, WUWA and ZZZ. Use the [Ranker intake](authoring.md#verify-the-ranker-placement) to check
+across the five canon groups. Use the [Ranker intake](authoring.md#verify-the-ranker-placement) to check
 the live placement and local album. DLC work follows the owner's batch scope. This roster is the placement source
 for new Farm art. The story household, existing sprite starter set and paired splashes have their own membership.
 
@@ -43,8 +43,7 @@ order. Combat 01–02 are Magical Girl and Magical Girl Awakened. Wedding is Oth
 [Farm `BASE01`–`BASE10` album sequence and outfit naming convention](../farm-character-authoring.md#name-new-outfit-art)
 when you register new Base Art plates and outfit splashes.
 
-Use the [Garden Party wardrobe and splash workflow](../farm-garden-party-authoring.md) for the five approved styles
-per board, shared fit and ranked outfit queue. `pnpm farm:garden-party --check` verifies the local reference library.
+Use the [Garden Party wardrobe and splash workflow](../farm-garden-party-authoring.md) for the 23 retained design references, shared fit and ranked outfit queue. `pnpm farm:garden-party --check` verifies the local reference library.
 The four retired night art categories are in
 `content/uma-farm/archive/work/retired-night-art/`. Use regular Spring art for household visits, birthdays and anniversaries
 and regular Wedding art for the wedding night. The [required flower-bed splash](../farm-garden-party-authoring.md#required-flower-bed-splash)

@@ -1,7 +1,7 @@
 # Farm Kimono authoring
 
 **The Spring-anchored VAR01 is the approved BASE07 Kimono design.** Apply it to the official Tier 1–4 roster across
-UMA, GEN, HSR, WUWA and ZZZ. The album and delivery key is `kimono`. The
+the five canon groups. The album and delivery key is `kimono`. The
 [Kimono reviewer](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/kimono#kimono-reference)
 shows the official plate on every board. The ignored register `content/uma-farm/work/kimono/style-reference.json`
 pins the exact approved plate, its Spring source, and the garment detail sheet cropped from that plate by path,
@@ -16,7 +16,7 @@ review plate per wearer in Ranker slot order on each group's tab.
 
 ```powershell
 pnpm farm:kimono --check
-pnpm farm:kimono --queue --board uma --tier 1
+pnpm farm:kimono --queue --board group-1 --tier 1
 pnpm farm:kimono --actor <actor-id> --board <board>
 ```
 
@@ -69,7 +69,7 @@ boards. The lock verifies the exact composition PNG against its owner-approved S
 
 ```powershell
 pnpm farm:kimono --splash-queue
-pnpm farm:kimono --splash-queue --board uma --tier 1
+pnpm farm:kimono --splash-queue --board group-1 --tier 1
 pnpm farm:kimono --splash --actor <actor-id> --board <board>
 ```
 

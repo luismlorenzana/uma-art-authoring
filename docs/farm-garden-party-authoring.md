@@ -1,48 +1,48 @@
 # Farm Garden Party authoring
 
-Garden Party is a standard Farm wardrobe slot with the key `garden-party`. The 25 owner-approved full-body
-looks serve as the official album selections for their wearers and the design references for the ranked roster.
-Use this workflow for official Tier 1–4 batches on UMA, GEN, HSR, WUWA and ZZZ. Start from the [Farm character
+Garden Party is a standard Farm wardrobe slot with the key `garden-party`. The 23 retained owner-approved full-body
+looks supply design references for the ranked roster.
+Use this workflow for official Tier 1–4 batches across the five canon groups. Start from the [Farm character
 workflow](farm-character-authoring.md) and keep cast, art, approvals and generation records in ignored normal
 `content/`.
 
 ## Find the approved design and fit
 
-The local `content/uma-farm/work/garden-party/style-library.json` is the exact-image register for five styles per
+The local `content/uma-farm/work/garden-party/style-library.json` is the exact-image register for up to five styles per
 board. Each entry pins the variant ID, construction label, reference actor ID, album asset ID, native dimensions,
-SHA-256 and review version. Style references resolve to the official full-body PNGs in the character albums.
-`UMAVAR02` supplies the shared fit for all five boards. The five tabs on the
+SHA-256, review version, and the approval evidence. Each anchor resolves to the exact owner-approved full-body PNG.
+`GROUP-1VAR02` supplies the shared fit for all five boards. The five tabs on the
 [Garden Party reviewer](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/garden-party) show progress
-and earlier comparisons. Open the registered album PNG for the approved design used in a new study.
+and earlier comparisons. Open the verified PNG for the approved design used in a new study.
 
 ```powershell
 pnpm farm:garden-party --check
-pnpm farm:garden-party --styles --board uma
+pnpm farm:garden-party --styles --board group-1
 pnpm farm:garden-party --queue
-pnpm farm:garden-party --queue --board uma --tier 1
-pnpm farm:garden-party --board uma --tier 2 --spot 6
+pnpm farm:garden-party --queue --board group-1 --tier 1
+pnpm farm:garden-party --board group-1 --tier 2 --spot 6
 pnpm farm:garden-party --actor <actor-id> --board <board>
 ```
 
-`--check` verifies the pinned review images, the official style PNGs and the current anchor album selections.
-`--styles` lists the five exact local references on a board or all 25 across the roster. Use `--queue` with
+`--check` verifies each approved style image and its review image or owner-approval record. The output also reports current album selections and label differences.
+`--styles` lists the retained references for a group or all 23 across the roster. Use `--queue` with
 `--tier 1` through `--tier 4` for an official batch. Actor or slot lookup resolves the exact Spring identity
 plate, assigned design and shared fit plate. A lookup that reports **Awaiting approved Spring** goes through the
 normal Spring intake first. Use the stable Ranker actor ID shown by `--queue` and label the study with the board,
 tier, spot, Ranker revision and variant ID from the lookup.
 
 Assign a new look by its **within-tier Ranker spot** on the wearer's own board. The sequence restarts in each tier.
-The 25 style anchors retain their explicitly approved variant IDs, including the two early UMA approvals whose
+The retained anchors use canon group variant IDs, including two early Group 1 approvals whose
 design order differs from their Ranker slot order. Keep an already approved character outfit selected until its
-replacement receives exact-image approval. Use the new Ranker placement when planning fresh work after a board refresh.
+replacement receives exact-image approval. Use the new Ranker placement when planning fresh work after a board refresh. The two retired slots require an approved replacement before new work can use them.
 
 | Board | Spots 1 and 6 | Spots 2 and 7 | Spots 3 and 8 | Spots 4 and 9 | Spots 5 and 10 |
 | --- | --- | --- | --- | --- | --- | --- |
-| UMA | `UMAVAR01` | `UMAVAR02` | `UMAVAR03` | `UMAVAR04` | `UMAVAR05` |
-| GEN | `GENVAR01` | `GENVAR02` | `GENVAR03` | `GENVAR04` | `GENVAR05` |
-| HSR | `HSRVAR01` | `HSRVAR02` | `HSRVAR03` | `HSRVAR04` | `HSRVAR05` |
-| WUWA | `WUWAVAR01` | `WUWAVAR02` | `WUWAVAR03` | `WUWAVAR04` | `WUWAVAR05` |
-| ZZZ | `ZZZVAR01` | `ZZZVAR02` | `ZZZVAR03` | `ZZZVAR04` | `ZZZVAR05` |
+| Group 1 | `GROUP-1VAR01` | `GROUP-1VAR02` | `GROUP-1VAR03` | `GROUP-1VAR04` | `GROUP-1VAR05` |
+| Group 2 | `GROUP-2VAR01` | `GROUP-2VAR02` | `GROUP-2VAR03` | `GROUP-2VAR04` | `GROUP-2VAR05` |
+| Group 4 | `GROUP-4VAR01` | `GROUP-4VAR02` | `GROUP-4VAR03` | `GROUP-4VAR04` | `GROUP-4VAR05` |
+| Group 3 | `GROUP-3VAR01` | `GROUP-3VAR02` | `GROUP-3VAR03` | `GROUP-3VAR04` | `GROUP-3VAR05` |
+| Group 5 | `GROUP-5VAR01` | `GROUP-5VAR02` | Retired | `GROUP-5VAR04` | Retired |
 
 ## Author the full-body outfit
 
@@ -56,7 +56,7 @@ sweep should remain visible on the viewer's right.
    ears, tail and character ornament. Define the wearer's primary cloth color, secondary tone, floral accents,
    trim and metal finish before rendering. Read their Spring and other approved identity art for the palette.
    Coordinate fabric, skirt print, belt or waist treatment, shoes and choker so the palette reads as one outfit.
-2. **Use `UMAVAR02` for the common fit.** Match its bust scale, shoulders, waist and hips, thigh and calf scale,
+2. **Use `GROUP-1VAR02` for the common fit.** Match its bust scale, shoulders, waist and hips, thigh and calf scale,
    and relaxed stance. Keep knees tracking naturally over planted feet, with similar leg spacing and relaxed
    hands clear of the skirt. Compare poses at equal figure scale. As an alignment aid, the lower legs on the
    1086 × 1448 reference are about 120 px apart at centerline. Measure after matching scale, with room for
@@ -69,14 +69,14 @@ sweep should remain visible on the viewer's right.
    embroidery or appliqué. Retain deliberate features such as side flowers at the bodice where the reference
    uses them. Keep flowers visible at lineup size and avoid filling every trim with the same motif.
 4. **Match neckline and skirt at shared scale.** Match the approved depth and amount of open neckline using
-   `UMAVAR02` as a fit comparison, with the assigned design controlling the V, sweetheart, wrap or shoulder
+   `GROUP-1VAR02` as a fit comparison, with the assigned design controlling the V, sweetheart, wrap or shoulder
    shape. Check the opening against the full approved lineup so changing depth does not change apparent body size.
    Use the reference's short hem at lower-palm height and above relaxed fingertips, roughly y=775–785 on the
    1086 × 1448 fit plate. Adjust for camera and figure scale. Keep that variant's natural flare, scallops, petal
    shapes, folds and floral placement intact. Use one simple close-fitting ribbon choker in a color that belongs
    to the wearer, with a small matching detail only where the design calls for it.
 5. **Review the full plate and detail.** Keep ears to soles in frame with the established Farm studio light,
-   background and linework. Compare normalized full plates against Spring, the design and `UMAVAR02`, then open
+   background and linework. Compare normalized full plates against Spring, the design and `GROUP-1VAR02`, then open
    the native PNG for face, hands, bodice edge, choker, floral detail and hem. Check the group lineup for dresses
    that converge on the same silhouette. If accumulated edits soften or warp the figure, re-author from the three
    pinned inputs. Use an unused version and preserve the native PNG, exact prompt, reference roles, paths and
@@ -101,7 +101,7 @@ sweep should remain visible on the viewer's right.
   stable album asset ID for a replacement and preserve older PNGs and records as history. Use `outfit: "garden-party"`,
   dimensions, `sha256`, `ownerApproved: true`, and `approval` with `status: "approved"`, `by: "owner"`,
   `on` as the approval date and `imageSha256` as the exact digest. Set
-  `gardenPartyStyle: { "variantId": "<assigned variant>", "fitSha256": "<UMAVAR02 digest used>" }` on the approved row.
+  `gardenPartyStyle: { "variantId": "<assigned variant>", "fitSha256": "<GROUP-1VAR02 digest used>" }` on the approved row.
   Preserve the other outfit selections and Spring baseline entry if selecting a new active manifest.
 - Reopen the actor's Base Art album and verify the approved Garden Party PNG and exact hash. Confirm
   `pnpm farm:garden-party --splash --actor <actor-id> --board <board>` resolves that very outfit. Update style-library
@@ -136,13 +136,13 @@ future poses and outfits.
 
 ### Required flower-bed splash
 
-Author `garden-party-flower-bed` for the official Farm roster, across UMA, GEN, HSR, WUWA, and ZZZ in Tiers 1–4.
+Author `garden-party-flower-bed` for the official Farm roster, across the five canon groups in Tiers 1–4.
 Use the same scene for a DLC wearer when that placement is in scope. The queue follows current Ranker placements
 across the five boards. Filter by the requested tier when running a batch.
 
 ```powershell
 pnpm farm:garden-party --splash-queue
-pnpm farm:garden-party --splash-queue --board uma --tier 1
+pnpm farm:garden-party --splash-queue --board group-1 --tier 1
 ```
 
 The queue returns the required scene, outfit, expression, head orientation, gaze, filenames, and the verified

@@ -18,10 +18,16 @@ export async function farmSpringConstructionReferences(content: string) {
   const studioGuide = `${root}/${set.studioGuide}`
   normalSourceFile(content, studioGuide)
   const references = list(set.references).map(row)
-  if (references.length !== roles.length) throw new Error('Expected four locked Farm Spring construction plates.')
+  const retiredRoles = set.retiredRoles === undefined ? [] : list(set.retiredRoles)
+  if ((set.retiredRoles !== undefined && !Array.isArray(set.retiredRoles)) ||
+      retiredRoles.length > 1 || retiredRoles.some(role => role !== 'approved-elf-spring-translation')) {
+    throw new Error('Invalid retired Farm Spring construction reference.')
+  }
+  const activeRoles = roles.filter(role => !retiredRoles.includes(role))
+  if (references.length !== activeRoles.length) throw new Error('Expected one plate for each active Farm Spring construction role.')
   const verify = (reference: Record<string, unknown>, role: string) =>
     verifyOutfitPng(content, outfitPngPin({ ...reference, path: `${root}/${reference.path}` }), role)
-  const plates = await Promise.all(roles.map(async role => {
+  const plates = await Promise.all(activeRoles.map(async role => {
     const matches = references.filter(ref => ref.role === role)
     if (matches.length !== 1 || !matches[0]) throw new Error(`Missing the locked ${role} plate.`)
     return { role, ...await verify(matches[0], role) }
@@ -36,7 +42,7 @@ export async function farmSpringConstructionReferences(content: string) {
       typeof height !== 'number' || height !== crop.height || y + height > eye.height) {
     throw new Error('The locked Farm eye-and-nose crop needs a valid rectangle on the pinned eye plate.')
   }
-  return { manifest, studioGuide, plates, eyeCrop: { role: 'farm-eye-and-nose-crop',
+  return { manifest, studioGuide, plates, ...(retiredRoles.length ? { retiredRoles } : {}), eyeCrop: { role: 'farm-eye-and-nose-crop',
     ...await verify(crop, 'Farm eye-and-nose crop'), sourceRole: eye.role, sourceSha256: eye.sha256,
     rectangle: { x, y, width, height },
   } }

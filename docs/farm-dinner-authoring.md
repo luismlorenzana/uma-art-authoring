@@ -1,9 +1,9 @@
 # Farm Dinner authoring
 
-Use one shared set of five approved Dinner gown patterns across UMA, GEN, HSR, WUWA, and ZZZ. The
-[approved Dinner review](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/dinner?board=uma) supplies the exact
+Use one shared set of five approved Dinner gown patterns across the five canon groups. The
+[approved Dinner review](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/dinner?board=group-1) supplies the exact
 garment references. The normal local register at `content/uma-farm/work/dinner/style-library.json` pins the five approved
-PNGs and the `UMAVAR02` fit plate by path, dimensions and SHA-256.
+PNGs and the `GROUP-1VAR02` fit plate by path, dimensions and SHA-256.
 
 | Variant | Within-tier spots | Construction |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ pnpm farm:dinner --actor <ranker-id> --board <board>
 fit, and current album Dinner look for comparison.
 
 Use the **wearer’s Spring plate** for face, head scale, hairstyle, ears, tail, ornaments and palette. Use the **assigned
-gown** for neckline, straps or sleeves, waist construction, drape and slit. Use **UMAVAR02** for shared proportions,
+gown** for neckline, straps or sleeves, waist construction, drape and slit. Use **GROUP-1VAR02** for shared proportions,
 stance and framing. Use the same plain studio background as the approved full-body gown references for Dinner Base
 Art. Adapt cloth, lining and hardware to the wearer’s colors. Preserve the assigned gown’s neckline, high slit, secure
 opaque construction and full-length silhouette. Start anew from the pinned references when an edit stops matching
@@ -45,7 +45,7 @@ Use the nighttime Orchard Bench scene for `dinner-garden-date`. The local lock a
 `content/uma-farm/work/dinner/garden-date-splash.json` pins the exact owner-approved PNG with its approval record.
 
 ```powershell
-pnpm farm:dinner --splash-queue --board uma --tier 1
+pnpm farm:dinner --splash-queue --board group-1 --tier 1
 pnpm farm:dinner --splash --actor <ranker-id> --board <board>
 ```
 

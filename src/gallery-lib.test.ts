@@ -317,11 +317,11 @@ it('renders each outfit trial inline on its board review and verifies candidate 
     folder: 'characters/zoe-vale', album: 'characters' }
   const pattern = { ...lead, identity: 'amber-reed', key: 'amber-reed', name: 'Amber Reed', folder: 'characters/amber-reed' }
   const second = { ...lead, identity: 'second-lead', key: 'second-lead', name: 'Second Lead', folder: 'characters/second-lead', spot: 2 }
-  put('work/farm-life/cast/ranker-albums.json', { schemaVersion: 1, kind: 'ranker-albums', revision: 1,
+  put('work/uma-farm/roster/cast/ranker-albums.json', { schemaVersion: 1, kind: 'ranker-albums', revision: 1,
     franchiseBoards: [{ id: 'uma', label: 'UMA', members: [lead, second] }, { id: 'gen', label: 'GEN', members: [pattern] }] })
-  const review = 'work/farm-life/outfit-reviews/garden-party'
+  const review = 'work/uma-farm/work/outfit-reviews/garden-party'
   const candidate = review + '/v001/candidate'
-  const current = 'farm-life/approved/current.png', donor = 'farm-life/approved/pattern.png'
+  const current = 'uma-farm/roster/approved/current.png', donor = 'uma-farm/roster/approved/pattern.png'
   const published = 'universes/farm-life/images/second.webp'
   const bytes = 'invented draft fixture'
   put('work/' + current)
@@ -329,7 +329,8 @@ it('renders each outfit trial inline on its board review and verifies candidate 
   put('art/' + published)
   put(review + '/active-review.json', { schemaVersion: 1, version: 'v002', boardVersions: { uma: 'v001' } })
   put(candidate + '/trial.png', bytes)
-  put(candidate + '/trial-two.png', bytes)
+  const canonTrial = 'uma-farm/roster/actors/soul-10000000-0000-0000-0000-000000000001/v001/trial-two.png'
+  put('work/' + canonTrial, bytes)
   put(candidate + '/alternate.png', bytes)
   put(candidate + '/alternate-unverified.png', 'different fixture bytes')
   put(candidate + '/manifest.json', { schemaVersion: 1, outfit: 'garden-party', trials: [{
@@ -344,7 +345,7 @@ it('renders each outfit trial inline on its board review and verifies candidate 
     board: 'uma', actorId: second.identity, patternBoard: 'gen', patternActorId: pattern.identity,
     current: { mount: 'art', path: published }, pattern: { path: donor }, label: 'Bell-sleeve wrap',
     variantId: 'UMAVAR02', variantStatus: 'approved',
-    candidate: { image: 'trial-two.png', sha256: createHash('sha256').update(bytes).digest('hex') },
+    candidate: { path: canonTrial, sha256: createHash('sha256').update(bytes).digest('hex') },
   }] })
   const defaultCandidate = review + '/v002/candidate'
   put(defaultCandidate + '/gen-trial.png', bytes)
@@ -359,7 +360,7 @@ it('renders each outfit trial inline on its board review and verifies candidate 
   expect(reviewPage).toContain('Trial · awaiting review')
   expect(reviewPage).toContain('Variant approved')
   expect(reviewPage).toContain('trial.png')
-  expect(reviewPage).toContain('trial-two.png')
+  expect(reviewPage).toContain('/_gallery/media/work/' + canonTrial)
   expect(reviewPage).toContain('Alternate trials')
   expect(reviewPage).toContain('A · Wrap &amp; fold')
   expect(reviewPage).toContain('/v001/candidate/alternate.png')
@@ -377,6 +378,8 @@ it('renders each outfit trial inline on its board review and verifies candidate 
   expect(galleryPage(mounts, '/character-art/uma-farm/uma/zoe-vale', blank)).not.toContain('trial.png')
   put(candidate + '/trial.png', 'changed draft fixture')
   expect(await page('uma')).not.toContain('trial.png')
+  put('work/' + canonTrial, 'changed canon fixture')
+  expect(await page('uma')).not.toContain(canonTrial)
 })
 
 it('shows compact Kimono candidates in slot order for the selected tier and board', async () => {

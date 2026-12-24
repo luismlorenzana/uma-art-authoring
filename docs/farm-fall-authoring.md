@@ -1,6 +1,6 @@
 # Farm Fall wardrobe authoring
 
-Fall uses the wardrobe key `fall` and the [shared ten-variant lineup](farm-seasonal-authoring.md). Garden Party `UMAVAR01` supplies the common fit. Fall `UMAVAR02` supplies the layering benchmark.
+Fall uses the wardrobe key `fall` and the [shared ten-variant lineup](farm-seasonal-authoring.md). Garden Party `GROUP-1VAR01` supplies the common fit. Fall `GROUP-1VAR02` supplies the layering benchmark.
 
 ## Find the assigned design
 

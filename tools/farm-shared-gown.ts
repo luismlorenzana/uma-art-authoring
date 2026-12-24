@@ -14,9 +14,9 @@ const variants = ['VAR01', 'VAR02', 'VAR03', 'VAR04', 'VAR05'] as const
 const mounts = { work: authoring, art: mirror, enemy: enemyMirror }
 const farm = universes.find(universe => universe.slug === 'farm-life')!
 const outfits = {
-  dinner: { title: 'Dinner', fitVariantId: 'UMAVAR02', currentKey: 'currentDinner',
+  dinner: { title: 'Dinner', fitVariantId: 'GROUP-1VAR02', currentKey: 'currentDinner',
     splash: { sceneId: 'dinner-garden-date', expression: 'tender', study: 'garden-date', file: 'dinner-garden-date.png' } },
-  wedding: { title: 'Wedding', fitVariantId: 'UMAVAR01', currentKey: 'currentWedding',
+  wedding: { title: 'Wedding', fitVariantId: 'GROUP-1VAR01', currentKey: 'currentWedding',
     splash: { sceneId: 'wedding', expression: 'tearful-joy', study: 'cathedral', file: 'wedding-cathedral.png' } },
 } as const
 
@@ -106,7 +106,7 @@ pnpm farm:${outfit} --queue [--board <board>] [--tier <1-4> | --dlc <1-4>]
 pnpm farm:${outfit} --actor <ranker-id> [--board <board>]
 pnpm farm:${outfit} --splash-queue [--board <board>] [--tier <1-4> | --dlc <1-4>]
 pnpm farm:${outfit} --splash --actor <ranker-id> [--board <board>]
-Boards: ${franchiseBoardIds.join(', ')}`
+Boards: ${franchiseBoardIds.map(farmReviewBoard).join(', ')}`
   const { values } = parseArgs({ options: {
     help: { type: 'boolean' }, check: { type: 'boolean' }, queue: { type: 'boolean' },
     'splash-queue': { type: 'boolean' }, splash: { type: 'boolean' },
@@ -118,13 +118,13 @@ Boards: ${franchiseBoardIds.join(', ')}`
   const selectedBand = selectAuthoringBand(tier, dlc)
   if ([check, queue, splashQueue, actor !== undefined].filter(Boolean).length !== 1 ||
       (splash && actor === undefined) ||
-      (board !== undefined && (check || !franchiseBoardIds.some(id => id === board))) ||
+      (board !== undefined && (check || !farmReviewBoard(board))) ||
       (selectedBand !== undefined && !queue && !splashQueue && !actor) ||
       (actor !== undefined && !identity(actor))) throw new Error(usage)
 
   const { source, approvedDir, fit, styles } = loadStyles(outfit)
   const boards = franchiseGalleryBoards(mounts, farm, dlc !== undefined)
-  if (!franchiseBoardIds.every(id => boards.some(board => board.id === id))) throw new Error('Install the Farm Ranker boards first.')
+  if (!franchiseBoardIds.every(id => boards.some(board => farmReviewBoard(board.id) === farmReviewBoard(id)))) throw new Error('Install the Farm Ranker boards first.')
   const placements = boards.flatMap(group => group.members.flatMap(member => {
     if (!member.identity || !member.spot) return []
     const anchor = farmReviewBoard(group.id) === farmReviewBoard(source.board) ? styles.find(style => style.actorId === member.identity) : undefined
@@ -132,7 +132,7 @@ Boards: ${franchiseBoardIds.join(', ')}`
     return [{ member, rank: { board: group.id, tier: member.tier, spot: member.spot, actorId: member.identity,
       name: member.name, rankerRevision: group.revision, variantId } }]
   }))
-  const matches = placements.filter(({ rank }) => (!board || rank.board === board) && (!selectedBand || rank.tier === selectedBand) &&
+  const matches = placements.filter(({ rank }) => (!board || farmReviewBoard(rank.board) === farmReviewBoard(board)) && (!selectedBand || rank.tier === selectedBand) &&
     (!actor || rank.actorId === actor))
   if (queue || splashQueue) {
     const characters = matches.map(({ rank }) => rank).sort((a, b) => a.tier.localeCompare(b.tier) || a.spot - b.spot)
@@ -165,7 +165,7 @@ Boards: ${franchiseBoardIds.join(', ')}`
         ...('fittedBase' in acting ? { authoringInputs: [acting.fittedBase, acting.finishedPortrait, scene.compositionReference] } : {}) })
     }
     const registered = current?.variantId === rank.variantId && current.approvedSha256 === current.sha256
-    if (!registered && rank.board === source.board && rank.actorId === style.actorId) {
+    if (!registered && farmReviewBoard(rank.board) === farmReviewBoard(source.board) && rank.actorId === style.actorId) {
       const { pattern } = await verify(style)
       return print({ ...rank, ...scene, wardrobe: { ...pattern, variantId: style.variantId, source: 'registered-anchor' } })
     }
