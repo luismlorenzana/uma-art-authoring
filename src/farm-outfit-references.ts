@@ -1,14 +1,13 @@
 import { readFile } from 'node:fs/promises'
 import { library, mediaFileAsync, universes, type FranchiseBoardEntry, type Mounts } from './gallery-data.js'
 import { pngSize } from './lib.js'
+import { franchiseBoardIds } from './franchise-tiers.js'
 import { digest, hash, normalSourceFile, row } from './private-art.js'
-
-const earlierFarmBoards = ['uma', 'gen', 'hsr', 'wuwa', 'zzz']
 
 export function farmReviewBoard(value: unknown): string | undefined {
   if (typeof value !== 'string') return
   if (/^group-[1-5]$/.test(value)) return value
-  const index = earlierFarmBoards.indexOf(value)
+  const index = franchiseBoardIds.findIndex(board => board === value)
   if (index !== -1) return 'group-' + (index + 1)
 }
 
@@ -35,12 +34,25 @@ export function outfitPngPin(value: unknown) {
 
 type OutfitPngPin = ReturnType<typeof outfitPngPin>
 
+type FarmOutfitCandidate = { sha256: string } & ({ image: string } | { path: string })
+
+export function farmOutfitCandidate(source: unknown): FarmOutfitCandidate | undefined {
+  const { image, path, sha256 } = row(source)
+  if (!hash(sha256)) return
+  if (typeof path === 'string' &&
+      /^uma-farm\/roster\/(?:actors\/soul-[a-f0-9-]{36}|approved\/soul-[a-f0-9-]{36})\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.png$/.test(path)) {
+    return { path, sha256 }
+  }
+  if (typeof image === 'string' && /^[a-z0-9-]+\.png$/.test(image)) return { image, sha256 }
+}
+
 export function assertApprovedOutfitTrial(trial: Record<string, unknown>, pattern: OutfitPngPin, fit: OutfitPngPin, label: string) {
   const approval = row(trial.approval)
   const candidate = row(trial.candidate)
+  const matchesPattern = candidate.path === pattern.path || candidate.image === pattern.path.split('/').at(-1)
   if (trial.variantStatus !== 'approved' || approval.status !== 'approved' || approval.by !== 'owner' ||
       approval.imageSha256 !== pattern.sha256 || candidate.sha256 !== pattern.sha256 ||
-      candidate.width !== pattern.width || candidate.height !== pattern.height || candidate.image !== pattern.path.split('/').at(-1)) {
+      candidate.width !== pattern.width || candidate.height !== pattern.height || !matchesPattern) {
     throw new Error(`The pinned ${label} review approval has changed.`)
   }
   const generation = row(trial.generation)

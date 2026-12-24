@@ -1,6 +1,6 @@
 # Farm Winter wardrobe authoring
 
-Winter uses the wardrobe key `winter` and the [shared ten-variant lineup](farm-seasonal-authoring.md). Garden Party `UMAVAR01` supplies the common fit. Winter `UMAVAR02` supplies the neckline benchmark. The ten pinned Winter designs set each coat's length, shape, and layers.
+Winter uses the wardrobe key `winter` and the [shared ten-variant lineup](farm-seasonal-authoring.md). Garden Party `GROUP-1VAR01` supplies the common fit. Winter `GROUP-1VAR02` supplies the neckline benchmark. The ten pinned Winter designs set each coat's length, shape, and layers.
 
 ## Find the assigned design
 

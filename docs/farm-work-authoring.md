@@ -1,7 +1,7 @@
 # Farm Work authoring
 
 **VAR02 is the shared BASE05 Farm Work design.** Use the same tied check shirt, cuffed denim shorts and work
-boots across UMA, GEN, HSR, WUWA and ZZZ in the four official tiers. The wardrobe key is
+boots across the five canon groups in the four official tiers. The wardrobe key is
 `farm-work`. The [Farm Work reviewer](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/farm-work)
 shows the official plate on each board tab. The ignored register `content/uma-farm/work/farm-work/style-reference.json`
 pins the approved VAR02 plate and the comparison used in its original approval by exact path, dimensions and SHA-256.
@@ -11,7 +11,7 @@ Use the approved VAR02 plate as the garment and full-body fit reference for new 
 
 ```powershell
 pnpm farm:work --check
-pnpm farm:work --queue --board uma --tier 1
+pnpm farm:work --queue --board group-1 --tier 1
 pnpm farm:work --actor <actor-id> --board <board>
 ```
 
@@ -52,7 +52,7 @@ the splash uses `farm-work-cooldown.png`.
 
 ```powershell
 pnpm farm:work --splash-queue
-pnpm farm:work --splash-queue --board uma --tier 1
+pnpm farm:work --splash-queue --board group-1 --tier 1
 pnpm farm:work --splash --actor <actor-id> --board <board>
 ```
 

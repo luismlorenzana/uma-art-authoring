@@ -18,9 +18,6 @@ const mounts = { work: authoring, art: mirror, enemy: enemyMirror }
 const farm = universes.find(universe => universe.slug === 'farm-life')!
 const titles = { summer: 'Summer', spring: 'Spring', fall: 'Fall', winter: 'Winter' } as const
 type Season = FarmSeason
-type Board = typeof franchiseBoardIds[number]
-
-const isBoard = (value: unknown): value is Board => franchiseBoardIds.some(id => id === value)
 const read = (path: string) => row(jsonFile(normalSourceFile(content, path)))
 const print = (value: unknown) => console.log(JSON.stringify(value, null, 2))
 
@@ -154,7 +151,7 @@ pnpm farm:spring --intake --board <board> (--tier <1-4> | --dlc <1-4>) --spot <1
   const selectedBand = selectAuthoringBand(tier, dlc)
   const bySlot = spot !== undefined
   if ([check, styles, queue, actor !== undefined, bySlot].filter(Boolean).length !== 1 ||
-      (board !== undefined && (!isBoard(board) || check)) ||
+      (board !== undefined && (!farmReviewBoard(board) || check)) ||
       (selectedBand !== undefined && !queue && !bySlot && !actor) ||
       (actor !== undefined && !identity(actor)) ||
       (intake && (season !== 'spring' || (!actor && !bySlot))) ||
@@ -166,8 +163,8 @@ pnpm farm:spring --intake --board <board> (--tier <1-4> | --dlc <1-4>) --spot <1
   const verify = (variant: FarmSeasonalVariant) => verifySeasonalStyle(season, variant, library)
   if (styles) return print(await Promise.all(lineup.variants.map(verify)))
 
-  const boards = franchiseGalleryBoards(mounts, farm, dlc !== undefined).filter(group => isBoard(group.id))
-  if (!franchiseBoardIds.every(id => boards.some(group => group.id === id))) {
+  const boards = franchiseGalleryBoards(mounts, farm, dlc !== undefined).filter(group => farmReviewBoard(group.id))
+  if (!franchiseBoardIds.every(id => boards.some(group => farmReviewBoard(group.id) === farmReviewBoard(id)))) {
     throw new Error(`Install the Farm Ranker boards before looking up ${title} work.`)
   }
   const placements = boards.flatMap(group => group.members.flatMap(member => {
@@ -177,7 +174,7 @@ pnpm farm:spring --intake --board <board> (--tier <1-4> | --dlc <1-4>) --spot <1
     return [{ member, variant, rank: { board: group.id, tier, spot, actorId, name, rankerRevision: group.revision,
       ...assignment(variant, season) } }]
   }))
-  const matches = placements.filter(({ rank }) => (!board || rank.board === board) && (!selectedBand || rank.tier === selectedBand) &&
+  const matches = placements.filter(({ rank }) => (!board || farmReviewBoard(rank.board) === farmReviewBoard(board)) && (!selectedBand || rank.tier === selectedBand) &&
     (!spot || rank.spot === Number(spot)) && (!actor || rank.actorId === actor))
   if (queue) return print(matches.map(({ rank }) => rank).sort((a, b) =>
     a.tier.localeCompare(b.tier) || a.spot - b.spot))
@@ -190,7 +187,7 @@ pnpm farm:spring --intake --board <board> (--tier <1-4> | --dlc <1-4>) --spot <1
       season === 'spring' ? farmSpringConstructionReferences(content) : undefined,
     ])
     const selectedReferences = await Promise.all(styles.filter(style => style.referenceStatus === 'pinned').map(async style => {
-      const wearer = boards.find(board => board.id === 'uma')?.members.find(member => member.identity === style.actorId)
+      const wearer = boards.find(board => farmReviewBoard(board.id) === 'group-1')?.members.find(member => member.identity === style.actorId)
       if (!wearer) return false
       const selected = await approvedFarmWardrobePng(mounts, content, wearer, season)
       return selected?.sha256 === style.pattern.sha256

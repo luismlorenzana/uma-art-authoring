@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { authoring, content } from '../paths.mjs'
 import { enemyMirror } from '../src/lib.js'
-import { approvedFarmWardrobePng } from '../src/farm-outfit-references.js'
+import { approvedFarmWardrobePng, farmReviewBoard } from '../src/farm-outfit-references.js'
 import { farmTransformationRegister, verifyFarmTransformationBases } from '../src/farm-transformation.js'
 import { franchiseBoardIds } from '../src/franchise-tiers.js'
 import { franchiseGalleryBoards, universes } from '../src/gallery-data.js'
@@ -11,8 +11,8 @@ import { mirror } from '../src/lib.js'
 import { identity, jsonFile, normalSourceFile, row } from '../src/private-art.js'
 
 const usage = `pnpm farm:transformation --check
-pnpm farm:transformation --queue [--board <uma|gen|hsr|wuwa|zzz>] [--tier <1-4> | --dlc <1-4>]
-pnpm farm:transformation --actor <ranker-id> [--board <uma|gen|hsr|wuwa|zzz>]`
+pnpm farm:transformation --queue [--board <group>] [--tier <1-4> | --dlc <1-4>]
+pnpm farm:transformation --actor <ranker-id> [--board <group>]`
 
 async function run() {
   const { values: { check, queue, actor, board, tier, dlc } } = parseArgs({ options: {
@@ -21,7 +21,7 @@ async function run() {
   } })
   const selectedBand = selectAuthoringBand(tier, dlc)
   if ([check, queue, actor].filter(Boolean).length !== 1 || (actor !== undefined && !identity(actor)) ||
-      (board !== undefined && !franchiseBoardIds.some(id => board === id)) ||
+      (board !== undefined && !farmReviewBoard(board)) ||
       (selectedBand !== undefined && !queue && !actor) || (check && board)) throw new Error(usage)
 
   const bases = await verifyFarmTransformationBases(content)
@@ -32,8 +32,8 @@ async function run() {
   const mounts = { work: authoring, art: mirror, enemy: enemyMirror }
   const farm = universes.find(universe => universe.slug === 'farm-life')!
   const boards = franchiseGalleryBoards(mounts, farm, dlc !== undefined)
-  if (!franchiseBoardIds.every(id => boards.some(group => group.id === id))) throw new Error('Install the Farm Ranker boards first.')
-  const placements = boards.filter(group => !board || group.id === board).flatMap(group => group.members.flatMap(member => {
+  if (!franchiseBoardIds.every(id => boards.some(group => farmReviewBoard(group.id) === farmReviewBoard(id)))) throw new Error('Install the Farm Ranker boards first.')
+  const placements = boards.filter(group => !board || farmReviewBoard(group.id) === farmReviewBoard(board)).flatMap(group => group.members.flatMap(member => {
     if (!member.identity || !member.spot || (actor && member.identity !== actor) ||
         (selectedBand !== undefined && member.tier !== selectedBand)) return []
     return [{ member, rank: { board: group.id, tier: member.tier, spot: member.spot, rankerRevision: group.revision,

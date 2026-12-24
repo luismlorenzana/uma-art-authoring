@@ -1,12 +1,12 @@
 # Farm Summer authoring
 
-Summer uses the wardrobe key `summer`, the [shared ten-variant lineup](farm-seasonal-authoring.md), and the Garden Party `UMAVAR01` figure fit.
+Summer uses the wardrobe key `summer`, the [shared ten-variant lineup](farm-seasonal-authoring.md), and the Garden Party `GROUP-1VAR01` figure fit.
 
 ## Find the assigned design
 
 ```powershell
 pnpm farm:summer --check
-pnpm farm:summer --styles --board uma
+pnpm farm:summer --styles --board group-1
 pnpm farm:summer --queue
 pnpm farm:summer --queue --board zzz --tier 1
 pnpm farm:summer --actor <actor-id> --board <board>

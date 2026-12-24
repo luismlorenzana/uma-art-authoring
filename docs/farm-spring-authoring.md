@@ -1,6 +1,6 @@
 # Farm Spring wardrobe authoring
 
-Spring uses the wardrobe key `spring` and the [shared ten-variant lineup](farm-seasonal-authoring.md). The Garden Party `UMAVAR01` supplies the shared figure fit. The pinned Spring `UMAVAR02` is the standing pose and short jacket benchmark. Use the [True Spring base standard](farm-character-authoring.md#true-spring-base-standard) for the first identity pass.
+Spring uses the wardrobe key `spring` and the [shared ten-variant lineup](farm-seasonal-authoring.md). The Garden Party `GROUP-1VAR01` supplies the shared figure fit. The pinned Spring `GROUP-1VAR02` is the standing pose and short jacket benchmark. Use the [True Spring base standard](farm-character-authoring.md#true-spring-base-standard) for the first identity pass.
 
 ## Find the assigned design
 
@@ -17,7 +17,7 @@ pnpm farm:spring --intake --board <board> --tier 2 --spot 6
 
 Match the installed within-tier spot to `VAR01`–`VAR10` on every board. `--check` verifies the ten assignments, their exact images and statuses, and the locked fit references. `--styles` lists the shared references. Use `--queue` with `--tier 1` through `--tier 4` for an official batch. A pending master uses its verified mapped construction pattern, with the candidate identified separately.
 
-`--intake` verifies both original images, loads the wearer's authoring notes and palette, and returns the assigned Spring design, shared figure fit, jacket reference, and locked construction references including the eye-and-nose crop. A wearer no board places uses their own brief and the [outside-character workflow](farm-character-authoring.md#outside-character-intake).
+`--intake` verifies both original images, loads the wearer's authoring notes and palette, and returns the assigned Spring design, shared figure fit, jacket reference, and the three verified construction plates and eye-and-nose crop. The missing optional elf translation plate is retired. A wearer no board places uses their own brief and the [outside-character workflow](farm-character-authoring.md#outside-character-intake).
 
 ## Author the full-body Spring look
 
@@ -43,7 +43,7 @@ Match the installed within-tier spot to `VAR01`–`VAR10` on every board. `--che
 
 ## Standard standing pose
 
-Use the pinned red-jacket Spring `UMAVAR02` plate for the full-body standing pose. Record its exact image and
+Use the pinned red-jacket Spring `GROUP-1VAR02` plate for the full-body standing pose. Record its exact image and
 SHA-256. Use its hip, knee, ankle, and sole alignment together. Square the face and torso to the camera with level
 shoulders and pelvis, relaxed arms, and visible hands. Distribute weight evenly, with both knees and toes facing
 forward and both soles planted on the same horizontal line. Preserve the wearer's proportions and the assigned

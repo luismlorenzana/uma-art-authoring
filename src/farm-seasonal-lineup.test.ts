@@ -34,6 +34,21 @@ it('uses ten within-tier slots, independent of the source design and approval st
   expect(() => farmSeasonalVariantFor(11)).toThrow()
 })
 
+it('accepts canon construction IDs with or without an active comparison page', () => {
+  const data = fixture()
+  const canon = {
+    ...data,
+    board: 'group-1',
+    review: undefined,
+    slots: data.slots.map(slot => ({ ...slot, sourceVariantId: 'GROUP-2VAR02' })),
+  }
+  const { review, variants } = parseFarmSeasonalLineup(canon)
+  expect(review).toBeUndefined()
+  expect(variants[0]?.sourceVariantId).toBe('GROUP-2VAR02')
+  expect(variants[0]?.seasons.winter.image.sha256).toBe(digest)
+  expect(() => parseFarmSeasonalLineup({ ...canon, review: '../../old-review.html' })).toThrow(/seasonal lineup/)
+})
+
 it('rejects mismatched approval hashes, repeated spots, and unrelated version paths', () => {
   const wrongApproval = fixture()
   wrongApproval.slots[0]!.seasons.winter!.approval = { status: 'approved', by: 'owner', imageSha256: 'b'.repeat(64) }

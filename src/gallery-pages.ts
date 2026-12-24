@@ -169,9 +169,10 @@ async function outfitReviewPage(mounts: Mounts, u: Universe, outfit: OutfitRevie
       const master = masters?.get(identity)
       if (master && seasonal) {
         const status = master.approved ? 'Pinned design reference' : 'Design reference candidate'
+        const comparison = seasonal.review ? `<a href="/${html(seasonal.review)}#${master.variantId?.toLowerCase()}">Compare seasons</a>` : ''
         const card = `<figure class="work" id="actor-${id}"><a class="work-image" href="${html(master.url)}" target="_blank" rel="noopener">${cover(master.url, entry.name)}</a>
           <figcaption><strong><a href="${album}">${html(entry.name)}</a></strong><span>${html(master.variantId ?? '')} · ${status}</span>
-          <a href="/${html(seasonal.review)}#${master.variantId?.toLowerCase()}">Compare seasons</a></figcaption></figure>`
+          ${comparison}</figcaption></figure>`
         return { card, available: true }
       }
       const trial = trials?.get(identity)

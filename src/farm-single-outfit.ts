@@ -3,9 +3,9 @@ import { assertApprovedOutfitTrial, farmReviewBoard, farmReviewVariant, outfitPn
 import { identity, jsonFile, list, normalSourceFile, row } from './private-art.js'
 
 const designs = {
-  swimsuit: { label: 'swimsuit', variantId: 'VAR04', fitVariantId: 'UMAVAR02' },
-  'farm-work': { label: 'Farm Work', variantId: 'VAR02', fitVariantId: 'UMAVAR01' },
-  kimono: { label: 'Kimono', variantId: 'VAR01', fitVariantId: 'UMAVAR01' },
+  swimsuit: { label: 'swimsuit', variantId: 'VAR04', fitVariantId: 'GROUP-1VAR02' },
+  'farm-work': { label: 'Farm Work', variantId: 'VAR02', fitVariantId: 'GROUP-1VAR01' },
+  kimono: { label: 'Kimono', variantId: 'VAR01', fitVariantId: 'GROUP-1VAR01' },
 } as const
 
 export type FarmSingleOutfit = keyof typeof designs

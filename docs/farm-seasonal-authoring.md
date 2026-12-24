@@ -1,6 +1,6 @@
 # Farm seasonal VAR01–VAR10
 
-Spring, Summer, Fall, and Winter share ten variants across UMA, GEN, HSR, WUWA, and ZZZ. Use the **within-tier spot** from the installed Ranker roster. Spot 1 uses `VAR01`, spot 6 uses `VAR06`, and spot 10 uses `VAR10`. The sequence starts at `VAR01` in every tier on every board. Tier 1–4 are the official run. Include installed DLC placements only when the owner scopes them.
+Spring, Summer, Fall, and Winter share ten variants across the five canon groups. Use the **within-tier spot** from the installed Ranker roster. Spot 1 uses `VAR01`, spot 6 uses `VAR06`, and spot 10 uses `VAR10`. The sequence starts at `VAR01` in every tier on every board. Tier 1–4 are the official run. Include installed DLC placements only when the owner scopes them.
 
 ## Resolve the design and wearer
 

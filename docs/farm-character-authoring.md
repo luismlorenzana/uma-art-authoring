@@ -71,7 +71,7 @@ in a focused reviewer. Apply the outfit's own approval workflow to the exact can
 
 ## Ranker and the authoring queue
 
-The official Farm roster is **Tier 1–4** across **UMA, GEN, HSR, WUWA, and ZZZ**. Each of the four tiers has ten
+The official Farm roster is **Tier 1–4** across **Groups 1–5**. Each of the four tiers has ten
 spots per board, for 200 official placements. See the [shared Ranker intake](workflows/authoring.md#verify-the-ranker-placement)
 for the export and local index fields. Use `ranker/character-index.json` → `officialBoards` and `franchiseRevision`
 for the installed placement. A checklist, folder tier, or earlier review title can describe an older assignment.
@@ -107,7 +107,7 @@ For swimsuits, use the [shared VAR04 design and fit](farm-swimsuit-authoring.md)
 to verify the wearer’s Spring base and resolve the exact swimsuit and fit references.
 
 For Wedding, use the [five approved ceremony gowns](farm-wedding-authoring.md). Run `pnpm farm:wedding --actor <actor-id>`
-to resolve the assigned gown, the wearer’s approved Spring plate, the `UMAVAR01` fit, and the current Wedding look.
+to resolve the assigned gown, the wearer’s approved Spring plate, the `GROUP-1VAR01` fit, and the current Wedding look.
 
 For [Spring](farm-spring-authoring.md), [Summer](farm-summer-authoring.md), [Fall](farm-fall-authoring.md), and
 [Winter](farm-winter-authoring.md), use the [shared ten-variant workflow](farm-seasonal-authoring.md).
@@ -121,10 +121,10 @@ for the cast at each tier. Select character album images through the exact-image
 Read the wearer's `character.json` before using an identity reference. Apply its `authoringNotes` together with the
 [True Spring base standard](#true-spring-base-standard). Apply the shared Uma anatomy and jewelry rules to all five groups.
 
-- **The UMA board** follows the current Farm `README.md`, `handoff.md`, and `approved/style-guide.md` under the Farm universe.
+- **Group 1** follows the current Farm `README.md`, `handoff.md`, and `approved/style-guide.md` under the Farm universe.
   Use the established identity, horse ears, tail, ornaments, proportions, and approved selections for the direct
   Farm translation. Continue using her current manifests and approval records.
-- **The GEN, HSR, WUWA and ZZZ boards** use the outside-character intake below when the actor has no approved Farm
+- **Groups 2–5** use the outside-character intake below when the actor has no approved Farm
   baseline. Every one of them is an Uma. Keep the actor's group, ID, folder, and rank when designing the
   Farm Uma version. The shared Farm art workflow starts as soon as the exact baseline is approved.
 
@@ -146,7 +146,6 @@ changes. Update the set when the owner selects a new reference.
 | Farm eye construction | Attach the pinned crop for the first full render and use the full eye plate for context. |
 | Farm studio and materials | Match soft linework, warm ivory light, and the scale and materials of everyday Farm ornaments. Use the separate red-jacket and shared figure pins for pose and scale. |
 | Approved outside-character Spring translation | Compare full-body placement, fringe, ear roots, and accessory fit with a finished translation. |
-| Approved Elf Spring translation | Compare the tapered equine ears, botanical or fabric ornament, re-authored eyes, and the separation of long hair from the tail. |
 
 ### Design and review the baseline
 
