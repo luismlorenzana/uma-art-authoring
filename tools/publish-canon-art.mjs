@@ -22,8 +22,8 @@ const names = new Set(values.only?.split(',').map(x => x.trim()).filter(Boolean)
 const category = values.portraits ? 'expressions' : ({
   'character-sprites': 'sprites', 'combat-sprites': 'sprites', 'duo-splash': 'duos',
 })[values.category] ?? values.category
-const platformRanker = join(platformContent, 'authoring/ranker')
-const canon = JSON.parse(readFileSync(normalSourceFile(platformRanker, join(platformRanker, 'neutral-roster/editions-v2.json')), 'utf8'))
+const rosterFeed = join(platformContent, 'authoring/neutral-roster')
+const canon = JSON.parse(readFileSync(normalSourceFile(rosterFeed, join(rosterFeed, 'editions-v2.json')), 'utf8'))
 const placement = new Map(canon.placements.map(slot => [[slot.group, 'T' + slot.tier, slot.slot].join('/'), slot.soulId]))
 const revision = { rosterRevision: canon.rosterRevision, placementRevision: canon.placementRevision }
 const { bucketURL, cloudClient, query, mapLimit } = await import(pathToFileURL(resolve(platform, 'scripts/storage/cloud.mjs')))

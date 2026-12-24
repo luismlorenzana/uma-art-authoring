@@ -55,12 +55,9 @@ describe('native publishing routes', () => {
     mocks.read.mockReturnValueOnce({ generation: '1', text: JSON.stringify({
       schemaVersion: 1, kind: 'derived-art-retirement', universe: 'farm-life',
       expressions: [], sprites: [], baseArt: [digest], officialRosterOnly: true,
-    }) }).mockReturnValueOnce({ generation: '2', text: JSON.stringify({ rankerCanon: {
-      schemaVersion: 1, franchiseRankings: [{ tiers: [
-        { tier: 'T1', slots: [{ pick: { identity: 'invented-main', name: 'Main Hero' } }] },
-        { tier: 'T5', slots: [{ pick: { identity: 'invented-dlc', name: 'Local DLC' } }] },
-      ] }],
-    } }) })
+    }) }).mockReturnValueOnce({ generation: '2', text: JSON.stringify({
+      schemaVersion: 1, souls: [{ id: 'invented-main', displayName: 'Main Hero' }],
+    }) })
     await run(['farm-life', '--dry-run'])
     const options = mocks.looks.mock.calls[0]?.[5] as unknown as {
       retiredBaseArt: ReadonlySet<string>; eligibleCharacter(name: string): boolean

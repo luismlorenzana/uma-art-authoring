@@ -1,7 +1,7 @@
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { authoring, content, platformContent } from '../paths.mjs'
+import { authoring, content, platform, platformContent } from '../paths.mjs'
 import { jsonFile, row } from '../src/private-art.js'
 import { installedRankerIndex, isRankerUniverse, prepareRankerAlbums } from '../src/ranker-albums.js'
 import { universeId, validateRankerTaxonomy, rosterPath } from '../src/workspace-layout.mjs'
@@ -22,7 +22,7 @@ export function runRankerAlbums(defaultUniverse?: 'farm-life' | 'high-fantasy', 
   })) {
     throw new Error('This roster uses canon soul albums. Use the installed Character Art groups and approved base references.')
   }
-  const ranker = resolve(values.ranker ?? join(platformContent, 'authoring/ranker'))
+  const ranker = resolve(values.ranker ?? join(platform, '../uma-ranker/content/authoring/ranker'))
   const plan = jsonFile(resolve(values.plan ?? join(ranker, 'plan.json')))
   validateRankerTaxonomy(plan)
   const version = row(plan).release

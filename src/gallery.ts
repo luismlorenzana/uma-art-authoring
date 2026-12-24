@@ -14,7 +14,7 @@ import { isArtCategory, supportsCategory } from './art-categories.js'
 
 const mounts: Mounts = { work: authoring, art: mirror, enemy: enemyMirror,
   farmSpring: join(content, 'reference-cache', 'farm-spring'),
-  canonRoster: join(platformContent, 'authoring/ranker/neutral-roster/editions-v2.json') }
+  canonRoster: join(platformContent, 'authoring/neutral-roster/editions-v2.json') }
 const assets: Readonly<Record<string, string>> = {
   '/_gallery/style.css': fileURLToPath(new URL('./gallery.css', import.meta.url)),
   '/_gallery/combat-sprite-player.mjs': fileURLToPath(new URL('./combat-sprite-player.mjs', import.meta.url)),
