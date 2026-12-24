@@ -1,5 +1,13 @@
 # Uma Art Authoring
 
+## Original Uma authoring
+
+The owner ideates each character and develops her with the Uma team. Start with the private sibling `uma-canon` workspace,
+the [adult Heroine roster](http://127.0.0.1:4327/roster.html) and the owner’s design brief. Build adult faces, silhouettes, wardrobes and motifs
+for Uma. For revisions or cross-world continuity, pin an approved Uma original that meets the brief.
+If a character has no approved Uma design, begin a new concept study. Record the soul ID, creative
+choices and Uma reference roles in the ignored study record.
+
 The [shared workflow](docs/workflows/authoring.md) maps the Uma Farm, Uma Cyberpunk, and Uma Quest
 workspaces to the local gallery and Platform. Each game uses the same 200 official Ranker placements
 across Tier 1–4, with DLC in a separate view. Run `pnpm roster:check` to verify the installed indexes and queues.
@@ -7,20 +15,18 @@ across Tier 1–4, with DLC in a separate view. Run `pnpm roster:check` to verif
 Use `roster/actors/<actor-id>/` for character studies, `enemies/` for enemy art, `work/` for active batch
 work, and `archive/` for superseded pilots, audits and review rounds. The shared workflow describes the canonical paths.
 
-## Original Cyberpunk characters
+## Cyberpunk collections
 
-Original races and other original casts have their own collection tile inside the universe, with rank lists,
-court groups and the four solo character album sections. They start with empty reference folders and use no
-Ranker or franchise baselines. Read the [original character workflow](docs/original-character-authoring.md).
-Prepare a private registry with `pnpm originals --universe uma-cyberpunk --collection <collection-key>`; add `--check`
-to validate its hierarchy and starter files without writing or overwriting authoring work.
+The Cyberpunk gallery also supports collections with their own rank lists and court bibles.
+Read the [collection workflow](docs/original-character-authoring.md).
+Prepare a private registry with `pnpm originals --universe uma-cyberpunk --collection <collection-key>` and use `--check` to verify it.
 
 ## Farm Ranker boards
 
 [Open Farm Character Art](http://127.0.0.1:4323/character-art/uma-farm) to choose UMA, GEN, HSR, WUWA or ZZZ.
 Tier 1–4 are the official Farm authoring tiers. DLC placements are opt-in for a batch. Compare the board's
-Ranker revision and slot with the installed franchise index, then use `pnpm farm:spring --intake --actor <actor-id>`
-to resolve the original references, assigned design and fit. The [shared Ranker intake](docs/workflows/authoring.md#verify-the-ranker-placement)
+Ranker revision and slot with the installed canon index, then use `pnpm farm:spring --intake --actor <actor-id>`
+to resolve the actor album, assigned construction and fit. The [shared Ranker intake](docs/workflows/authoring.md#verify-the-ranker-placement)
 explains index and checklist precedence and how to preview a board refresh. The [Farm character workflow](docs/farm-character-authoring.md)
 covers the full path from Base Art intake through exact-image approval and later outfit work.
 
@@ -57,13 +63,12 @@ Read the [Character Sprites authoring and publishing guide](docs/farm-character-
 Run `pnpm duos uma-farm` to prepare Farm's shared pairs from their existing private metadata, and add `--check` to
 validate the preparation. Cyberpunk has no authored duo list yet. The Farm Duos menu and character album tabs
 reference the existing authored profiles and save each pair's splash once. Read the [authoring and publishing workflow](docs/duo-splash-authoring.md) before starting.
-Farm art sessions use the [installed Farm pairing register](docs/duo-splash-authoring.md#farm-pairing-register).
 
 Run `pnpm install` and `pnpm gallery` for the [Local Art Gallery](http://127.0.0.1:4323).
 Choose Uma Quest, Uma Farm, or Uma Cyberpunk, then choose an art type and open an album.
 For Quest intake, base references, wardrobe and album approvals, open the [Quest art authoring workflow](docs/workflows/uma-quest.md).
 Farm, Cyberpunk and Quest Character Art boards show Tier 1–4. The direct album URLs remain available for DLC placements.
-Roster cards use square crops from the approved local Spring or Outdoors base when available, with the original profile as a fallback.
+Roster cards use square crops from the approved local Spring or Outdoors base when available, and show a placeholder when a canon profile is pending.
 Albums offer Base Art, Facial Expressions, Splash Art and Sprites, with additional sections by universe.
 Every character has the same kind of album on one of five boards: UMA, GEN, HSR, WUWA or ZZZ. Nobody is filed by a
 story role. The separate `enemies/` board holds the ranked foes, who are other people.
@@ -94,8 +99,6 @@ splash serve household nights. The Wedding base and matching splash serve the we
 standard collections are archived in `content/uma-farm/archive/work/retired-night-art/`.
 See the [Farm publishing workflow](docs/farm-life-publishing.md).
 
-`pnpm rosters` is a compatibility entry point for the Ranker importer. See the
-[Ranker intake notes](docs/workflows/authoring.md#verify-the-ranker-placement) before previewing an import.
 
 `pnpm albums --check` compares generated pages with the saved albums. `pnpm albums` rebuilds the albums in place.
 The check also reads the live records and names any character who is filed or labelled by a role. The publisher runs

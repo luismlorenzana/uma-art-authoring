@@ -1,9 +1,9 @@
 # Original character collections
 
 Original character collections are independent casts inside a universe. Their names, hierarchy, courts and design
-bibles come from a private registry, not from the Ranker or an existing franchise. No baseline images are imported.
+bibles come from a private registry, using owner-authored Uma concepts. Begin with a fresh design study.
 The universe landing shows one tile per registered collection, followed by its rank lists, court groups and character
-albums. The five franchise boards and the separate enemy board keep their own identities and workspaces.
+albums. The five canon groups and the enemy roster have their own workflows.
 
 ## Private registry
 
@@ -44,7 +44,7 @@ An identity mismatch needs review rather than an automatic rewrite.
 Each character lives under `<rank-key>/<court-key>/<character-key>/` and has:
 
 - `character.json`: original identity `original-<collection-key>-<character-key>`, rank, court, parent when applicable,
-  and an initially empty `references` list. No master-character or franchise ID is assigned.
+  and an initially empty `references` list. The collection assigns its own stable ID.
 - `brief.md`: links to the collection handoff and race/court bibles, plus her private character brief.
 - `references/README.md`: the reference policy. Approved original references can be added later.
 - `active-study.json` and `v001/manifest.json`: the Character Art starter selection.
@@ -53,7 +53,7 @@ Each character lives under `<rank-key>/<court-key>/<character-key>/` and has:
 Starter pointers select `v001` with `ownerApproved: false`; starter manifests contain no art or approval. Character
 Art uses `fullBodyAssets`, and Splash Art uses `assets`. Use [Face-relative Balanced](workflows/face-emotes.md) with the approved studio baseline. Set `actorId` to the original album’s registered ID in `dialogue-portraits/emotes/index.json`. Combat Sprites use the
 [complete-sprite bundle and approval workflow](cyberpunk-combat-sprites.md), with the original actor ID rather than
-a ranked or franchise identity. The primary album is the approved animation or four-quarter static-pose player.
+a ranked identity. The primary album is the approved animation or four-quarter static-pose player.
 Do not register source paintings, per-cel enlargements and contact sheets as the main sprite album. Existing
 `fullBodyAssets` are retained as collapsed source links; new playable animation manifests leave that array empty.
 
@@ -89,7 +89,7 @@ Collections with `approvedAlbumsOnly` show owner-approved artwork and use pre-re
 
 This bootstrap prepares local authoring and review. The existing character/enemy publishing commands do not pick up
 original collections. A later explicit publishing integration must retain the namespaced original identity and its
-collection, rank and court; do not disguise original characters as ranked Umas or franchise units. No game story,
+collection, rank and court; use the native collection and role. No game story,
 existing enemy mapping, renderer or release binding is changed by collection preparation.
 
 All actual collection names, rosters, lore, source briefs, art, prompts and approval records stay under ignored

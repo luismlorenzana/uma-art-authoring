@@ -1,7 +1,7 @@
 # Authoring rules
 
 Read and follow `AGENTS.md` before repository work. Its owner-private restrictions apply to every AI session,
-including Claude. Start with the [shared authoring workflow](docs/workflows/authoring.md) for game folders.
+including Claude. Begin with the [Original Uma canon](http://127.0.0.1:4327/heroines.html#original-art-and-story) and [adult Heroine roster](http://127.0.0.1:4327/roster.html). Start with the [shared authoring workflow](docs/workflows/authoring.md) for game folders.
 Never view, render, search, scan, OCR, attach or extract text/metadata from private images,
 prompts, generation histories, edit notes or actual approval records, locally or in cloud/browser views.
 

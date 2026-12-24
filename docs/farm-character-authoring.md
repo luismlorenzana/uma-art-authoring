@@ -1,7 +1,7 @@
 # Farm character authoring
 
 Open the actor in [Farm Character Art](http://127.0.0.1:4323/character-art/uma-farm). Resolve the existing actor ID
-and folder from the installed franchise placement, or from `actors/<actor-id>/` for a character no board places. Keep art, character records,
+and folder from the installed canon placement, or from `actors/<actor-id>/` for a character no board places. Keep art, character records,
 prompts, and approvals under ignored `content/`. Roster paths in this guide are relative to `content/uma-farm/roster/`.
 Put shared batch plans and reviews under `content/uma-farm/work/`. Follow the repository's owner-private boundary
 for every reference and review.
@@ -10,7 +10,7 @@ Use [Ranker and the authoring queue](#ranker-and-the-authoring-queue) to confirm
 ## True Spring base standard
 
 `BASE01` is the approved Spring image for each Farm Uma. Use the same intake and review standard for every
-board and source lane. Open [Compact Tier 1 Spring](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/tier-1/spring)
+board and canon group. Open [Compact Tier 1 Spring](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/tier-1/spring)
 for the current lineup at matching scale. The [locked Tier 1 lineup](../content/uma-farm/work/spring/tier-1-true-base-lineup-2026-12-13.json)
 is a pinned comparison set. Use the current Ranker placement for a new assignment and the wearer's album approval for identity continuity.
 
@@ -18,7 +18,7 @@ is a pinned comparison set. Use the current Ranker placement for a new assignmen
 
 | Reference | What it governs |
 | --- | --- |
-| Original profile and full body in Base Art | The new wearer's face, iris colors, complexion, hair shape and color, markings, and recognizable ornaments. Check hair roots, highlights, ends, and skin against both originals. Apply any recorded owner-approved identity exceptions. |
+| The owner’s original Uma design brief | The adult wearer’s features, coloring, silhouette and personal choices. |
 | Locked Farm eye-and-nose crop | Upper and lower eyelid construction, lash shape, iris exposure, and the soft nose mark for a first Farm render. Take iris color, gaze, and recognizable face cues from the wearer. |
 | Same wearer's selected True Spring base, once approved | Their Farm identity, expression, personal proportions, hairstyle, colors, horse ears, tail, and accessory choices on later passes. |
 | Exact approved Spring variant for the current board and slot | Garment construction, neckline, sleeve and crop lengths, waist gap, lower garment, hem, hardware, pockets, trim, footwear, and hosiery. Transfer the wearer's palette onto that construction. |
@@ -26,10 +26,9 @@ is a pinned comparison set. Use the current Ranker placement for a new assignmen
 | Farm studio and finished translation examples | Linework, studio light and background, materials, ear-root ornament scale, and hair-to-tail separation. |
 
 Start with `pnpm farm:spring --intake --actor <actor-id>` for any wearer, on a board or not.
-The intake checks both local originals and the locked Spring references before a
-first draft. For an unranked wearer, record the design in the character's own brief. For ranked wearers, carry the resolved
+The intake checks the actor album and the locked Spring construction references before a first draft. For an unranked wearer, record the design in the character's own brief. For ranked wearers, carry the resolved
 board, tier, spot, and Ranker revision into the study. Record each reference's role, path, dimensions, and SHA-256.
-Read the original image dimensions in the viewer if the source record omits them. Record any
+Record dimensions on each Uma image used. Record any
 intentional change to an approved identity color, accessory, expression, or garment detail with its reference and
 reason. Show that change beside the previous approved base in the review.
 
@@ -89,7 +88,7 @@ pnpm farm:spring --intake --actor <actor-id> --board gen
 
 Match the actor ID, revision, board, tier and spot in the queue, intake and gallery. In Base Art open **Original
 references** and read `character.json` and any authoring notes. Use the folder from the index. An actor with no
-prior local album starts in `actors/<identity>/` once the album is installed. If placement, originals,
+prior local album starts in `actors/<identity>/` once the album is installed. If placement,
 assigned style or fit cannot be verified, report the missing input before choosing a cut. For setup of the separate
 role album sections, `pnpm farm:sections --dry-run` previews changes to versioned metadata.
 
@@ -151,9 +150,8 @@ changes. Update the set when the owner selects a new reference.
 
 ### Design and review the baseline
 
-1. **Identify the source traits.** Read the actor's brief, `character.json`, and `farm-authoring-inputs.json` where
-   available. Resolve the original full-body reference and original profile portrait in Base Art. Check the recorded digests. Identify face shape, eyes, hair, colors, silhouette, markings, and
-   signature ornaments. Keep the source roles and any missing references explicit in the study record.
+1. **Define the wearer.** Read the owner’s original Uma brief, the canon age and `character.json`.
+   Establish her adult face, eyes, hair, colors, silhouette, details and accessories for Uma.
 2. **Translate the silhouette and design the Spring plate.** Use the actor's own references for identity and the
    locked Farm references for eye construction, anatomy, scale, materials, and finish. Give each input an explicit
    role in the prompt.
@@ -206,10 +204,9 @@ changes. Update the set when the owner selects a new reference.
    For a ranked wearer, include `springStyle: { variantId, fitSha256 }`. Record `ownerApproved: true` on the asset
    and bind `approval.status: "approved"`, `approval.by: "owner"`,
    `approval.on`, and `approval.sha256` to the exact owner's verdict. Select the version with `active-study.json`
-   and `ownerApproved: true`. Keep intake references and earlier studies on disk for provenance. Base Art displays
-   the approved image and a collapsed Original references section. Downstream tabs link to the checksum-verified PNG.
+   and `ownerApproved: true`. Keep Uma design studies and their approved versions together. Base Art displays the selected image. Downstream tabs link to the checksum-verified PNG.
 
-Reopen Base Art and confirm the selected **Spring** outfit serves the approved PNG. For a franchise
+Reopen Base Art and confirm the selected **Spring** outfit serves the approved PNG. For a ranked
 album, rerun `pnpm farm:spring --intake --actor <actor-id> --board <board>` and match `references.spring.sha256`
 and `approvedSha256` to the owner-approved candidate. For a character no board places, use
 `pnpm farm:sections --baseline <actor-id>`. Resolve a pending or invalid approval before

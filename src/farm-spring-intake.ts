@@ -49,6 +49,8 @@ export function farmSpringIdentityIntake(content: string, folder: string, actorI
   const file = normalSourceFile(root, join(album, 'character.json'))
   const card = row(jsonFile(file))
   if (card.id !== actorId) throw new Error('The selected Farm character record belongs to another actor.')
+  const character = relativePath(contentRoot, file)
+  if (actorId.startsWith('soul-')) return { character }
   const references = list(card.references).map(row)
   const originals = (['art', 'face'] as const).map(kind => {
     const role = kind === 'art' ? 'original-full-body' : 'original-profile'
@@ -62,5 +64,5 @@ export function farmSpringIdentityIntake(content: string, folder: string, actorI
     }
     return { role, path: relativePath(contentRoot, source), sha256: ref.sha256, bytes: bytes.length }
   })
-  return { character: relativePath(contentRoot, file), authoringNotes: card.authoringNotes ?? null, originals }
+  return { character, authoringNotes: card.authoringNotes ?? null, originals }
 }

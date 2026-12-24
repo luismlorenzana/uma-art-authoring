@@ -23,7 +23,7 @@ and Winter at a consistent studio scale in Quest's medieval high-fantasy setting
 
 | Reference | How to use it |
 | --- | --- |
-| Same wearer's original franchise full body and profile | Confirm distinguishing features, including hair shape, iris color, markings, and signature ornaments. |
+| The owner’s original Uma design brief | Confirm distinguishing features, including hair shape, iris color, markings, and signature ornaments. |
 | Same wearer's approved Farm Spring | Lead the first Quest likeness and palette check. Use it to judge hair roots, highlights, ends, ears, tail and skin under comparable studio light. Read written `colorIdentity` beside the image. |
 | Same wearer's selected Quest Spring | Carry the approved Quest face, hair, proportions, pose, and cloth and leather palette into the other seasons. For a requested full-set draft before Spring is selected, label its use as provisional and recheck every season after Spring selection. |
 | Shared Garden Party fit | Govern figure proportions, alignment, and standing scale. Verify the fit through the Farm resolver. |

@@ -6,10 +6,10 @@ Fall uses the wardrobe key `fall` and the [shared ten-variant lineup](farm-seaso
 
 ```powershell
 pnpm farm:fall --check
-pnpm farm:fall --styles --board gen
-pnpm farm:fall --queue --board wuwa --tier 1
+pnpm farm:fall --styles
+pnpm farm:fall --queue --tier 1
 pnpm farm:fall --actor <actor-id> --board <board>
-pnpm farm:fall --board zzz --tier 2 --spot 6
+pnpm farm:fall --board <board> --tier 2 --spot 6
 ```
 
 Match the installed within-tier spot to `VAR01`–`VAR10` on every board. `--check` verifies the ten assignments, their exact images and statuses, and the locked fit references. `--styles` lists the shared references. Use `--queue` with `--tier 1` through `--tier 4` for an official batch. A pending master uses its verified mapped construction pattern, with the candidate identified separately.

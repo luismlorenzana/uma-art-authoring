@@ -22,9 +22,8 @@ and release handoffs. Keep character-specific versions with their actor album. K
 Use `work/outfit-reviews/` for current shared outfit reviews. Retired pilots, audits, review versions, and old
 handoffs live in `archive/work/` or `archive/roster/`, under their former grouping. Use the active reference
 registers in `work/` and current approval manifests in `roster/` for new authoring.
-Farm, Cyberpunk and Quest use UMA, GEN, HSR, WUWA and ZZZ for Character Art. An actor's franchise board comes
-from the placement. The actor's source franchise, source role, album key, and stable Ranker identity are separate
-fields. Farm has no separate published Enemy Art board. Cyberpunk and Quest have their own Enemy Art scopes.
+Farm, Cyberpunk and Quest use Groups 1–5 for Character Art. A placement holds a canon group, tier and slot.
+The stable soul ID identifies the actor. Cyberpunk and Quest have separate Enemy Art scopes.
 Standard album categories are Base Art, Facial Expressions, Splash Art, and Sprites, with Duos
 and universe-specific collections where supported.
 
@@ -77,11 +76,7 @@ Use local numbers and outfit keys when selecting and registering art. The
    baseline. Record the canon soul ID and exact approved image checksum in every new asset receipt.
 4. Run `pnpm roster:check` to verify all three indexes and actor cards against the canon placements.
 
-Open Ranker for source references. The Character Art and Enemy Art galleries use canon slots, approved game art and construction references.
-
-After the one-time Farm soul cutover, run `node tools/migrate-soul-duos.mjs --content <art-content> --ranker <ranker-content>`
-to check the former duo scaffold. Add `--apply` to archive the old scaffold in Ranker and install pairs whose two members
-are official souls. A folder with authored work needs review before it can be moved by this command.
+For the creative brief and the actor’s age, start in the private sibling `uma-canon` workspace. Galleries show Uma art and construction references.
 
 ## Author, approve, and deliver
 
@@ -107,21 +102,19 @@ the review. For splash art, pin the selected outfit and the active emote for the
 Cyberpunk and Quest use the approved Farm Spring plate for first-time intake by Ranker identity. After local
 approval of Cyberpunk Base Art 01, start later Cyberpunk looks from that actor's
 [numbered identity reference](uma-cyberpunk.md#base-art-identity).
-For [Quest](uma-quest.md), pin the current approved Farm Spring and the franchise originals for the same actor.
+For [Quest](uma-quest.md), pin the current approved Uma Farm Spring for the same actor.
 Spring supplies identity and palette. Use the approved Cyberpunk Outdoors for a fitted-silhouette comparison when the brief calls for it.
 Use the approved Garden Party shared fit for body proportions and the pinned Quest master for each assigned outfit.
 Start with [Seasonal Outfits](../quest-seasonal-authoring.md), which uses one shared construction template
 per season for every Quest actor. The wearer's approved Quest Spring establishes
 likeness and palette for later Quest wardrobe. Use the approved outfit in scope for an expression, splash or sprite.
-Open Original references in Base Art for the source-franchise full-body image and profile portrait.
-Both albums use the existing Ranker reference library. The roster marker is `roster/farm-spring-start.json`. Each actor’s `character.json` contains the source
+The roster marker is `roster/farm-spring-start.json`. Each actor’s `character.json` contains the source
 and SHA-256 in `farmSpringReference`. Resolve `farm-roster` paths under `content/uma-farm/roster` and
 `shared-cache` paths under `content/reference-cache/farm-spring`. Both games share the same source file.
 Leave pending references marked pending until an approved Farm plate is available. Record new universe
 approvals in the normal album manifests after owner review.
 Once Cyberpunk slots 01–05 all have owner-approved selections with matching approval hashes, the local Base Art
-album hides the Farm Spring section. Keep the source file and actor pin available for traceability. The actor's
-original franchise references stay visible. The [Cyberpunk first-set workflow](uma-cyberpunk.md#create-the-first-complete-base-art-set)
+album hides the Farm Spring section. Keep the source file and actor pin available for traceability. The [Cyberpunk first-set workflow](uma-cyberpunk.md#create-the-first-complete-base-art-set)
 covers ten authored slots, including Mechanic Work, and the Swimsuit import from Farm. Use the same wearer's approved Cyberpunk Spring
 to carry likeness and palette into the [seasonal biome looks](uma-cyberpunk.md#seasonal-outdoors). Follow the Cyberpunk guide's bare-neck rule
 for Outdoors and Biker, including when revising an approved plate.
@@ -136,10 +129,9 @@ In the Local Art Gallery, `/character-art/<universe>/<board>/<actor>` opens Base
 `/expressions`, `/splash-art` and `/sprites` extend that actor URL. Platform publishes
 `character-art/<universe>/<board>/<category>/board-index.json` with exact references to the approved media.
 Enemy Art uses `enemy-art/<universe>/<category>/`.
-The main Character Art franchise lists show Tier 1–4 in all three games. The **DLC** tab exposes the installed DLC bands
+The main Character Art lists show Tier 1–4 in all three games. The **DLC** tab exposes the installed DLC bands
 with the same direct album URLs. Reference-only albums can appear in the
-gallery before a baseline is approved. Farm Spring intake
-verifies the original full-body and profile references. Cyberpunk and Quest can use the wearer's approved Farm
+gallery before a baseline is approved. Cyberpunk and Quest can use the wearer's approved Farm
 Spring through the shared reference paths above. `pnpm quest:albums --dry-run` previews the Quest downstream
 sections across the installed roster, including legacy album records. Quest `--dlc 1` selects DLC 1 (T5).
 The compatibility fallback for records without band labels uses T6.

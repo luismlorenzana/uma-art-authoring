@@ -1,6 +1,6 @@
 # Uma Cyberpunk
 
-Use Tier 1–4 for official franchise authoring. Include a DLC placement when the owner names it in the brief.
+Use Tier 1–4 for official character authoring. Include a DLC placement when the owner names it in the brief.
 Start actor-specific work once the owner assigns the actor or batch and the art category.
 
 ## Intake a character
@@ -10,22 +10,13 @@ Start actor-specific work once the owner assigns the actor or batch and the art 
    Check the assigned actor's current album before opening a study. The earlier Base Art audit is in
    `content/uma-cyberpunk/archive/work/audits/base-art-final/v001/report.md`.
 2. Find the actor in `content/uma-cyberpunk/roster/ranker/character-index.json` by stable Ranker ID. Use
-   the appropriate `officialBoards` or `dlcBoards` members to resolve `identity`, `key`, `folder`, `album`, `tier`, and `spot` for UMA, GEN,
-   HSR, WUWA, or ZZZ. Check the [franchise revision](authoring.md#verify-the-ranker-placement). The `folder` is
-   relative to `content/uma-cyberpunk/roster`. Open
-   `/character-art/uma-cyberpunk/<board>/<identity>` and check which numbered looks are already approved.
-   For a newly placed Ranker identity without a local album, preview the Cyberpunk roster setup with
-   `pnpm ranker:albums --universe uma-cyberpunk --dry-run`. After verifying the placement,
-   confirm that the preview succeeds before applying a roster refresh. If the importer rejects the current
-   Ranker export, preserve the installed roster. Use the verified installed albums and report any missing
-   placement or album. Use the installed identity and key for each approval below.
+   the appropriate `officialBoards` or `dlcBoards` members to resolve the canon group, tier, slot and actor album.
+   Open `/character-art/uma-cyberpunk/<group>/<soul-id>` and check which numbered looks are approved.
 3. For a fresh 01, read the actor's `character.json` and verify the Farm Spring PNG against
    `farmSpringReference.sha256`. Resolve `farmSpringReference.file` under `content/uma-farm/roster` when
    `storage` is `farm-roster` and under
-   `content/reference-cache/farm-spring` when it is `shared-cache`. In the album, expand **Original references**
-   for the source-franchise full-body image and profile portrait. Record the exact paths and SHA-256 of both.
-   If the actor uses shared Ranker originals, verify the paths and hashes in `rankerReference`. The gallery can resolve the
-   wearer’s approved Farm Spring from the Farm album. If the reference is pending, start with Farm Spring authoring.
+   `content/reference-cache/farm-spring` when it is `shared-cache`. Use the wearer’s approved Uma Farm Spring
+   and the owner’s original Uma brief. Start with a new Farm concept when the base is pending.
 4. Resolve the fit source in `content/uma-farm/work/garden-party/style-library.json`. Look up the `styles` entry
    named by `fitVariantId` (`UMAVAR02`) and verify `image.path` against `image.sha256`. If the wearer has an
    approved Farm Garden Party plate, use it for their pose and fit and record its exact pin as well. The
@@ -61,8 +52,7 @@ Keep the existing Base Art numbers. Slot 06 is retired.
 
 1. Start a fresh set at 01. For an existing album, verify the active version and owner receipt for the requested
    slots and resume at the first incomplete requested slot. For a revision, start from the exact active approved
-   outfit and limit changes to the assigned correction. Use the recorded original full-body and profile references,
-   approved Farm Spring, and Garden Party fit for the first Outdoors plate.
+   outfit and limit changes to the assigned correction. Use the approved Uma Farm Spring, owner’s brief, and Garden Party fit for the first Outdoors plate.
 2. Show the exact 01 candidate. Once the owner approves it, register it in the character's album and pin the
    approved PNG. For a full new set, author 02–05, 07–09, and 11 from that exact 01 for likeness and palette.
    Use each outfit's own construction pin for the cut. Review 07–09 beside the approved Spring.
@@ -84,8 +74,7 @@ wearer's palette recognizable through the main fabric, secondary panels, trim, a
 
 **Spring** (local Base Art 01) establishes the Cyberpunk identity. Use the wearer's approved Farm Spring plate for
 Farm rendering, likeness, head angle, facial alignment, expression, hairstyle, headwear, and the clothing palette.
-Use their original full-body image and profile to confirm identity details. Follow Farm Spring for colors and
-personal accessories. Carry over franchise outfit accessories only when the owner requests them. Use the Garden
+Use Farm Spring and the owner’s Uma brief for colors and personal accessories. Use the Garden
 Party fit pin for proportions and stance. Transfer the shared Outdoors plate's cropped open jacket, fitted crossover
 top, short skirt with two contrast pleats, and closed-toe walking boots with low platform soles. Match the jacket's
 short oversleeves and the fitted inner sleeves that extend to both wrists, with the hands visible beyond the cuffs.
@@ -309,7 +298,7 @@ Spring (01) and the three biome looks (07–09) belong to Seasonal Outfits.
 Combat displays Body Armor (05) followed by Armored Awakened (12).
 The Farm Spring **Base reference** section is available until the owner has approved all slots 01–05.
 The source file and the actor's `farmSpringReference`
-pin retain the first-pass lineage. **Original references** stays available in the album.
+pin retain the first-pass lineage.
 
 Restored legacy Cyberpunk reference plates are archived in their approval manifests' `previousAssets` with
 `albumRemoval.status: removed-from-album`. This removes them from active Base Art and preserves the original

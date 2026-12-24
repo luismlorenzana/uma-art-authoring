@@ -6,13 +6,13 @@ Spring uses the wardrobe key `spring` and the [shared ten-variant lineup](farm-s
 
 ```powershell
 pnpm farm:spring --check
-pnpm farm:spring --styles --board gen
+pnpm farm:spring --styles
 pnpm farm:spring --queue
-pnpm farm:spring --queue --board wuwa --tier 1
+pnpm farm:spring --queue --tier 1
 pnpm farm:spring --actor <actor-id> --board <board>
-pnpm farm:spring --board zzz --tier 2 --spot 6
+pnpm farm:spring --board <board> --tier 2 --spot 6
 pnpm farm:spring --intake --actor <actor-id>
-pnpm farm:spring --intake --board zzz --tier 2 --spot 6
+pnpm farm:spring --intake --board <board> --tier 2 --spot 6
 ```
 
 Match the installed within-tier spot to `VAR01`–`VAR10` on every board. `--check` verifies the ten assignments, their exact images and statuses, and the locked fit references. `--styles` lists the shared references. Use `--queue` with `--tier 1` through `--tier 4` for an official batch. A pending master uses its verified mapped construction pattern, with the candidate identified separately.
@@ -22,7 +22,7 @@ Match the installed within-tier spot to `VAR01`–`VAR10` on every board. `--che
 ## Author the full-body Spring look
 
 1. Use the wearer's approved Spring identity plate for face, closed-mouth neutral expression, eyes, hair, ears,
-   tail, accessories and colors. Use the original profile and full-body references for a new wearer.
+   tail, accessories and colors. Use the owner’s original Uma design brief for a new wearer.
    Read their `character.json` and follow `authoringNotes`. When verified Summer art exists, compare its
    color balance and neckline against the assigned Spring design. Use the assigned Spring plate for the garment
    cut and any Spring-specific tailoring already selected by the owner.
@@ -79,7 +79,7 @@ when matching shorts length and fit.
 
 ## Review and select new art
 
-Use one compact Spring reviewer per tier in UMA, GEN, HSR, WUWA, and ZZZ order. Use a focused comparison
+Use one compact Spring reviewer per tier in canon group order. Use a focused comparison
 page containing only changed wearers for a small correction pass.
 
 [Tier 1 Spring](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/tier-1/spring) · [Tier 2 Spring](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/tier-2/spring) · [Tier 3 Spring](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/tier-3/spring) · [Tier 4 Spring](http://127.0.0.1:4323/character-art/uma-farm/outfit-reviews/tier-4/spring)

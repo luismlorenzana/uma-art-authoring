@@ -165,6 +165,7 @@ export function categoryEntry(mounts: Mounts, universe: Universe, entry: Entry, 
 }
 
 export function originalAuthoringReferences(mounts: Mounts, universe: Universe, entry: Entry) {
+  if (entry.canonId || entry.identity?.startsWith('soul-') || entry.id.startsWith('soul-')) return []
   const root = rosterPath(mounts.work, universe.slug)
   const folder = entry.referenceFolder ?? entry.folder
   const refs = rows(doc(join(folder, 'character.json')).references)
@@ -529,9 +530,15 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
     const local = splash && !category ? [{ dir: splashDir, manifest: doc(join(splashDir, 'manifest.json')) }] : approvedSources()
     const activeHashes = new Set(local.flatMap(({ manifest }) => rows(manifest.assets)).filter(same).map((look) => str(look.sha256)).filter(Boolean))
     // Respect local album removals even when a published copy still exists.
-    const removedHashes = new Set(local.flatMap(({ manifest }) => rows(manifest.previousAssets))
-      .filter(same).filter((look) => row(look.albumRemoval).status === 'removed-from-album')
-      .map((look) => str(look.sha256)).filter((hash) => hash && !activeHashes.has(hash)))
+    const removedHashes = new Set(local.flatMap(({ manifest }) => {
+      const previous = rows(manifest.previousAssets)
+        .filter(same).filter((look) => row(look.albumRemoval).status === 'removed-from-album')
+        .map((look) => str(look.sha256))
+      const retired = universe.slug === 'farm-life' && Array.isArray(manifest.retiredSha256)
+        ? manifest.retiredSha256.filter((hash): hash is string => typeof hash === 'string' && /^[a-f0-9]{64}$/.test(hash))
+        : []
+      return [...previous, ...retired]
+    }).filter((hash) => hash && !activeHashes.has(hash)))
     const numberedBaseArt = universe.slug === 'cyberpunk' && !splash && !category
     const localLooks = local.flatMap(({ dir, manifest }) => rows(manifest.assets).filter(same).map(look => ({
       look, dir, number: numberedBaseArt ? approvedBaseArtNumber(look) : undefined,
@@ -620,6 +627,7 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
 
   function baseline(entry: Entry) {
     if (springRoster) return farmSpringBaseReference(mounts, entry)?.url ?? ''
+    if (entry.canonId || entry.identity?.startsWith('soul-') || entry.id.startsWith('soul-')) return ''
     const folder = entry.referenceFolder ?? entry.folder
     const info = doc(join(folder, 'character.json'))
     const candidates = rows(info.references)

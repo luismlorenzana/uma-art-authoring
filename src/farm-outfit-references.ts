@@ -3,6 +3,22 @@ import { library, mediaFileAsync, universes, type FranchiseBoardEntry, type Moun
 import { pngSize } from './lib.js'
 import { digest, hash, normalSourceFile, row } from './private-art.js'
 
+const earlierFarmBoards = ['uma', 'gen', 'hsr', 'wuwa', 'zzz']
+
+export function farmReviewBoard(value: unknown): string | undefined {
+  if (typeof value !== 'string') return
+  if (/^group-[1-5]$/.test(value)) return value
+  const index = earlierFarmBoards.indexOf(value)
+  if (index !== -1) return 'group-' + (index + 1)
+}
+
+export function farmReviewVariant(value: unknown): string | undefined {
+  if (typeof value !== 'string') return
+  const match = /^([A-Z0-9-]+)(VAR[0-9]+)$/.exec(value)
+  const board = farmReviewBoard(match?.[1]?.toLowerCase())
+  return board && match?.[2] ? board.toUpperCase() + match[2] : value
+}
+
 export function farmOutfitVariantFor(board: string, spot: number) {
   return `${board.toUpperCase()}VAR0${(spot - 1) % 5 + 1}`
 }

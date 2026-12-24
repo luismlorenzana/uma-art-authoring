@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { existsSync } from 'node:fs'
-import { outfitPngPin } from './farm-outfit-references.js'
+import { farmReviewVariant, outfitPngPin } from './farm-outfit-references.js'
 import { identity, jsonFile, list, normalSourceFile, row } from './private-art.js'
 
 export const farmSeasons = ['spring', 'summer', 'fall', 'winter'] as const
@@ -49,7 +49,7 @@ export function parseFarmSeasonalLineup(value: unknown) {
   const variants = list(slots).map(value => {
     const { spot, variantId, sourceVariantId, actorId, lowerFamily, seasons } = row(value)
     if (typeof spot !== 'number' || variantId !== farmSeasonalVariantFor(spot) || seen.has(spot) || !identity(actorId) ||
-        typeof sourceVariantId !== 'string' || !/^(?:UMA|GEN|HSR|WUWA|ZZZ)VAR0[1-5]$/.test(sourceVariantId) ||
+        typeof sourceVariantId !== 'string' || !/^GROUP-[1-5]VAR0[1-5]$/.test(farmReviewVariant(sourceVariantId) ?? '') ||
         (lowerFamily !== 'skirt' && lowerFamily !== 'shorts')) throw new Error('Invalid Farm seasonal lineup slot.')
     seen.add(spot)
     const entries = row(seasons)
@@ -83,7 +83,7 @@ export function assertFarmSeasonalStudy(root: string, variant: FarmSeasonalVaria
   const study = row(jsonFile(normalSourceFile(root, reference.study)))
   const outfit = study.outfit === season ? study : list(study.outfits).map(row).find(item => item.outfit === season)
   const candidate = outfitPngPin(outfit?.candidate)
-  if (study.actorId !== variant.actorId || study.sourceVariantId !== variant.sourceVariantId ||
+  if (study.actorId !== variant.actorId || farmReviewVariant(study.sourceVariantId) !== farmReviewVariant(variant.sourceVariantId) ||
       study.proposedVariantId !== variant.variantId || study.version !== reference.version ||
       candidate.path !== reference.image.path || candidate.sha256 !== reference.image.sha256 ||
       candidate.width !== reference.image.width || candidate.height !== reference.image.height) {
