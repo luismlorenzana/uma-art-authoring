@@ -3,14 +3,14 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { authoring, content } from '../paths.mjs'
 import { enemyMirror } from '../src/lib.js'
-import { approvedFarmWardrobePng, farmOutfitVariantFor as variantFor, inspectOutfitPng } from '../src/farm-outfit-references.js'
+import { approvedFarmWardrobePng, farmOutfitVariantFor as variantFor, farmReviewBoard, farmReviewVariant, inspectOutfitPng } from '../src/farm-outfit-references.js'
 import { franchiseBoardIds } from '../src/franchise-tiers.js'
 import { franchiseGalleryBoards, universes, type FranchiseBoardEntry } from '../src/gallery-data.js'
 import { mirror } from '../src/lib.js'
 import { hash, identity, jsonFile, list, normalSourceFile, row } from '../src/private-art.js'
 
 const outfit = 'garden-party'
-const fitVariantId = 'UMAVAR02'
+const fitVariantId = 'GROUP-1VAR02'
 const styleLibrary = 'uma-farm/work/garden-party/style-library.json'
 const flowerBedLock = 'uma-farm/work/garden-party/flower-bed-splash.json'
 const flowerBedScene = 'garden-party-flower-bed'
@@ -36,16 +36,18 @@ const rosterPng = (value: unknown): value is string => typeof value === 'string'
 
 function loadStyles() {
   const manifest = row(jsonFile(normalSourceFile(content, styleLibrary)))
-  if (manifest.schemaVersion !== 1 || manifest.outfit !== outfit || manifest.fitVariantId !== fitVariantId) {
+  if (manifest.schemaVersion !== 1 || manifest.outfit !== outfit || farmReviewVariant(manifest.fitVariantId) !== fitVariantId) {
     throw new Error('Invalid Garden Party style library header.')
   }
   const styles = list(manifest.styles).map(value => {
-    const { variantId, board, actorId, anchorSlot, label, assetId, image, review } = row(value)
+    const { board: originalBoard, variantId: originalId, actorId, anchorSlot, label, assetId, image, review } = row(value)
+    const board = farmReviewBoard(originalBoard)
+    const variantId = farmReviewVariant(originalId)
     const { path, width, height, sha256 } = row(image)
     const { version, path: reviewPath } = row(review)
-    if (!isBoard(board) || !integer(anchorSlot) || !identity(actorId) || !identity(assetId) ||
+    if (!board || !integer(anchorSlot) || !identity(actorId) || !identity(assetId) ||
         typeof label !== 'string' || !label.trim() || typeof variantId !== 'string' ||
-        !/^\w+VAR0[1-5]$/.test(variantId) || !variantId.startsWith(board.toUpperCase() + 'VAR') ||
+        !/^GROUP-[1-5]VAR0[1-5]$/.test(variantId) || !variantId.startsWith(board.toUpperCase() + 'VAR') ||
         !rosterPng(path) || !integer(width) || !integer(height) || !hash(sha256) ||
         typeof version !== 'string' || !/^v\d+$/.test(version) || !rosterPng(reviewPath) ||
         !reviewPath.startsWith(`uma-farm/work/outfit-reviews/${outfit}/${version}/candidate/`)) {
@@ -55,7 +57,7 @@ function loadStyles() {
   })
   const byVariant = new Map(styles.map(style => [style.variantId, style]))
   const byAnchor = new Map(styles.map(style => [`${style.board}/${style.actorId}`, style]))
-  const expected = franchiseBoardIds.flatMap(board => [1, 2, 3, 4, 5].map(spot => variantFor(board, spot)))
+  const expected = franchiseBoardIds.flatMap(board => [1, 2, 3, 4, 5].map(spot => farmReviewVariant(variantFor(board, spot)) ?? ''))
   if (styles.length !== expected.length || byAnchor.size !== styles.length || expected.some(id => !byVariant.has(id)) ||
       new Set(styles.map(style => style.image.sha256)).size !== styles.length) {
     throw new Error('Expected five distinct, approved Garden Party anchors for each board.')
@@ -104,10 +106,10 @@ function hasApprovedWardrobeOverride(
   )
   if (!asset?.wardrobeOverride || typeof asset.approvalRecord !== 'string') return false
   const override = row(asset.wardrobeOverride)
-  if (override.variantId !== style.variantId || override.donorActorId !== style.actorId) return false
+  if (farmReviewVariant(override.variantId) !== style.variantId || override.donorActorId !== style.actorId) return false
   const approval = read(join(folder, asset.approvalRecord))
   return approval.status === 'approved' && approval.by === 'owner' && approval.actorId === member.identity &&
-    approval.outfit === outfit && approval.assetId === wardrobe.assetId && approval.variantId === style.variantId &&
+    approval.outfit === outfit && approval.assetId === wardrobe.assetId && farmReviewVariant(approval.variantId) === style.variantId &&
     approval.imageSha256 === wardrobe.sha256 && row(approval.wardrobeOverride).donorActorId === style.actorId
 }
 
@@ -133,7 +135,7 @@ async function run() {
 
   const { styles: approvedStyles, byAnchor, byVariant, fit } = loadStyles()
   if (styles) {
-    return print(await Promise.all(approvedStyles.filter(style => !board || style.board === board).map(async style => ({
+    return print(await Promise.all(approvedStyles.filter(style => !board || style.board === farmReviewBoard(board)).map(async style => ({
       ...style, reference: await inspectStyle(style),
     }))))
   }
@@ -144,7 +146,7 @@ async function run() {
   }
   const placements = boards.flatMap(board => board.members.flatMap(member => {
     if (!member.identity || !integer(member.spot)) return []
-    const anchor = byAnchor.get(`${board.id}/${member.identity}`)
+    const anchor = byAnchor.get(`${farmReviewBoard(board.id)}/${member.identity}`)
     const variantId = anchor?.variantId ?? variantFor(board.id, member.spot)
     return [{ member, rank: {
       board: board.id, tier: member.tier, spot: member.spot, actorId: member.identity, name: member.name,
@@ -156,7 +158,7 @@ async function run() {
     for (const style of approvedStyles) {
       await inspectStyle(style, style.review.path)
       const reference = await inspectStyle(style)
-      const placement = placements.find(({ rank }) => rank.board === style.board && rank.actorId === style.actorId)
+      const placement = placements.find(({ rank }) => farmReviewBoard(rank.board) === style.board && rank.actorId === style.actorId)
       // The pinned donor remains usable even if Ranker moves them outside the official ranks.
       if (!placement) continue
       const selection = await selectedPng(placement.member, outfit)
@@ -182,14 +184,14 @@ async function run() {
   const { member, rank } = matches[0]!
   if (splash) {
     const wardrobe = await selectedPng(member, outfit)
-    const selectedStyle = wardrobe && byVariant.get(wardrobe.variantId)
+    const selectedStyle = wardrobe && byVariant.get(farmReviewVariant(wardrobe.variantId) ?? '')
     if (!wardrobe || !selectedStyle || !wardrobe.assetId || wardrobe.approvedSha256 !== wardrobe.sha256 ||
         !hash(wardrobe.fitSha256) || (selectedStyle.board !== rank.board && !hasApprovedWardrobeOverride(member, wardrobe, selectedStyle))) {
       throw new Error('This character needs an exact owner-approved Garden Party outfit registered in their album before splash authoring.')
     }
     return print({ ...rank, variantId: wardrobe.variantId, wardrobe })
   }
-  const style = byVariant.get(rank.variantId)!
+  const style = byVariant.get(farmReviewVariant(rank.variantId) ?? '')!
   const [spring, dress, fitPlate] = await Promise.all([
     selectedPng(member, 'spring'), inspectStyle(style), inspectStyle(fit),
   ])

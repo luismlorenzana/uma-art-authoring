@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { authoring, content } from '../paths.mjs'
 import { enemyMirror } from '../src/lib.js'
-import { approvedFarmWardrobePng, assertApprovedOutfitTrial, outfitPngPin, verifyOutfitPng } from '../src/farm-outfit-references.js'
+import { approvedFarmWardrobePng, assertApprovedOutfitTrial, farmReviewBoard, farmReviewVariant, outfitPngPin, verifyOutfitPng } from '../src/farm-outfit-references.js'
 import { franchiseBoardIds } from '../src/franchise-tiers.js'
 import { franchiseGalleryBoards, library, universes } from '../src/gallery-data.js'
 import { mirror } from '../src/lib.js'
@@ -74,8 +74,8 @@ function loadStyles(outfit: Outfit) {
   const styleLibrary = `uma-farm/work/${outfit}/style-library.json`
   const manifest = row(jsonFile(normalSourceFile(content, styleLibrary)))
   const { board, version } = row(manifest.source)
-  if (manifest.schemaVersion !== 1 || manifest.outfit !== outfit || board !== 'uma' ||
-      typeof version !== 'string' || !/^v\d+$/.test(version) || row(manifest.fit).variantId !== fitVariantId) {
+  if (manifest.schemaVersion !== 1 || manifest.outfit !== outfit || farmReviewBoard(board) !== 'group-1' ||
+      typeof version !== 'string' || !/^v\d+$/.test(version) || farmReviewVariant(row(manifest.fit).variantId) !== farmReviewVariant(fitVariantId)) {
     throw new Error(`Invalid Farm ${title} style library.`)
   }
   const approvedDir = `uma-farm/work/outfit-reviews/${outfit}/${version}/candidate`
@@ -127,7 +127,7 @@ Boards: ${franchiseBoardIds.join(', ')}`
   if (!franchiseBoardIds.every(id => boards.some(board => board.id === id))) throw new Error('Install the Farm Ranker boards first.')
   const placements = boards.flatMap(group => group.members.flatMap(member => {
     if (!member.identity || !member.spot) return []
-    const anchor = group.id === source.board ? styles.find(style => style.actorId === member.identity) : undefined
+    const anchor = farmReviewBoard(group.id) === farmReviewBoard(source.board) ? styles.find(style => style.actorId === member.identity) : undefined
     const variantId = anchor?.variantId ?? variants[(member.spot - 1) % variants.length]!
     return [{ member, rank: { board: group.id, tier: member.tier, spot: member.spot, actorId: member.identity,
       name: member.name, rankerRevision: group.revision, variantId } }]
@@ -145,7 +145,7 @@ Boards: ${franchiseBoardIds.join(', ')}`
   }
   const trials = list(approval.trials).map(row)
   async function verify(style: typeof styles[number]) {
-    const rows = trials.filter(t => t.board === source.board && t.actorId === style.actorId && t.variantId === style.variantId)
+    const rows = trials.filter(t => farmReviewBoard(t.board) === farmReviewBoard(source.board) && t.actorId === style.actorId && t.variantId === style.variantId)
     if (rows.length !== 1 || !rows[0]) throw new Error(`Missing approved ${title} ${style.variantId} study.`)
     assertApprovedOutfitTrial(rows[0], style.pattern, fit, style.variantId)
     return { ...style, pattern: await verifyOutfitPng(content, style.pattern, style.variantId) }

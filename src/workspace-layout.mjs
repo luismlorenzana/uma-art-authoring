@@ -160,6 +160,8 @@ export function workspaceFileParts(work, parts) {
   if (world && tail[0] === 'work' && tail[1] === 'expressions') {
     const [, , collection, actor, ...asset] = tail
     const file = asset.join('/')
+    if (collection === 'profile-frames' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(actor ?? '') &&
+        /^emote\/v\d{3,}\/frame\.png$/.test(file)) return normalized
     if (/^\d+$/.test(actor)) {
       if (collection === 'acting-references' && /^[a-z][a-z0-9-]*\/v\d{3,}\/[a-z][a-z0-9-]*\.png$/.test(file)) return normalized
       if (collection === 'character-intake' && /^v\d{3,}\/(review\.html|intake\.json)$/.test(file)) return normalized

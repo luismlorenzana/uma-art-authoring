@@ -1,13 +1,12 @@
 # Uma Quest character art authoring
 
-Use [Quest Character Art](http://127.0.0.1:4323/character-art/uma-quest) for the UMA, GEN, HSR, WUWA and ZZZ
-franchise boards. The default view shows Tier 1–4. Use the DLC tab when the owner includes DLC in the
+Use [Quest Character Art](http://127.0.0.1:4323/character-art/uma-quest) for the five canon groups. The default view shows Tier 1–4. Use the DLC tab when the owner includes DLC in the
 brief. Work by stable Ranker actor ID. Quest is a medieval high-fantasy setting with adult Uma women as the
 main cast. Other peoples appear according to the setting and role of the brief.
 
 ## Authoring order
 
-1. Verify the assigned Ranker placement, current album, and approved Farm Spring and franchise originals.
+1. Verify the assigned Ranker placement, current album, and approved Uma Farm Spring and the owner’s Uma brief.
 2. Establish [Quest Spring](../quest-seasonal-authoring.md) in a fresh actor-local version. Once selected, it is
    the wearer's Quest likeness and palette baseline. Use the shared construction template for each requested season.
 3. Register each exact owner-selected outfit in Base Art, then refresh its Splash Art and Sprites pins.
@@ -15,9 +14,7 @@ main cast. Other peoples appear according to the setting and role of the brief.
 4. Use the [outfit reference index](#outfit-reference-index) for each requested Date or Combat slot. Follow
    the reference's recorded scope. Use the exact approved outfit required by each downstream asset.
 
-The character record and Base Art reference record pin Farm Spring by actor and SHA-256. Franchise originals
-live in the album references folder or the shared Ranker reference library. **Base references** and **Original
-references** are available during intake. After approval, use the saved study to reopen the references. The
+The character record pins the approved Uma Farm Spring by soul ID and SHA-256. The
 [working handoff](../../content/uma-quest/work/authoring/README.md) lists the current pilot and the archive.
 The [local reference register](../../content/uma-quest/work/authoring/outfit-references.md) links the exact
 pilot versions, approval receipts, and review pages for all ten slots.
@@ -36,10 +33,9 @@ production choices carried into Quest.
 | Shared fitting masters, lineup reviews, batch briefs and handoffs | `work/` |
 | Ranker Enemy Art | `enemies/` |
 
-1. Open the actor from the current franchise board and record the actor ID, board, tier, spot and franchise revision.
+1. Open the actor from the current canon group and record the actor ID, board, tier, spot and roster revision.
    Follow the [shared Ranker intake](authoring.md#verify-the-ranker-placement) to check the board labels and revision.
-   Read `character.json` and the album's selected version. For first intake, open **Original references** for
-   the source-franchise full-body art and profile. Pin them by file and hash when they establish identity details.
+   Read `character.json`, the owner’s original Uma brief and the selected Uma version. Pin approved images by file and hash.
 2. Identify the requested wardrobe slot or downstream asset, its current selection and the exact version that
    should supply the starting point. Check review history for an approved construction decision or a pending
    correction before opening a new version.
@@ -51,13 +47,12 @@ production choices carried into Quest.
    Handle any owner-private variant through the separate [owner-private workflow](../private-art-variants.md).
 
 New episodes and reviews use the actor's stable directory from the shared roster index. Legacy gallery URLs
-continue through the saved-link register. The publisher maps to franchise boards by actor ID.
+continue through the saved-link register. The publisher maps to canon groups by actor ID.
 
 ## 2. Resolve the references
 
 | Reference | Authority | When to use it |
 | --- | --- | --- |
-| Original franchise full-body and profile for the same wearer | Distinguishing facial features, hair markings, recognizable ornaments and source identity | Intake and to resolve unclear traits |
 | Approved Uma Farm Spring for the same wearer | Face, eyes, skin, hair, equine ears and tail, identity ornaments, studio finish and the starting palette | First Quest Spring and later identity checks |
 | Approved Farm Garden Party shared fit | Body proportions, torso width, waist level, limbs, stance and figure scale | Every newly authored studio plate and fitting master |
 | Approved Uma Cyberpunk Base Art 01 · Spring for the same wearer | Optional fitted-outfit comparison for identity, footwear and silhouette readability | When the brief calls for a comparison |
@@ -67,7 +62,7 @@ continue through the saved-link register. The publisher maps to franchise boards
 | The same wearer's exact approved Quest outfit PNG | Wardrobe, identity and outfit-specific details | Splash art and sprites for that slot |
 | The same wearer’s approved Quest Spring plate | Face framing and likeness | The actor’s Face-relative Balanced emotes |
 
-Run the Farm resolvers from the Art Authoring checkout. Use the lowercase franchise board key.
+Run the Farm resolvers from the Art Authoring checkout. Use the lowercase canon group key.
 
 ```powershell
 pnpm farm:spring --actor <actor-id> --board <board>
@@ -290,7 +285,7 @@ roster/actors/<actor-id>/
 ```
 
 - Preserve the native PNG, exact prompt, intended garment slot, source roles and pins, any crop or registration,
-  image dimensions and SHA-256. The study records the actor ID, franchise board, Ranker revision, version, review
+  image dimensions and SHA-256. The study records the actor ID, canon group, Ranker revision, version, review
   state and selected output. A rerender has a distinct version and output hash.
 - Link the candidate, the wearer's identity source, the common body fit, the exact fitting master and any comparison
   from its review. Keep a lineup page under `work/` with links to those actor reviews. Compare in one browser view
@@ -416,7 +411,7 @@ plate. Render each expression with the matching Quest reference. Register the ex
 | Candidate | The native image, prompt and reference record exist. The equal-scale lineup and individual comparison open. |
 | Approval | Owner selection, date, scope and exact reviewed digest agree with the active inventory. The gallery serves those bytes. |
 | Handoff | Each requested downstream asset references the current approved outfit and has its own review record. |
-| Delivery | The publication plan has the expected counts, actor IDs, categories and image hashes. Platform readback confirms the approved media and correct franchise board placement. |
+| Delivery | The publication plan has the expected counts, actor IDs, categories and image hashes. Platform readback confirms the approved media and correct canon group placement. |
 
 Use the local gallery for the approval check. For a local plan, run this from the Art Authoring checkout.
 
@@ -427,7 +422,7 @@ node --import tsx --input-type=module -e "import { authoring } from './paths.mjs
 For an owner-authorized Platform delivery, use the publisher below. The dry run reads the signed-in Platform
 store to verify the archived baseline and plan the
 current payload. Publishing writes hash-named media first, rechecks the selected manifest hashes, updates the
-catalogs and refreshes Platform's franchise boards. Verify published media and catalogs, then open the corresponding
+catalogs and refreshes Platform's canon groups. Verify published media and catalogs, then open the corresponding
 Platform actor album and confirm the exact outfit or category appears. Any game integration follows its own release task.
 
 ```powershell

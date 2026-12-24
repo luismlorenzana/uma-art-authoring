@@ -1,6 +1,5 @@
 import { dirname, join } from 'node:path'
-import { assertApprovedOutfitTrial, outfitPngPin, verifyOutfitPng } from './farm-outfit-references.js'
-import { franchiseBoardIds } from './franchise-tiers.js'
+import { assertApprovedOutfitTrial, farmReviewBoard, farmReviewVariant, outfitPngPin, verifyOutfitPng } from './farm-outfit-references.js'
 import { identity, jsonFile, list, normalSourceFile, row } from './private-art.js'
 
 const designs = {
@@ -31,8 +30,8 @@ export function farmSingleOutfitReference(work: string, outfit: FarmSingleOutfit
   const patternPin = outfitPngPin(pattern)
   const fitPin = outfitPngPin(fit)
   if (manifest.schemaVersion !== 1 || manifest.outfit !== outfit || manifest.variantId !== design.variantId ||
-      typeof label !== 'string' || !label.trim() || !franchiseBoardIds.some(id => id === board) || !identity(actorId) ||
-      typeof version !== 'string' || !/^v\d+$/.test(version) || fitVariantId !== design.fitVariantId ||
+      typeof label !== 'string' || !label.trim() || !farmReviewBoard(board) || !identity(actorId) ||
+      typeof version !== 'string' || !/^v\d+$/.test(version) || farmReviewVariant(fitVariantId) !== farmReviewVariant(design.fitVariantId) ||
       dirname(patternPin.path) !== `uma-farm/work/outfit-reviews/${outfit}/${version}/candidate`) {
     throw new Error(`Expected the single approved Farm ${design.variantId} ${design.label} reference.`)
   }
@@ -47,7 +46,7 @@ export async function verifyFarmSingleOutfitReference(work: string, outfit: Farm
   const styleDir = dirname(reference.pattern.path)
   const manifest = row(jsonFile(normalSourceFile(work, join(styleDir, 'manifest.json'))))
   const matching = list(manifest.trials).map(row).filter(trial =>
-    trial.board === reference.source.board && trial.actorId === reference.source.actorId && trial.variantId === reference.variantId)
+    farmReviewBoard(trial.board) === farmReviewBoard(reference.source.board) && trial.actorId === reference.source.actorId && trial.variantId === reference.variantId)
   const trial = matching[0]
   if (manifest.schemaVersion !== 1 || manifest.outfit !== outfit || manifest.version !== reference.source.version ||
       matching.length !== 1 || !trial) throw new Error(`The pinned ${reference.variantId} review approval is missing.`)

@@ -13,7 +13,7 @@ the live placement and local album. DLC work follows the owner's batch scope. Th
 for new Farm art. The story household, existing sprite starter set and paired splashes have their own membership.
 
 Start a new Farm character with the [True Spring base standard](../farm-character-authoring.md#true-spring-base-standard).
-Run `pnpm farm:spring --intake --actor <actor-id>` to verify the original full body and profile, load the author's
+Run `pnpm farm:spring --intake --actor <actor-id>` to resolve the actor album and load the author’s
 identity notes, and resolve the assigned style and locked construction references before a first draft.
 Use the exact selected Spring PNG as the wearer's identity reference for later Farm wardrobe and expression work.
 

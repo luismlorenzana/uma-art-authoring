@@ -7,6 +7,7 @@ import { mediaFileAsync, type FranchiseBoardEntry, type FranchiseGalleryBoard, t
 import { realFileAsync } from './gallery-lib.js'
 import { isOfficialTier } from './ranker-album-data.js'
 import { assertFarmSeasonalStudy, installedFarmSeasonalLineup, isFarmSeason } from './farm-seasonal-lineup.js'
+import { farmReviewBoard } from './farm-outfit-references.js'
 
 const row = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
@@ -41,7 +42,7 @@ function candidatePin(source: unknown) {
 }
 
 function trialVariantId(value: unknown) {
-  return typeof value === 'string' && /^(?:UMA|GEN|HSR|WUWA|ZZZ)?VAR\d{2,}$/.test(value) ? value : undefined
+  return typeof value === 'string' && /^(?:UMA|GEN|HSR|WUWA|ZZZ|GROUP-[1-5])?VAR\d{2,}$/.test(value) ? value : undefined
 }
 
 export interface OutfitTrial {
@@ -68,15 +69,21 @@ async function boardReviews(mounts: Mounts, outfit: string, board: FranchiseGall
   const reviewParts = canonical ? ['uma-farm', 'work', 'outfit-reviews'] : ['farm-life', 'outfit-reviews']
   const pointer = await normalJson(work, join(root, 'active-review.json'))
   if (pointer.schemaVersion !== 1) return
-  const boardVersion = row(pointer.boardVersions)[board.id] ?? pointer.version
+  const group = farmReviewBoard(board.id)
+  const groupVersion = (entry: unknown) => {
+    const versions = row(entry)
+    return (group ? versions[group] ?? Object.entries(versions).find(([key]) => farmReviewBoard(key) === group)?.[1] : undefined)
+      ?? versions[board.id]
+  }
+  const boardVersion = groupVersion(pointer.boardVersions) ?? pointer.version
   const tierVersions = row(pointer.tierBoardVersions)
-  const versionFor = (member: FranchiseBoardEntry) => row(tierVersions[member.tier ?? ''])[board.id] ?? boardVersion
+  const versionFor = (member: FranchiseBoardEntry) => groupVersion(tierVersions[member.tier ?? '']) ?? boardVersion
   const versions = [...new Set(members.map(versionFor))].filter((version): version is string =>
     typeof version === 'string' && /^v\d+$/.test(version))
   const reviews = await Promise.all(versions.map(async version => {
     const study = await normalJson(work, join(root, version, 'candidate', 'manifest.json'))
     const trials = study.schemaVersion === 1 && study.outfit === outfit && Array.isArray(study.trials) ? study.trials : []
-    const records = new Map(trials.map(row).filter(item => item.board === board.id).map(item => [item.actorId, item]))
+    const records = new Map(trials.map(row).filter(item => item.board === board.id || (group && farmReviewBoard(item.board) === group)).map(item => [item.actorId, item]))
     const candidateDir = [...reviewParts, outfit, version, 'candidate'].join('/')
     return [version, { version, records, candidateDir }] as const
   }))

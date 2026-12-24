@@ -4,7 +4,7 @@ Run from `uma-art-authoring` with the sibling `uma-platform` checkout and the ex
 
 ## Publish to Character Art
 
-Resolve the approved actors by stable ID and match their current franchise board using the
+Resolve the approved actors by stable ID and match their current canon group using the
 [installed index and gallery](workflows/authoring.md#verify-the-ranker-placement). Tier 1–4 defines the official
 Farm art queue. The delivery scope is the exact owner-authorized `--only` selection and its game bindings.
 Verify the published board/category and numeric master-data ID where the Farm release uses one.

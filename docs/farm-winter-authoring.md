@@ -6,10 +6,10 @@ Winter uses the wardrobe key `winter` and the [shared ten-variant lineup](farm-s
 
 ```powershell
 pnpm farm:winter --check
-pnpm farm:winter --styles --board hsr
-pnpm farm:winter --queue --board wuwa --tier 1
+pnpm farm:winter --styles
+pnpm farm:winter --queue --tier 1
 pnpm farm:winter --actor <actor-id> --board <board>
-pnpm farm:winter --board zzz --tier 2 --spot 6
+pnpm farm:winter --board <board> --tier 2 --spot 6
 ```
 
 Match the installed within-tier spot to `VAR01`–`VAR10` on every board. `--check` verifies the ten assignments, their exact images and statuses, and the locked fit references. `--styles` lists the shared references. Use `--queue` with `--tier 1` through `--tier 4` for an official batch. A pending master uses its verified mapped construction pattern, with the candidate identified separately.

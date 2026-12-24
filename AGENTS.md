@@ -8,6 +8,14 @@ packages stay under ignored `content/`. No real character names, art, prompts or
 The private uma-platform repo maps the whole workspace: every repo, path, session and release route. In a sibling checkout,
 start at `../uma-platform/docs/ecosystem/README.md`; this repo's page is `../uma-platform/docs/ecosystem/art-authoring.md`.
 
+## Original Uma authoring
+
+The owner ideates each character and develops her with the Uma team. Start with the private sibling `uma-canon` workspace,
+the [adult Heroine roster](http://127.0.0.1:4327/roster.html) and the owner’s design brief. Build adult faces, silhouettes, wardrobes and motifs
+for Uma. For revisions or cross-world continuity, pin an approved Uma original that meets the brief.
+If a character has no approved Uma design, begin a new concept study. Record the soul ID, creative
+choices and Uma reference roles in the ignored study record.
+
 ## Authoring layout
 
 Read the [shared workflow](docs/workflows/authoring.md) and the applicable universe guide.
@@ -22,7 +30,7 @@ Existing local gallery review URLs resolve to the canonical roster.
 
 Use the shared Art Authoring checkout and the Local Art Gallery on port 4323. Read
 [Farm](docs/workflows/uma-farm.md), [Cyberpunk](docs/workflows/uma-cyberpunk.md), or [Quest](docs/workflows/uma-quest.md)
-before starting an art batch. Use the canon group, Tier 1–4 slot and soul ID from Platform's neutral roster. An official character's gallery album should open under her canon name. Author from the approved baseline for that game's universe and preserve the existing files and their approval references. The source catalog belongs to Ranker.
+before starting an art batch. Use the canon group, Tier 1–4 slot and soul ID from Platform's neutral roster. An official character's gallery album should open under her canon name. Author from the approved baseline for that game's universe and preserve the existing files and their approval references. Read the current canon for character facts and original design direction.
 
 Farm Spring, Summer, Fall and Winter share `VAR01`–`VAR10` by within-tier spot on every board. Use the
 [seasonal authoring workflow](docs/farm-seasonal-authoring.md) and the ignored pinned lineup for new work.

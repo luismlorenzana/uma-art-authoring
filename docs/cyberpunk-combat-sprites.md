@@ -77,7 +77,7 @@ The runtime contract is `schemaVersion: 2`, `kind: "complete-character-animation
 
 Keep the role, form, outfit/board IDs and actual equipment/story-role bindings in the accompanying placement and
 provenance records. Each identity has one album. Original actors keep their namespaced
-identity; they are not converted into Ranker or franchise IDs.
+identity. Store it with the native collection.
 
 Return editable native sources, frozen prompts/references, reproducible export settings, transparent PNG cels and
 atlases, `bundle.json`, `asset-placements.json`, exact file/page hashes and board-size contact sheets. Preserve

@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
 import { authoring, content } from '../paths.mjs'
 import { enemyMirror } from '../src/lib.js'
-import { approvedFarmWardrobePng, assertApprovedOutfitTrial, outfitPngPin, verifyOutfitPng } from '../src/farm-outfit-references.js'
+import { approvedFarmWardrobePng, assertApprovedOutfitTrial, farmReviewBoard, farmReviewVariant, outfitPngPin, verifyOutfitPng } from '../src/farm-outfit-references.js'
 import { approvedFarmTranslationBase } from '../src/farm-sections.js'
 import { farmSpringConstructionReferences, farmSpringIdentityIntake } from '../src/farm-spring-intake.js'
 import { assertFarmSeasonalStudy, farmSeasonalLineupPath, farmSeasonalLowerGarment, farmSeasonalVariantFor,
@@ -29,25 +29,27 @@ function loadLegacyStyles(season: Season, variants: FarmSeasonalVariant[]) {
   const manifest = read(`uma-farm/work/${season}/style-library.json`)
   const fitRow = row(manifest.fit)
   if (manifest.schemaVersion !== 1 || manifest.outfit !== season || fitRow.outfit !== 'garden-party' ||
-      fitRow.variantId !== 'UMAVAR01' || !identity(fitRow.actorId) ||
-      (season === 'spring' && manifest.jacketFitVariantId !== 'UMAVAR02') ||
-      (season === 'fall' && manifest.layeringVariantId !== 'UMAVAR02') ||
-      (season === 'winter' && manifest.necklineVariantId !== 'UMAVAR02')) {
+      farmReviewVariant(fitRow.variantId) !== 'GROUP-1VAR01' || !identity(fitRow.actorId) ||
+      (season === 'spring' && farmReviewVariant(manifest.jacketFitVariantId) !== 'GROUP-1VAR02') ||
+      (season === 'fall' && farmReviewVariant(manifest.layeringVariantId) !== 'GROUP-1VAR02') ||
+      (season === 'winter' && farmReviewVariant(manifest.necklineVariantId) !== 'GROUP-1VAR02')) {
     throw new Error(`Invalid Farm ${title} style library.`)
   }
   const fit = { outfit: fitRow.outfit, variantId: fitRow.variantId, actorId: fitRow.actorId, ...outfitPngPin(fitRow) }
   const source = row(manifest.source)
   const boardVersions = row(source.boardVersions)
-  const expected = new Set(variants.filter(variant => variant.seasons[season].status !== 'pinned').map(variant => variant.sourceVariantId))
-  if (season !== 'summer') expected.add('UMAVAR02')
+  const expected = new Set(variants.filter(variant => variant.seasons[season].status !== 'pinned').map(variant => farmReviewVariant(variant.sourceVariantId)))
+  if (season !== 'summer') expected.add('GROUP-1VAR02')
   const required = new Set(expected)
-  const styles = list(manifest.styles).map(row).filter(value => typeof value.variantId === 'string' && required.has(value.variantId)).map(value => {
-    const { board, variantId, actorId, label, pattern, reviewVersion } = value
-    if (!isBoard(board) || typeof variantId !== 'string' || !variantId.startsWith(board.toUpperCase() + 'VAR') ||
+  const styles = list(manifest.styles).map(row).filter(value => required.has(farmReviewVariant(value.variantId))).map(value => {
+    const { actorId, label, pattern, reviewVersion } = value
+    const board = farmReviewBoard(value.board)
+    const variantId = farmReviewVariant(value.variantId)
+    if (!board || !variantId || !variantId.startsWith(board.toUpperCase() + 'VAR') ||
         !expected.delete(variantId) || !identity(actorId) || typeof label !== 'string' || !label.trim()) {
       throw new Error(`Invalid approved ${title} style entry.`)
     }
-    const version = reviewVersion ?? boardVersions[board]
+    const version = reviewVersion ?? boardVersions[board] ?? Object.entries(boardVersions).find(([key]) => farmReviewBoard(key) === board)?.[1]
     if (typeof version !== 'string' || !/^v\d+$/.test(version)) {
       throw new Error(`Invalid ${title} review version for ${variantId}.`)
     }
@@ -65,9 +67,9 @@ function loadLegacyStyles(season: Season, variants: FarmSeasonalVariant[]) {
   const byVariant = new Map(styles.map(style => [style.variantId, style]))
   return {
     fit, byVariant,
-    jacketFit: season === 'spring' ? byVariant.get('UMAVAR02') : undefined,
-    layeringExample: season === 'fall' ? byVariant.get('UMAVAR02') : undefined,
-    necklineExample: season === 'winter' ? byVariant.get('UMAVAR02') : undefined,
+    jacketFit: season === 'spring' ? byVariant.get('GROUP-1VAR02') : undefined,
+    layeringExample: season === 'fall' ? byVariant.get('GROUP-1VAR02') : undefined,
+    necklineExample: season === 'winter' ? byVariant.get('GROUP-1VAR02') : undefined,
   }
 }
 
@@ -86,7 +88,7 @@ async function verifyStyles(season: Season, styles: SeasonalStyle[], fit: Legacy
   }))
   return Promise.all(styles.map(async ({ review, ...style }) => {
     const matches = reviews.get(review.dir)!.filter(trial =>
-      trial.board === style.board && trial.actorId === style.actorId && trial.variantId === style.variantId)
+      farmReviewBoard(trial.board) === style.board && trial.actorId === style.actorId && farmReviewVariant(trial.variantId) === style.variantId)
     if (matches.length !== 1 || !matches[0]) throw new Error(`Missing the approved ${style.variantId} trial.`)
     assertApprovedOutfitTrial(matches[0], style.pattern, fit, style.variantId)
     if (jacketFit && style.variantId !== jacketFit.variantId) {
@@ -112,7 +114,7 @@ async function verifySeasonalStyle(season: Season, variant: FarmSeasonalVariant,
     return { ...assignment(variant, season), constructionSource: 'approved-seasonal-pin', actorId: variant.actorId,
       reviewVersion: reference.version, study: reference.study, pattern: master }
   }
-  const source = legacy.byVariant.get(variant.sourceVariantId)
+  const source = legacy.byVariant.get(farmReviewVariant(variant.sourceVariantId) ?? '')
   if (!source) throw new Error(`Missing mapped ${titles[season]} construction source ${variant.sourceVariantId}.`)
   const [fallback] = await verifyStyles(season, [source], legacy.fit, legacy.jacketFit)
   return { ...assignment(variant, season), constructionSource: 'mapped-approved-legacy-pattern',

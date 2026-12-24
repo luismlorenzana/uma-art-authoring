@@ -2,7 +2,7 @@
 
 Character Sprites is a separate tab inside each Farm character album. Work from the actor's current album and
 approved Farm art. The category preparation tool uses the existing 50-character role-album cast and creates
-starter metadata. The four-tier franchise roster is listed in the [Farm intake guide](farm-character-authoring.md#ranker-and-the-authoring-queue).
+starter metadata. The four-tier canon roster is listed in the [Farm intake guide](farm-character-authoring.md#ranker-and-the-authoring-queue).
 
 ## Prepare and check
 

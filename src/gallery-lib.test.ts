@@ -59,6 +59,33 @@ it('serves canonical roster media and saved URLs without junctions or access to 
   expect(await fileForAsync(mounts.work, '/farm-life/redirect/frame.png')).toBeNull()
 })
 
+it('serves pinned Balanced frames without exposing the surrounding work folders', async () => {
+  const { mounts, put } = fixture()
+  mounts.work = dirname(mounts.work)
+  const mode = process.platform === 'win32' ? 'junction' : 'dir'
+  for (const game of ['uma-farm', 'uma-cyberpunk']) {
+    put(`${game}/roster/README.md`)
+    const root = `${game}/work/expressions/profile-frames`
+    const version = `${root}/zzz-demo/emote/v001`
+    const file = `${version}/frame.png`
+    put(file)
+    put(`${version}/frame.json`, {})
+    put(`${version}/frame.private.png`)
+    put(`${root}/owner-private/emote/v001/frame.png`)
+    symlinkSync(join(mounts.work, root, 'owner-private'), join(mounts.work, root, 'zzz-redirect'), mode)
+
+    const expected = realpathSync(join(mounts.work, file))
+    expect(fileFor(mounts.work, '/' + file)).toBe(expected)
+    await expect(fileForAsync(mounts.work, '/' + file)).resolves.toBe(expected)
+    await expect(mediaFileAsync(mounts.work, file.split('/'))).resolves.toBe(expected)
+    for (const blocked of [`${version}/frame.json`, `${version}/frame.private.png`,
+      `${root}/owner-private/emote/v001/frame.png`, `${root}/zzz-redirect/emote/v001/frame.png`]) {
+      await expect(fileForAsync(mounts.work, '/' + blocked)).resolves.toBeNull()
+      await expect(mediaFileAsync(mounts.work, blocked.split('/'))).resolves.toBeNull()
+    }
+  }
+})
+
 it('keeps official and DLC rosters separate in all three games and resolves saved actor URLs', async () => {
   const { mounts, put } = fixture()
   mounts.work = dirname(mounts.work)
@@ -1031,18 +1058,21 @@ it('honors local splash removals when published copies remain and permits resele
   const manifest = 'work/farm-life/splash-art/manifest.json'
   const retired = { character: 'Zoe & Vale', scene: 'retired', sha256: 'retired-bytes', albumRemoval: { status: 'removed-from-album' } }
   const previousAssets = [retired, { character: 'Zoe & Vale', sha256: 'history-only' }]
-  put(manifest, { assets: [], previousAssets })
+  const retiredSha256 = ['a'.repeat(64)]
+  put(manifest, { assets: [], previousAssets, retiredSha256 })
   put('art/universes/farm-life/index.json', { looks: [
     { kind: 'splash', id: 'retired-copy', character: 'Zoe & Vale', path: 'images/retired.png', sha256: 'retired-bytes' },
     { kind: 'splash', id: 'other-scene', character: 'Zoe & Vale', path: 'images/other.png', sha256: 'other-bytes' },
     { kind: 'splash', id: 'history-scene', character: 'Zoe & Vale', path: 'images/history.png', sha256: 'history-only' },
+    { kind: 'splash', id: 'retired-study', character: 'Zoe & Vale', path: 'images/study.png', sha256: retiredSha256[0] },
     { kind: 'splash', id: 'other-character', character: 'Amber Reed', path: 'images/amber.png', sha256: 'retired-bytes' },
     { outfit: 'spring', character: 'Zoe & Vale', path: 'images/outfit.png', sha256: 'retired-bytes' },
   ] })
-  for (const name of ['retired', 'other', 'history', 'amber', 'outfit']) put('art/universes/farm-life/images/' + name + '.png')
+  for (const name of ['retired', 'other', 'history', 'study', 'amber', 'outfit']) put('art/universes/farm-life/images/' + name + '.png')
   const route = '/gallery/farm-life/characters/zoe-vale'
   const splash = galleryPage(mounts, route, new URLSearchParams('view=splash'))!
   expect(splash).not.toContain('images/retired.png')
+  expect(splash).not.toContain('images/study.png')
   expect(splash).toContain('images/other.png')
   expect(splash).toContain('images/history.png')
   expect(galleryPage(mounts, '/gallery/farm-life/characters/amber-reed', new URLSearchParams('view=splash'))).toContain('images/amber.png')
