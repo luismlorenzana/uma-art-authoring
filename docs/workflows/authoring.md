@@ -9,7 +9,7 @@
 | Checkout | Responsibility |
 | --- | --- |
 | `uma-art-authoring` | Local Art Gallery, album and asset workflows, review and verification tools, and approved art publication. Run art intake and gallery commands here. |
-| `uma-platform` | Ranker, its mirrored `content/authoring/ranker/plan.json`, hosted Character Art and Enemy Art, and the master-data release pipeline. |
+| `uma-platform` | The neutral roster feed (`content/authoring/neutral-roster/`), hosted Character Art and Enemy Art, and the master-data release pipeline. |
 | Game and story checkouts | Outfit and scene requirements, runtime bindings, and game-specific release steps. Follow the applicable universe or publishing guide for the consumer in scope. |
 
 On the shared Windows setup, work in `%USERPROFILE%\workspace\uma-art-authoring`. Its ignored `content/` resolves
@@ -68,7 +68,7 @@ Use local numbers and outfit keys when selecting and registering art. The
 
 ## Verify the Ranker placement
 
-1. Use the neutral roster revision and placements at Platform's `content/authoring/ranker/neutral-roster/editions-v2.json`.
+1. Use the neutral roster revision and placements at Platform's `content/authoring/neutral-roster/editions-v2.json`.
    The active art roster covers Groups 1–5 and Tiers 1–4.
 2. Read the active placement in `content/<game>/roster/ranker/character-index.json` and use
    `content/<game>/roster/actors/<soul-id>/character.json` for identity. Keep outfits, versions, and approvals under the

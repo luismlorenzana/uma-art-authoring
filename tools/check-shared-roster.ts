@@ -4,8 +4,8 @@ import { actorAlbumFolder, canonicalAlbumIndexPath, isOfficialTier } from '../sr
 import { jsonFile, list, normalSourceFile, row } from '../src/private-art.js'
 import { rosterPath, universeFolders } from '../src/workspace-layout.mjs'
 
-const ranker = join(platformContent, 'authoring', 'ranker')
-const canon = row(jsonFile(normalSourceFile(ranker, join(ranker, 'neutral-roster', 'editions-v2.json'))))
+const feed = join(platformContent, 'authoring', 'neutral-roster')
+const canon = row(jsonFile(normalSourceFile(feed, join(feed, 'editions-v2.json'))))
 const slots = new Map(list(canon.placements).map(row).map(slot =>
   [[slot.group, 'T' + slot.tier, slot.slot].join('/'), slot.soulId] as const))
 const names = new Map(list(canon.souls).map(row).map(soul => [soul.id, soul.displayName] as const))

@@ -10,7 +10,7 @@
 // publishing her art ends with the games able to read it. `--no-release` stops at Character Art; a dry run never goes on.
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { platform } from '../paths.mjs'
 import { approvedDir, authoring, bucketRemote, BUCKET, isUniverse, keyOf, mirror, push, remoteAt, universesIn } from './lib.js'
@@ -72,28 +72,14 @@ let official: Set<string> | undefined
 function eligibleCharacter(required: boolean) {
   if (!required) return undefined
   if (!official) {
-    const ranker = remoteAt('ranker').read('plan.json')
-    if (!ranker) throw new Error('The published Ranker roster is missing.')
-    const data = JSON.parse(ranker.text) as { rankerCanon?: {
-      schemaVersion?: number; franchiseRankings?: { tiers: { tier: string; slots: { pick?: { identity: string; name: string } }[] }[] }[]
-    } }
-    if (data.rankerCanon?.schemaVersion !== 1 || !data.rankerCanon.franchiseRankings?.length) {
-      throw new Error('The published Ranker roster is invalid.')
-    }
-    const picks = data.rankerCanon.franchiseRankings.flatMap(board => board.tiers
-      .filter(tier => /^T[1-4]$/.test(tier.tier)).flatMap(tier => tier.slots.flatMap(slot => slot.pick ? [slot.pick] : [])))
-    if (!picks.length) throw new Error('The published official wardrobe selection is empty.')
-    official = new Set(picks.flatMap(pick => [keyOf(pick.identity), keyOf(pick.name)]))
+    const feed = remoteAt('neutral-roster').read('v2.json')
+    if (!feed) throw new Error('The published canon roster is missing.')
+    const roster = JSON.parse(feed.text) as { schemaVersion?: number; souls?: { id: string; displayName: string }[] }
+    if (roster.schemaVersion !== 1 || !roster.souls?.length) throw new Error('The published canon roster is invalid.')
+    official = new Set(roster.souls.flatMap(soul => [keyOf(soul.id), keyOf(soul.displayName)]))
   }
   const allowed = official
   return (name: string) => allowed.has(keyOf(name))
-}
-function synchronizeLibrary(): void {
-  if (dryRun || !universes.some(universe => universe === 'farm-life' || universe === 'cyberpunk')) return
-  const script = resolve(platform, 'scripts/refresh-art-layout.mjs')
-  if (!existsSync(script)) return
-  const result = spawnSync(process.execPath, [script, '--mirror=' + dirname(mirror)], { cwd: platform, stdio: 'inherit' })
-  if (result.status !== 0) throw new Error('The approved art was recorded, but its canonical library update stopped. Run publish again to resume it.')
 }
 /** After a push: each universe's art on to master data `latest` (`pnpm art:release`, P203), unless told not to. */
 function toMasterData(pushed: readonly string[]): void {
@@ -121,7 +107,6 @@ if (portraits) {
     if (r.kept.length) console.log(`  Kept as published (not on this machine, or outside --only): ${r.kept.join(', ')}`)
     for (const [key, c] of Object.entries(p.characters ?? {})) console.log(`    ${key}: ${c.state ?? p.state}, ${c.states} states from ${c.bases} crops and ${c.faces} faces`)
   }
-  synchronizeLibrary()
   toMasterData(universes)
   process.exit()
 }
@@ -144,5 +129,4 @@ for (const universe of universes) {
   const c = r.publication.counts
   console.log(`  Flags: ${c.published} published, ${c.changed} changed, ${c.unpublished} not published, ${c.refused} refused${r.flagged.length ? `; wrote ${r.flagged.join(', ')}` : ''}`)
 }
-synchronizeLibrary()
 if (refused) { process.exitCode = 1; console.log(`\n${refused} look${refused === 1 ? '' : 's'} refused: master data not touched until the push is clean.`) } else { toMasterData(universes) }
