@@ -1,4 +1,4 @@
-// The splash art section (P181, from ChatGPT's splash-art/viewer.mjs): the scenes as cards, in the album as a third tab
+// The splash art section (from ChatGPT's splash-art/viewer.mjs): the scenes as cards, in the album as a third tab
 // and on a page of their own. The scenes come from the collection's `manifest.json`; the words that vary come from its
 // `album.json` (`intro`, `expectedCount`, and the standalone page's `pageTitle`, `heading` and `backLink`).
 import assert from 'node:assert/strict'

@@ -1,12 +1,12 @@
-// A universe's dialogue portraits, published as their pieces (CA5, P169): every outfit's neutral waist-up crop, every
+// A universe's dialogue portraits, published as their pieces (CA5): every outfit's neutral waist-up crop, every
 // expression's face layer, and the recipe that puts them together, so a game composes any of the states itself. Uma
 // Character Art shows the pieces on each Uma's page but never composes a state (the owner: "just wiring and uploading the
 // pieces is good enough", then "the pieces are visible in the page though right?"). The source is
 // `<universe>/dialogue-portraits/`, whose `approval.json` binds each approved state to the exact crop, face and position
 // it was made from; a piece goes up only when its file still has the hash the owner approved. Nothing is deleted online.
-// Each character's own collection (`characters/<key>/`, P174) adds hers, so a universe may have no shared folder at all.
+// Each character's own collection (`characters/<key>/`) adds hers, so a universe may have no shared folder at all.
 // A push changes only the characters it reads (all held here, or those `--only` names); every other character's pieces
-// and states stay in the recipe as the bucket has them (P189).
+// and states stay in the recipe as the bucket has them.
 import { retiredCyberpunkBaseArt } from './art-categories.js'
 import { retiredFarmHistoricalOutfit, retiredNightOutfit } from './farm-night-art.mjs'
 import { rosterPath } from './workspace-layout.mjs'
@@ -26,7 +26,7 @@ export const PORTRAITS_INDEX = 'portraits/index.json'
 export const portraitsDir = (universe: string, base = authoring): string => rosterPath(base, universe, FLAGGED.portraits)
 /** A universe's shared portrait collection: its manifest and the owner's approval record, both there. */
 const hasShared = (dir: string) => existsSync(join(dir, 'manifest.json')) && existsSync(join(dir, 'approval.json'))
-/** A character's own collection that holds dialogue portrait crops (P174). */
+/** A character's own collection that holds dialogue portrait crops. */
 const hasPortraits = (study: CharacterStudy) => Array.isArray(study.manifest.assets) && study.manifest.assets.length > 0
 /** The universes with dialogue portraits: a shared approved collection, or a character's own collection with crops. */
 export const portraitUniverses = (base = authoring): string[] =>
@@ -124,7 +124,7 @@ const inside = (dir: string, rel: unknown): string | null => {
 /**
  * Reads the approved collection: `approval.json` (the owner's approval, each state's crop hash, face hash and position)
  * and `manifest.json` (where each crop and face is, and the characters and order), then each character's own collection
- * (`characters/<key>/`, P174), whose manifest holds the same records with the owner's approval on each state. A piece is
+ * (`characters/<key>/`), whose manifest holds the same records with the owner's approval on each state. A piece is
  * listed only when its file has the approved hash and size; anything else is a problem, and a push with problems sends
  * nothing. Every piece's `file` is relative to `dir`.
  */
@@ -339,7 +339,7 @@ export function sizeConflict(set: PortraitSet, remote: PortraitIndex | null): st
 }
 /**
  * What a push sends: every piece the bucket doesn't hold yet, then the recipe: the read characters as they are here, and
- * every other character of the bucket's recipe exactly as it was (P189), in the bucket's order with new ones after.
+ * every other character of the bucket's recipe exactly as it was, in the bucket's order with new ones after.
  */
 export function planPortraits(set: PortraitSet, remote: PortraitIndex | null, now: string, retiredPieces = emptyDerivedRetirements.expressions): PortraitPlan {
   const prior = remote
@@ -403,7 +403,7 @@ export interface PortraitPublication {
   faces: number
   /** Uma Character Art shows the pieces on each Uma's page; the games compose the states. */
   composedBy: 'the games'
-  /** Each character's share, by key, for her own album's line (P174), with her own flag (P189). */
+  /** Each character's share, by key, for her own album's line, with her own flag. */
   characters?: Record<string, { states: number; bases: number; faces: number; state?: PortraitPublication['state']; publishedAt?: string | null; note?: string | null }>
   note: string | null
 }
@@ -451,7 +451,7 @@ export function writePortraitFlags(dir: string, publication: PortraitPublication
     if (write(recordFile, encode(record))) changed.push(RECORD)
     if (write(join(dir, RECORD_SCRIPT), `// Written by pnpm art:push --portraits and pnpm art:status from ${RECORD}; the galleries read it.\nwindow.UMA_PORTRAIT_PUBLICATION = ${JSON.stringify(record, null, 2)};\n`)) changed.push(RECORD_SCRIPT)
   }
-  // Each character collection keeps her share beside her active study, for her album's line (P174).
+  // Each character collection keeps her share beside her active study, for her album's line.
   for (const study of characterStudies(resolve(dir, '..'))) {
     const mine = record.characters?.[study.key]
     if (!mine) continue

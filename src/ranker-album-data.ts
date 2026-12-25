@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { ownerPrivatePath } from './owner-private-boundary.js'
 
 export const officialTiers = ['T1', 'T2', 'T3', 'T4'] as const
-/** Every Heroine has the same kind of album. The five boards group them; nobody has a rank or a role (UC60). */
+/** Every Heroine has the same kind of album. The five boards group them; nobody has a rank or a role. */
 export type FranchiseAlbumKind = 'characters' | 'franchise'
 export interface FranchiseBoardMember extends AlbumMember {
   album: FranchiseAlbumKind

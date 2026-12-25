@@ -1,4 +1,4 @@
-// The album builders (P181) on invented collections: invented riders, words and file names, no pictures. Each page's
+// The album builders on invented collections: invented riders, words and file names, no pictures. Each page's
 // words come from its album.json, a rebuilt page keeps its flag block, and nothing but the pages is written.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -214,7 +214,7 @@ describe('a character’s own album', () => {
   })
 })
 
-describe('a looks-only album (P182)', () => {
+describe('a looks-only album', () => {
   it('gives a character with no dialogue portraits a looks-only album, lead outfit first, with no tabs', async () => {
     const v = join(temp(), 'v001')
     put(join(v, 'manifest.json'), { characterNames: { 'rider-four': 'Rider Four' }, outfits: ['street', 'armor'],

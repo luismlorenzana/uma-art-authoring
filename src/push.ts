@@ -2,10 +2,10 @@
 // `gs://uma-platform-content/art/universes/<universe>/` (CA4, AP73–AP82). Only a look whose manifest entry says the owner
 // approved it, and whose PNG still has the approved hash and size, goes up, byte for byte. Nothing is ever deleted there.
 // It then flags each look as published beside the manifest, where the local gallery shows it. With `--portraits` it
-// publishes the universe's approved dialogue portraits as their pieces instead (CA5, P169), and leaves the looks alone.
+// publishes the universe's approved dialogue portraits as their pieces instead (CA5), and leaves the looks alone.
 // `--only` takes a character's key (`--only character-one,character-two`) for her whole set: looks and splash art, or with
-// `--portraits` her pieces and states, every other character's staying as the bucket has them (P189).
-// A push of looks or portraits then runs `pnpm art:release <universe>` (P203): a universe master data ships (farm-life)
+// `--portraits` her pieces and states, every other character's staying as the bucket has them.
+// A push of looks or portraits then runs `pnpm art:release <universe>`: a universe master data ships (farm-life)
 // goes on to master data `latest` (portraits, illustrations, the candidate read back, promoted, profile pictures), so
 // publishing her art ends with the games able to read it. `--no-release` stops at Character Art; a dry run never goes on.
 import { spawnSync } from 'node:child_process'
@@ -81,7 +81,7 @@ function eligibleCharacter(required: boolean) {
   const allowed = official
   return (name: string) => allowed.has(keyOf(name))
 }
-/** After a push: each universe's art on to master data `latest` (`pnpm art:release`, P203), unless told not to. */
+/** After a push: each universe's art on to master data `latest` (`pnpm art:release`), unless told not to. */
 function toMasterData(pushed: readonly string[]): void {
   const masterUniverses = pushed.filter(u => u !== 'cyberpunk')
   if (!release || category || masterUniverses.length === 0) return

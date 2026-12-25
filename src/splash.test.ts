@@ -1,4 +1,4 @@
-// A universe's splash art (P175): `<universe>/splash-art/manifest.json`, approved scene illustrations of a character,
+// A universe's splash art: `<universe>/splash-art/manifest.json`, approved scene illustrations of a character,
 // published with the looks as their own kind. Invented riders and pictures only.
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'

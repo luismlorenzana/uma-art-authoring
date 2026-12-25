@@ -1,11 +1,11 @@
-// A character's own album (P181, from ChatGPT's characters/<key>/<version>/build-review.mjs): her approved outfits,
+// A character's own album (from ChatGPT's characters/<key>/<version>/build-review.mjs): her approved outfits,
 // her dialogue portraits with comparisons, and her overview sheets, built from her active version's manifest.json
 // (and verification.json, for its numbers). Every word that varies is in that version's album.json: title, eyebrow,
 // heading, intro, summary (lines with {placeholders}), links (HTML), outfitsNote, leadOutfit (shown first),
 // approvedVersions and approvedOutfits (which looks read "Approved by owner" rather than "Accepted unchanged by
 // owner"), defaults, referenceOutfit, pairs (compare shortcuts: [id, label, left, right]), overviewsIntro, overviews
 // ([sheet, label]) and footer (HTML, with {placeholders}). The page is the only thing it writes. A character whose
-// manifest has no dialogue portraits yet (no assets or faces, as in Uma Cyberpunk, P182) gets a looks-only album: her
+// manifest has no dialogue portraits yet (no assets or faces, as in Uma Cyberpunk) gets a looks-only album: her
 // outfits with the same header and footer, and no tabs. Optional splashArt ({dir, text}) adds the shared collection’s
 // own-character scenes as a tab to a dialogue album; dir is relative to this version, text supports expectedCount/intro.
 import path from 'node:path'

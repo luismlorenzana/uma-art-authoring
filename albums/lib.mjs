@@ -1,4 +1,4 @@
-// Shared by the album builders (P181). The albums are the local review pages of private authoring: the code is here, in
+// Shared by the album builders. The albums are the local review pages of private authoring: the code is here, in
 // git, and everything an album says or shows (names, titles, notes, pictures, manifests) stays in the collection's
 // gitignored folder, in its `album.json` and manifests. Plain Node, no dependencies, so any session can run it.
 import fs from 'node:fs/promises'

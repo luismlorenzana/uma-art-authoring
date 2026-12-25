@@ -1,4 +1,4 @@
-// The dialogue portrait viewer (P181, from ChatGPT's dialogue-portraits/viewer.mjs): pick a character, outfit and
+// The dialogue portrait viewer (from ChatGPT's dialogue-portraits/viewer.mjs): pick a character, outfit and
 // expression, compare with a reference, see the edited area. Everything comes from the collection's `manifest.json`;
 // the words that vary (its intro, the default selection, where the overview sheets are) come from its `album.json`.
 import path from 'node:path'

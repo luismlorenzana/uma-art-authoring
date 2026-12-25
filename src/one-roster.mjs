@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** The five franchise boards. They are the only groups a Heroine is filed or shown under (UC60). */
+/** The five franchise boards. They are the only groups a Heroine is filed or shown under. */
 export const rosterBoards = Object.freeze(['uma', 'gen', 'group-4', 'group-3', 'group-5'])
 /** Folder names the roster used while part of the cast was filed by a story role. None may come back. */
 export const retiredRosterFolders = Object.freeze(['guest-cast', 'bosses', 'boss-allies', 'boss-enemies', 'lieutenants',
