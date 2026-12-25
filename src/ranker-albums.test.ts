@@ -5,8 +5,9 @@ import { afterEach, expect, test } from 'vitest'
 import { prepareRankerAlbums, rankerRelease } from './ranker-albums.js'
 import { digest } from './private-art.js'
 import { normalizeAlbumIndex, type RankerAlbumIndex } from './ranker-album-data.js'
+import { franchiseBoardIds } from './franchise-tiers.js'
 
-const boards = ['uma', 'gen', 'hsr', 'wuwa', 'zzz']
+const boards = [...franchiseBoardIds]
 const tiers = ['T1', 'T2', 'T3', 'T4']
 /** Two spots a board in the first tier prove the filing; only the installed-roster checks need all 200. */
 const spots = [2, 1]
