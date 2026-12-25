@@ -1,4 +1,4 @@
-// `pnpm art:albums [<universe>…] [--check]` (P181): rebuilds the local album pages of private authoring from their
+// `pnpm art:albums [<universe>…] [--check]`: rebuilds the local album pages of private authoring from their
 // manifests and album.json files: each universe's approved album, its dialogue portraits' and splash art's own pages,
 // and each character's own album (her active version, named by active-study.json). With --check it
 // builds them in memory and says which differ from the files there, writing nothing (exit 1 when any does).

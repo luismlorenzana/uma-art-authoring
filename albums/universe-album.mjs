@@ -1,4 +1,4 @@
-// A universe's albums (P181, from ChatGPT's approved/build-review.mjs and dialogue-portraits/build-review.mjs): the
+// A universe's albums (from ChatGPT's approved/build-review.mjs and dialogue-portraits/build-review.mjs): the
 // approved album (outfits by character, with the dialogue portraits and the splash art as tabs), and the dialogue
 // portraits' and splash art's own pages. The pictures and their manifests are the universe's; every word that varies is
 // in the album.json beside each page. A page is only built when its album.json exists, and a rebuilt page keeps the flag

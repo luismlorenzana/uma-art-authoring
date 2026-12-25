@@ -1,7 +1,7 @@
 // The script a local gallery runs to show what is published (CA4, AP79; CA5's portraits, AP89). The galleries are plain pages
 // opened from the file system, where a page can't fetch a file, so the record reaches them as a script
 // (each `publication.js` adds its record and its own address to `window.UMA_PUBLICATIONS`, the portraits' sets
-// `window.UMA_PORTRAIT_PUBLICATION`; P175) and this one draws
+// `window.UMA_PORTRAIT_PUBLICATION`) and this one draws
 // it: a badge beside each look's "Approved", a line under the page's header, and a line for the dialogue portraits. A
 // record names the app it publishes to (`app`: Uma Enemy Art's, EA1); without one, it is Uma Character Art. It matches a look by its picture's path, changes nothing else on the page, and does nothing
 // when the record is missing. Kept as text here because `pnpm art:push` and `pnpm art:status` write it into private

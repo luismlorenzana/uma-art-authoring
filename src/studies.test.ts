@@ -1,4 +1,4 @@
-// A character's own collection inside a universe (P174): `characters/<key>/active-study.json` names the active version,
+// A character's own collection inside a universe: `characters/<key>/active-study.json` names the active version,
 // whose manifest holds her approved full-body looks and her dialogue portraits. Invented riders and pictures only.
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -114,7 +114,7 @@ describe('a character’s own collection', () => {
     expect(shared.looks.map((l) => l.id)).toEqual(['rider-one-street'])
     expect(shared.counts.published).toBe(1)
     const mine = JSON.parse(readFileSync(join(folder, 'publication.json'), 'utf8')) as Publication
-    // Named from her folder, where her record's script lives (P175): the flag script resolves them from there.
+    // Named from her folder, where her record's script lives: the flag script resolves them from there.
     expect(mine.looks.map((l) => [l.id, l.image, l.state])).toEqual([['rider-two-street', 'v001/full-body/street.png', 'published'], ['rider-two-dinner-v002', 'v002/rider-two-dinner-v002.png', 'published']])
     expect(mine.counts).toEqual({ published: 2, changed: 0, unpublished: 0, refused: 0 })
     expect(r.flagged).toEqual(expect.arrayContaining(['../characters/rider-two/publication.json', '../characters/rider-two/publication.js', '../characters/rider-two/v002/review.html']))
@@ -162,7 +162,7 @@ describe('a character’s own collection', () => {
   })
 })
 
-// P189: a machine may hold only some of a universe's characters (the others authored and published elsewhere), and the
+// a machine may hold only some of a universe's characters (the others authored and published elsewhere), and the
 // owner names whose art goes up. A push changes the characters it reads; every other one stays as the bucket has it.
 describe('publishing some characters of a universe', () => {
   /** A bucket that already publishes an invented rider this machine doesn't hold: a look and her portrait pieces. */
