@@ -8,7 +8,7 @@ and Winter at a consistent studio scale in Quest's medieval high-fantasy setting
 
 1. Resolve the actor's stable Ranker ID, board, tier, and within-tier spot. Compare the finalized Platform export
    with `content/uma-quest/roster/ranker/character-index.json` and verify the indexed actor folder. The official queue
-   is Tier 1–4 on UMA, GEN, HSR, WUWA, and ZZZ. Include DLC by owner assignment.
+   is Tier 1–4 on Group 1 to Group 5. Include DLC by owner assignment.
 2. Open the actor's Base Art and read `character.json`, `base-references.json`, `active-study.json`, and the selected
    manifest. For a fresh wearer use the [same actor's approved Farm Spring](workflows/uma-quest.md#2-resolve-the-references)
    and both Ranker originals. Confirm SHA-256 and dimensions. Review the actor's written Farm `colorIdentity`

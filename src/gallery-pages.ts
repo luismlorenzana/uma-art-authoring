@@ -140,7 +140,8 @@ function outfitTrialCard(trial: OutfitTrial, album: string, id: string, outfit: 
 
 function reviewBoardIds(boards: FranchiseGalleryBoard[]) {
   const groups = boards.map(board => board.id).filter(id => /^group-[1-5]$/.test(id)).sort()
-  return groups.length ? groups : [...franchiseBoardIds]
+  // A partially migrated index still needs its installed board IDs in roster order.
+  return groups.length && groups.length === boards.length ? groups : [...franchiseBoardIds]
 }
 
 async function outfitReviewPage(mounts: Mounts, u: Universe, outfit: OutfitReview, search: URLSearchParams) {

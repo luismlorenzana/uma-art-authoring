@@ -23,7 +23,7 @@ Prepare a private registry with `pnpm originals --universe uma-cyberpunk --colle
 
 ## Farm Ranker boards
 
-[Open Farm Character Art](http://127.0.0.1:4323/character-art/uma-farm) to choose UMA, GEN, HSR, WUWA or ZZZ.
+[Open Farm Character Art](http://127.0.0.1:4323/character-art/uma-farm) to choose a board, Group 1 to Group 5.
 Tier 1–4 are the official Farm authoring tiers. DLC placements are opt-in for a batch. Compare the board's
 Ranker revision and slot with the installed canon index, then use `pnpm farm:spring --intake --actor <actor-id>`
 to resolve the actor album, assigned construction and fit. The [shared Ranker intake](docs/workflows/authoring.md#verify-the-ranker-placement)
@@ -70,7 +70,7 @@ For Quest intake, base references, wardrobe and album approvals, open the [Quest
 Farm, Cyberpunk and Quest Character Art boards show Tier 1–4. The direct album URLs remain available for DLC placements.
 Roster cards use square crops from the approved local Spring or Outdoors base when available, and show a placeholder when a canon profile is pending.
 Albums offer Base Art, Facial Expressions, Splash Art and Sprites, with additional sections by universe.
-Every character has the same kind of album on one of five boards: UMA, GEN, HSR, WUWA or ZZZ. Nobody is filed by a
+Every character has the same kind of album on one of five boards, Group 1 to Group 5. Nobody is filed by a
 story role. The separate `enemies/` board holds the ranked foes, who are other people.
 
 Every Cyberpunk character album also has a Combat Sprites tab.

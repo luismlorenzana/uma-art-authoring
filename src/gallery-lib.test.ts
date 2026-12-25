@@ -66,20 +66,20 @@ it('serves pinned Balanced frames without exposing the surrounding work folders'
   for (const game of ['uma-farm', 'uma-cyberpunk']) {
     put(`${game}/roster/README.md`)
     const root = `${game}/work/expressions/profile-frames`
-    const version = `${root}/zzz-demo/emote/v001`
+    const version = `${root}/group-5-demo/emote/v001`
     const file = `${version}/frame.png`
     put(file)
     put(`${version}/frame.json`, {})
     put(`${version}/frame.private.png`)
     put(`${root}/owner-private/emote/v001/frame.png`)
-    symlinkSync(join(mounts.work, root, 'owner-private'), join(mounts.work, root, 'zzz-redirect'), mode)
+    symlinkSync(join(mounts.work, root, 'owner-private'), join(mounts.work, root, 'group-5-redirect'), mode)
 
     const expected = realpathSync(join(mounts.work, file))
     expect(fileFor(mounts.work, '/' + file)).toBe(expected)
     await expect(fileForAsync(mounts.work, '/' + file)).resolves.toBe(expected)
     await expect(mediaFileAsync(mounts.work, file.split('/'))).resolves.toBe(expected)
     for (const blocked of [`${version}/frame.json`, `${version}/frame.private.png`,
-      `${root}/owner-private/emote/v001/frame.png`, `${root}/zzz-redirect/emote/v001/frame.png`]) {
+      `${root}/owner-private/emote/v001/frame.png`, `${root}/group-5-redirect/emote/v001/frame.png`]) {
       await expect(fileForAsync(mounts.work, '/' + blocked)).resolves.toBeNull()
       await expect(mediaFileAsync(mounts.work, blocked.split('/'))).resolves.toBeNull()
     }
@@ -89,7 +89,7 @@ it('serves pinned Balanced frames without exposing the surrounding work folders'
 it('keeps official and DLC rosters separate in all three games and resolves saved actor URLs', async () => {
   const { mounts, put } = fixture()
   mounts.work = dirname(mounts.work)
-  const boards = ['uma', 'gen', 'hsr', 'wuwa', 'zzz'].map(id => ({
+  const boards = ['uma', 'gen', 'group-4', 'group-3', 'group-5'].map(id => ({
     id, label: id.toUpperCase(), members: [1, 2, 3, 4].flatMap(tier => Array.from({ length: 10 }, (_, i) => {
       const identity = id + '-' + tier + '-' + (i + 1)
       return { identity, key: identity, name: identity, tier: 'T' + tier, spot: i + 1, folder: 'actors/' + identity, album: 'franchise' }
@@ -204,7 +204,7 @@ it('reads Winter, Farm Work, and Wedding metadata from their selected album asse
   const [zoe] = entries(mounts, farm, 'characters')
   const folder = 'work/farm-life/characters/zoe-vale'
   const legacy = { variantId: 'VAR01', fitSha256: 'a'.repeat(64) }
-  const winter = { variantId: 'UMAVAR03', fitSha256: 'b'.repeat(64) }
+  const winter = { variantId: 'GROUP-1VAR03', fitSha256: 'b'.repeat(64) }
   const work = { variantId: 'VAR02', fitSha256: 'c'.repeat(64) }
   const wedding = { variantId: 'VAR04', fitSha256: 'e'.repeat(64) }
   const outfits = [
@@ -284,7 +284,7 @@ it('shows only selected Farm outfit images from Tier 1–4 on each board review'
   expect(garden).toContain('garden.png')
   expect(garden).toContain('Outfit unavailable')
   expect(garden).not.toMatch(/later\.png|DLC Actor|>Guest</)
-  for (const board of ['uma', 'gen', 'hsr', 'wuwa', 'zzz']) expect(garden).toContain(`garden-party?board=${board}`)
+  for (const board of ['uma', 'gen', 'group-4', 'group-3', 'group-5']) expect(garden).toContain(`garden-party?board=${board}`)
   expect(dinner).toContain('Retired outfit')
   expect(dinner).not.toContain('images/dinner.png')
   expect(dinner).not.toContain('draft.png')
@@ -302,7 +302,7 @@ it('shows only selected Farm outfit images from Tier 1–4 on each board review'
     expect(seasonal).toContain('2 characters · 1 outfit available')
     expect(seasonal).toContain(`/v001/${season}-selected.png`)
     expect(seasonal).toContain(`href="${folder}${season}?board=uma" aria-current="page"`)
-    for (const board of ['uma', 'gen', 'hsr', 'wuwa', 'zzz']) expect(seasonal).toContain(`${season}?board=${board}`)
+    for (const board of ['uma', 'gen', 'group-4', 'group-3', 'group-5']) expect(seasonal).toContain(`${season}?board=${board}`)
     for (const other of seasons.filter(outfit => outfit !== season)) expect(seasonal).not.toContain(`${other}-selected.png`)
   }
   const seasonalGen = await page('winter', 'gen')
@@ -344,14 +344,14 @@ it('renders each outfit trial inline on its board review and verifies candidate 
   }, {
     board: 'uma', actorId: second.identity, patternBoard: 'gen', patternActorId: pattern.identity,
     current: { mount: 'art', path: published }, pattern: { path: donor }, label: 'Bell-sleeve wrap',
-    variantId: 'UMAVAR02', variantStatus: 'approved',
+    variantId: 'GROUP-1VAR02', variantStatus: 'approved',
     candidate: { path: canonTrial, sha256: createHash('sha256').update(bytes).digest('hex') },
   }] })
   const defaultCandidate = review + '/v002/candidate'
   put(defaultCandidate + '/gen-trial.png', bytes)
   put(defaultCandidate + '/manifest.json', { schemaVersion: 1, outfit: 'garden-party', trials: [{
     board: 'gen', actorId: pattern.identity, patternBoard: 'gen', patternActorId: pattern.identity,
-    current: { path: donor }, pattern: { path: donor }, variantId: 'GENVAR01',
+    current: { path: donor }, pattern: { path: donor }, variantId: 'GROUP-2VAR01',
     candidate: { image: 'gen-trial.png', sha256: createHash('sha256').update(bytes).digest('hex') },
   }] })
   const path = '/character-art/uma-farm/outfit-reviews/garden-party'
@@ -367,14 +367,14 @@ it('renders each outfit trial inline on its board review and verifies candidate 
   expect(reviewPage).not.toContain('alternate-unverified.png')
   expect(reviewPage).toContain('/_gallery/media/art/' + published)
   expect(reviewPage).toContain('<strong>VAR03</strong>')
-  expect(reviewPage).toContain('<strong>UMAVAR02</strong> · Bell-sleeve wrap')
+  expect(reviewPage).toContain('<strong>GROUP-1VAR02</strong> · Bell-sleeve wrap')
   expect(reviewPage).toContain('Tier 1 · 2 trials')
   expect(reviewPage!.indexOf('actor-zoe-vale')).toBeLessThan(reviewPage!.indexOf('actor-second-lead'))
   expect(reviewPage).not.toContain('Compare &lt;draft&gt;')
   const genPage = await page('gen')
   expect(genPage).not.toContain('/v001/candidate/')
   expect(genPage).toContain('/v002/candidate/gen-trial.png')
-  expect(genPage).toContain('<strong>GENVAR01</strong>')
+  expect(genPage).toContain('<strong>GROUP-2VAR01</strong>')
   expect(galleryPage(mounts, '/character-art/uma-farm/uma/zoe-vale', blank)).not.toContain('trial.png')
   put(candidate + '/trial.png', 'changed draft fixture')
   expect(await page('uma')).not.toContain('trial.png')
@@ -556,7 +556,7 @@ it('shows a single seasonal image per character in the selected tier, in board a
   const later = member('later-tier', 1, 'T2')
   const laterBoard = member('later-other-board', 1, 'T2')
   put('work/farm-life/cast/ranker-albums.json', { schemaVersion: 1, kind: 'ranker-albums', franchiseBoards: [
-    { id: 'zzz', label: 'ZZZ', members: [unavailable] },
+    { id: 'group-5', label: 'Group 5', members: [unavailable] },
     { id: 'gen', label: 'GEN', members: [fallback, laterBoard] },
     { id: 'uma', label: 'UMA', members: [later, second, first] },
   ] })
@@ -569,12 +569,12 @@ it('shows a single seasonal image per character in the selected tier, in board a
   for (const season of seasons) {
     put(`${actorRoot}/v001/${season}-album.png`)
     const root = `work/farm-life/outfit-reviews/${season}`
-    put(`${root}/active-review.json`, { schemaVersion: 1, boardVersions: { uma: 'v001', gen: 'v001', zzz: 'v001' } })
+    put(`${root}/active-review.json`, { schemaVersion: 1, boardVersions: { uma: 'v001', gen: 'v001', 'group-5': 'v001' } })
     const trials = [first, second, later, laterBoard, unavailable].map(entry => {
       const image = `${season}-${entry.identity}.png`, bytes = `invented ${image}`
       put(`${root}/v001/candidate/${image}`, entry === unavailable ? 'changed fixture' : bytes)
       return {
-        board: entry === unavailable ? 'zzz' : entry === laterBoard ? 'gen' : 'uma', actorId: entry.identity,
+        board: entry === unavailable ? 'group-5' : entry === laterBoard ? 'gen' : 'uma', actorId: entry.identity,
         variantStatus: entry === second ? 'approved' : 'trial',
         candidate: { image, sha256: createHash('sha256').update(bytes).digest('hex') },
       }
@@ -585,7 +585,7 @@ it('shows a single seasonal image per character in the selected tier, in board a
   for (const season of seasons) {
     const page = (await renderGalleryPage(mounts, root + season, blank))!
     const card = (id: string) => page.split(`id="actor-${id}"`)[1]?.split('</figure>')[0]
-    const positions = ['uma-first-trial', 'uma-second-approved', 'gen-album-fallback', 'zzz-missing-look']
+    const positions = ['uma-first-trial', 'uma-second-approved', 'gen-album-fallback', 'group-5-missing-look']
       .map(id => page.indexOf(`id="actor-${id}"`))
     expect(positions.every(n => n > -1)).toBe(true)
     expect(positions).toEqual([...positions].sort((a, b) => a - b))
@@ -595,7 +595,7 @@ it('shows a single seasonal image per character in the selected tier, in board a
     expect(card('uma-second-approved')).toContain('>Approved</span>')
     expect(card('gen-album-fallback')).toContain(`${season}-album.png`)
     expect(card('gen-album-fallback')).toContain('>Approved</span>')
-    expect(card('zzz-missing-look')).toContain('Outfit unavailable')
+    expect(card('group-5-missing-look')).toContain('Outfit unavailable')
     expect(page).not.toMatch(/later-tier|missing-look\.png/)
     const other = seasons.find(item => item !== season)!
     expect(card('uma-first-trial')).toContain(`${root}${other}#actor-uma-first-trial`)
