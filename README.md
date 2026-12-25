@@ -3,7 +3,7 @@
 ## Original Uma authoring
 
 The owner ideates each character and develops her with the Uma team. Start with the private sibling `uma-canon` workspace,
-the [adult Heroine roster](http://127.0.0.1:4327/roster.html) and the owner’s design brief. Build adult faces, silhouettes, wardrobes and motifs
+the [adult Heroine roster](http://127.0.0.1:4328/#/roster) (canon viewer) and the owner’s design brief. Build adult faces, silhouettes, wardrobes and motifs
 for Uma. For revisions or cross-world continuity, pin an approved Uma original that meets the brief.
 If a character has no approved Uma design, begin a new concept study. Record the soul ID, creative
 choices and Uma reference roles in the ignored study record.
