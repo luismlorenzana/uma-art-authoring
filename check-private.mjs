@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 const allowedRoot = new Set(['.gitignore', 'README.md', 'AGENTS.md', 'CLAUDE.md', 'vitest.config.ts', 'docs/private-art-variants.md', 'package.json', 'pnpm-lock.yaml', 'tsconfig.json',
-  'paths.mjs', 'workspace.mjs', 'hub.mjs', 'docs/farm-life-publishing.md', 'docs/farm-life-expressions.md', 'docs/duo-splash-authoring.md', 'docs/farm-character-sprites.md', 'docs/original-character-authoring.md', 'check-private.mjs', '.github/workflows/ci.yml', '.claude/launch.json',
+  'paths.mjs', 'workspace.mjs', 'hub.mjs', 'docs/farm-life-publishing.md', 'docs/farm-life-expressions.md', 'docs/duo-splash-authoring.md', 'docs/farm-character-sprites.md', 'docs/original-character-authoring.md', 'check-private.mjs', '.github/workflows/ci.yml', '.claude/launch.json', '.claude/settings.json', '.claude/hooks/guard.mjs',
   'docs/authoring/farm-life-splash-art/interior-scenes.md',
   'docs/cyberpunk-character-splash-art.md',
   'docs/cyberpunk-combat-sprites.md',
