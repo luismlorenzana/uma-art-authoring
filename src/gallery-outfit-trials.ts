@@ -36,7 +36,7 @@ async function plate(mounts: Mounts, source: unknown, sha256?: string) {
 }
 
 function trialVariantId(value: unknown) {
-  return typeof value === 'string' && /^(?:UMA|GEN|HSR|WUWA|ZZZ|GROUP-[1-5])?VAR\d{2,}$/.test(value) ? value : undefined
+  return typeof value === 'string' && /^(?:[A-Z]{2,4}|GROUP-[1-5])?VAR\d{2,}$/.test(value) ? value : undefined
 }
 
 export interface OutfitTrial {

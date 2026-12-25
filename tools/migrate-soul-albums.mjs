@@ -194,7 +194,7 @@ async function blueprint(root, ranker, canon) {
     }
     const seen = new Set()
     const officialBoards = await Promise.all(index.officialBoards.map(async board => {
-      const group = canon.albums.groups[['uma', 'gen', 'hsr', 'wuwa', 'zzz'].indexOf(board.id)]
+      const group = canon.albums.groups[['uma', 'gen', 'group-4', 'group-3', 'group-5'].indexOf(board.id)]
       if (!labels.has(group) || board.members.length !== 40) throw new Error('Expected five complete official album groups.')
       groups.set(board.id, group)
       const members = await pool(board.members, 12, async member => {

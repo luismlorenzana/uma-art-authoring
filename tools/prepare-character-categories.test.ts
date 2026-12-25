@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, expect, it } from 'vitest'
 
 /** An installed roster of 200: five boards, four tiers, ten spots. */
-const officialBoards = ['uma', 'gen', 'hsr', 'wuwa', 'zzz'].map(id => ({ id, label: id.toUpperCase(),
+const officialBoards = ['uma', 'gen', 'group-4', 'group-3', 'group-5'].map(id => ({ id, label: id.toUpperCase(),
   members: ['T1', 'T2', 'T3', 'T4'].flatMap(tier => Array.from({ length: 10 }, (_, i) => {
     const identity = [id, tier.toLowerCase(), i + 1].join('-')
     return { identity, key: identity, name: 'Resident ' + identity, folder: 'actors/' + identity, tier, spot: i + 1, album: id === 'uma' ? 'characters' : 'franchise' }

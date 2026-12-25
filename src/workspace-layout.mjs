@@ -35,7 +35,7 @@ export function validateRankerTaxonomy(plan) {
   if (expected.size) throw new Error('Ranker export is missing an authoring universe.')
   if (taxonomy.characterGrouping !== undefined) {
     const ids = Array.isArray(taxonomy.boards) ? taxonomy.boards.map(board => board?.id) : []
-    if (taxonomy.characterGrouping !== 'franchise-board' || ids.join('/') !== 'uma/gen/hsr/wuwa/zzz') {
+    if (taxonomy.characterGrouping !== 'franchise-board' || !['uma/gen/group-4/group-3/group-5', 'group-1/group-2/group-4/group-3/group-5'].includes(ids.join('/'))) {
       throw new Error('Ranker export has a different Character Art board layout.')
     }
   }
