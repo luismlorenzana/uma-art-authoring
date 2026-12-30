@@ -12,7 +12,7 @@ test.each([
   ['uma-farm', 'characters', 'spring', 'farm-work', 'magical-transformation-var01'],
   ['uma-cyberpunk', 'characters', 'outdoors', 'mechanic-work', 'armor'],
   ['uma-quest', 'franchise-cast', 'spring', 'work-outfit', 'knight-armor'],
-])('serves only verified whole crops in the outfit groups for %s', (world, collection, seasonal, date, combat) => {
+])('serves only actor-level emotes and never falls back to wardrobe crops for %s', (world, collection, seasonal, date, combat) => {
   const work = mkdtempSync(join(tmpdir(), 'expression-gallery-'))
   try {
     const put = (rel: string, value: unknown) => {
@@ -42,19 +42,10 @@ test.each([
     const url = `/character-art/${world}/uma/fixture-actor/expressions`
     const render = () => galleryPage({ work, art: work, enemy: work }, url, new URLSearchParams())!
     const page = render()
-    expect(page).toContain('aria-current="page">Facial Expressions')
-    expect(page).toContain('Archived outfit portraits')
-    expect([...page.matchAll(/<h2>(.*?)<\/h2>/g)].map(match => match[1])).toEqual(['Seasonal Outfits', 'Date Outfits', 'Combat'])
-    expect([...page.matchAll(/<figcaption>(.*?)<\/figcaption>/g)].map(match => match[1])).toEqual([
-      'Neutral', 'Happy', 'Worried', 'Neutral', 'Flustered', 'Tender', 'Neutral',
-    ])
-    const parts = [world, 'roster', ...profile.split('/'), seasonal, 'v002', 'neutral.png']
-    expect(page).toContain('/_gallery/media/work/' + parts.join('/'))
-    expect(mediaFile(work, parts)).toBeTruthy()
-    expect(page).not.toContain('portrait-data')
-    put(`${profile}/${seasonal}/v002/worried.png`, Buffer.concat([png, Buffer.from('changed')]))
-    expect(render()).not.toContain('worried.png')
-
+    expect(page).toContain('aria-current="page">Expressions')
+    expect(page).not.toContain('Archived outfit portraits')
+    expect(page).not.toContain('/profile-crops/')
+    expect(page).toContain('No current Spring expressions yet.')
     const emotes = folder + '/dialogue-portraits/emotes'
     const set = { schemaVersion: 1, kind: 'face-emotes', actorId: member.identity, emotes: {
       thinking: selected, neutral: selected, happy: selected, tender: { version: 'v002' }, alternate: selected,
@@ -63,16 +54,16 @@ test.each([
     for (const expression of ['neutral', 'thinking', 'tender', 'alternate']) put(`${emotes}/v002/${expression}.png`, png)
     put(`${emotes}/v002/happy.png`, Buffer.concat([png, Buffer.from('changed')]))
     const active = render()
-    expect(active).toContain('<h2>Face emotes</h2>')
+    expect(active).toContain('No current Spring expressions yet.')
     expect(active).not.toContain('Archived outfit portraits')
     expect(active).not.toContain('/profile-crops/')
-    expect([...active.matchAll(/<figcaption>(.*?)<\/figcaption>/g)].map(match => match[1])).toEqual(['Neutral', 'Thinking'])
+    expect(active).not.toContain("thinking.png")
     const emote = [world, 'roster', ...emotes.split('/'), 'v002', 'thinking.png']
-    expect(active).toContain('/_gallery/media/work/' + emote.join('/'))
-    expect(mediaFile(work, emote)).toBeTruthy()
+    expect(active).not.toContain('/_gallery/media/work/' + emote.join('/'))
+    expect(mediaFile(work, emote)).toBeNull()
 
     put(emotes + '/index.json', { ...set, actorId: 'another-actor' })
     put(profile + '/index.json', { ...manifest, actorId: 'another-actor' })
-    expect(render()).toContain('No approved face emotes yet.')
+    expect(render()).toContain('No current Spring expressions yet.')
   } finally { rmSync(work, { recursive: true, force: true }) }
 })

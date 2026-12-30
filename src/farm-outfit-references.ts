@@ -1,3 +1,5 @@
+import { localAlbums, readRevision } from './album-registry.js'
+import { publishedMedia } from './gallery-published-media.js'
 import { readFile } from 'node:fs/promises'
 import { library, mediaFileAsync, universes, type FranchiseBoardEntry, type Mounts } from './gallery-data.js'
 import { pngSize } from './lib.js'
@@ -80,11 +82,19 @@ export async function approvedFarmWardrobePng(mounts: Mounts, content: string, a
   const farm = universes.find(universe => universe.slug === 'farm-life')!
   const type = actor.album === 'franchise' ? 'characters' : actor.album
   const look = await library(mounts, farm, type).wardrobeLook(actor, outfit)
-  if (look?.status !== 'Approved' || !look.wardrobeSelection) return
+  if (!look?.wardrobeSelection || (look.status !== 'Approved' && look.status !== 'Published')) return
   const [, , , mount, ...parts] = look.url.split('/').map(decodeURIComponent)
-  const media = mount === 'work' ? await mediaFileAsync(mounts.work, parts) : null
+  const canonical = look.url.startsWith('/_gallery/album/') && localAlbums(mounts.art)?.keys.get(look.url.slice('/_gallery/album/'.length))
+  const media = canonical ? await readRevision(mounts.work, canonical) : look.publishedBase
+    ? await publishedMedia(mounts, look.publishedBase.path)
+    : mount === 'work' ? await mediaFileAsync(mounts.work, parts) : null
   if (!media) return
   const selection = look.wardrobeSelection
   const png = await inspectOutfitPng(normalSourceFile(content, media), `${actor.identity} ${outfit}`, selection.sha256)
-  return { ...png, ...selection, sha256: png.sha256, url: look.url }
+  return { ...png, ...selection, sha256: png.sha256, url: look.url, publishedSha256: look.publishedBase?.sha256 }
+}
+
+/** An exact published plate is sufficient for scene intake. Local study receipts remain historical evidence. */
+export function selectedFarmBase(base: { sha256: string; approvedSha256: string; publishedSha256?: string }) {
+  return (base.publishedSha256 ?? base.approvedSha256) === base.sha256
 }

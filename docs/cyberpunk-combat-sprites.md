@@ -1,4 +1,6 @@
-# Cyberpunk complete sprites
+# Cyberpunk complete sprites (retired)
+
+This historical study is closed. The [current album workflow](workflows/local-albums.md) supersedes the commands and selection instructions below. Preserve existing source files and technical provenance.
 
 Combat Sprites albums present approved loadouts and motion. They are not image galleries. The primary view is a
 sprite player with loadout, facing, action, native-size, speed and frame controls. Approved static poses have a

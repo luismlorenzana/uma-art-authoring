@@ -1,3 +1,4 @@
+import {retiredRole} from './retired-album-media.js'
 // `pnpm run publish <universe>… | --all [--only <id|outfit|character>,…] [--portraits] [--dry-run]`: publishes a universe's owner-approved looks to Uma Character Art,
 // `gs://uma-platform-content/art/universes/<universe>/` (CA4, AP73–AP82). Only a look whose manifest entry says the owner
 // approved it, and whose PNG still has the approved hash and size, goes up, byte for byte. Nothing is ever deleted there.
@@ -21,6 +22,7 @@ import { canonicalWorkspace, enemiesRoot, rosterPath, universeFolders, universeI
 import { enemyUnits, rosterProblems } from './one-roster.mjs'
 
 const initial = process.argv.slice(2).filter((a) => a !== '--')
+if(initial.includes('--portraits')||initial.some(arg=>retiredRole(arg.replace(/^--category=/,''))))throw Error('Historical collections are retired. Use the Spring album workflow.')
 const categoryAt = initial.findIndex((arg) => arg === '--category' || arg.startsWith('--category='))
 const categoryName = categoryAt < 0 ? undefined : initial[categoryAt]!.split('=')[1] ?? initial[categoryAt + 1]
 if (categoryAt >= 0 && !isArtCategory(categoryName)) throw new Error('--category needs a supported art category.')

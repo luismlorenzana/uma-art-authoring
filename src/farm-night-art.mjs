@@ -35,7 +35,7 @@ export function retiredNightOutfit(outfit) {
 export const retiredPajamaOutfit = retiredNightOutfit
 
 export function retiredFarmHistoricalOutfit(outfit) {
-  return outfit === 'kimono' || outfit === 'dinner'
+  return outfit === 'kimono' || outfit === 'dinner' || outfit === 'wedding'
 }
 
 /** The normal Farm album and publisher skip retired wardrobe art. Duo art and sprites have their own categories. */

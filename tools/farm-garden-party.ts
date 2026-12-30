@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { authoring, content } from '../paths.mjs'
 import { enemyMirror } from '../src/lib.js'
-import { approvedFarmWardrobePng, farmOutfitVariantFor as variantFor, farmReviewBoard, farmReviewVariant, inspectOutfitPng } from '../src/farm-outfit-references.js'
+import { approvedFarmWardrobePng, selectedFarmBase, farmOutfitVariantFor as variantFor, farmReviewBoard, farmReviewVariant, inspectOutfitPng } from '../src/farm-outfit-references.js'
 import { franchiseBoardIds } from '../src/franchise-tiers.js'
 import { franchiseGalleryBoards, universes, type FranchiseBoardEntry } from '../src/gallery-data.js'
 import { mirror } from '../src/lib.js'
@@ -236,8 +236,13 @@ async function run() {
   const { member, rank } = matches[0]!
   if (splash) {
     const wardrobe = await selectedPng(member, outfit)
+    // A style may have left the design library after the finished outfit was published.
+    if (wardrobe?.publishedSha256 && selectedFarmBase(wardrobe)) {
+      const { retiredStyle, variantId, ...placement } = rank
+      return print({ ...placement, variantId: wardrobe.variantId || null, wardrobe })
+    }
     const selectedStyle = wardrobe && byVariant.get(farmReviewVariant(wardrobe.variantId) ?? '')
-    if (!wardrobe || !selectedStyle || !wardrobe.assetId || wardrobe.approvedSha256 !== wardrobe.sha256 ||
+    if (!wardrobe || !selectedStyle || !wardrobe.assetId || !selectedFarmBase(wardrobe) ||
         !hash(wardrobe.fitSha256) || (selectedStyle.board !== farmReviewBoard(rank.board) && !hasApprovedWardrobeOverride(member, wardrobe, selectedStyle))) {
       throw new Error('This character needs an exact owner-approved Garden Party outfit registered in their album before splash authoring.')
     }

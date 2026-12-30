@@ -32,23 +32,14 @@ it('shows explicitly approved static quarter cels as poses, without inventing an
   expect(Object.keys(data.bundle.sets[0]!.frames)).toEqual(QUARTER_VIEWS)
   expect(data.bundle.sets[0]).not.toHaveProperty('clips')
   const html = f.page()
-  expect(html).toContain('Approved static poses')
-  expect(html).toContain('Pose<select')
-  expect(html).toContain('value="rear-right"')
-  expect(html).not.toContain('id="combat-sprite-play"')
-  expect(html).not.toContain('id="combat-sprite-clip"')
-  expect(html).not.toContain('<img')
-  expect(html).not.toContain('class="work-grid"')
-  expect(html).toContain('<details class="sprite-source-archive">')
-  expect(html).not.toContain('<details class="sprite-source-archive" open')
+  expect(html).toBeNull()
 })
 it('does not interpret an approved source image or a pointer flag as native-pose approval', () => {
   const f = fixture()
   f.manifest.fullBodyAssets = [{ image: 'sets/base.png', approval: { status: 'approved', by: 'owner' } }]
   f.put(join(f.version, 'manifest.json'), f.manifest)
   expect(f.album()).toBeNull()
-  expect(f.page()).toContain('No approved sprite bundle or four-view poses yet.')
-  expect(f.page()).not.toContain('<img')
+  expect(f.page()).toBeNull()
 })
 it('rejects altered pixels, missing quarter views, character mixups and invalid pivots', () => {
   const f = fixture()
@@ -70,6 +61,5 @@ it('keeps source-file cards out of original-character sprite albums too', () => 
   f.put(join(category, 'v001/approved-source.png'), png); f.put(join(category, 'v001/draft-source.png'), png)
   f.put(join(category, 'v001/manifest.json'), { fullBodyAssets: [{ image: 'approved-source.png', approval: { status: 'approved', by: 'owner' } }, { image: 'draft-source.png' }] })
   const html = galleryPage({ work: f.work, art: f.work, enemy: f.work }, '/gallery/cyberpunk/originals/synthetic-cast/rulers/one', new URLSearchParams('view=combat-sprites'))!
-  expect(html).toContain('approved-source.png'); expect(html).not.toContain('draft-source.png')
-  expect(html).not.toContain('<img'); expect(html).toContain('sprite-source-archive')
+  expect(html).toBeNull()
 })

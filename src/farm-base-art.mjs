@@ -26,7 +26,7 @@ export function farmBaseArtSlot(outfit) {
 export const farmPajamaOutfit = 'pajamas'
 export const farmPajamaScene = 'pajamas-bedroom-recline'
 
-const retiredOutfits = new Set(['kimono', 'dinner', 'night-dress'])
+const retiredOutfits = new Set(['kimono', 'dinner', 'night-dress', 'wedding'])
 /** @param {unknown} value */
 const outfitKey = value => typeof value === 'string' ? value.trim().toLowerCase().replace(/[\s_]+/g, '-') : ''
 

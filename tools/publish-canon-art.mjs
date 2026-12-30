@@ -4,7 +4,6 @@ import { parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { authoring, platform, platformContent } from '../paths.mjs'
 import { approvedDir, keyOf, pngSize, readCollection } from '../src/lib.js'
-import { portraitsDir, readPortraits } from '../src/portraits.js'
 import { normalSourceFile, digest } from '../src/private-art.js'
 import { parseDerivedRetirements, derivedRetirementIndex } from '../src/derived-retirements.js'
 import { planQuestPublication } from '../src/quest-publication.ts'
@@ -19,9 +18,10 @@ if (!worlds.length || worlds.some(world => !world)) throw new Error('Choose the 
 const groupName = /^group-[1-5]$/
 const soulId = /^soul-[a-f0-9-]{36}$/
 const names = new Set(values.only?.split(',').map(x => x.trim()).filter(Boolean) ?? [])
-const category = values.portraits ? 'expressions' : ({
-  'character-sprites': 'sprites', 'combat-sprites': 'sprites', 'duo-splash': 'duos',
-})[values.category] ?? values.category
+const category = values.category
+if (values.portraits || category && !['base-art','splash-art'].includes(category)) {
+  throw Error('Legacy extra collections are retired from the character album.')
+}
 const rosterFeed = join(platformContent, 'authoring/neutral-roster')
 const canon = JSON.parse(readFileSync(normalSourceFile(rosterFeed, join(rosterFeed, 'editions-v2.json')), 'utf8'))
 const placement = new Map(canon.placements.map(slot => [[slot.group, 'T' + slot.tier, slot.slot].join('/'), slot.soulId]))
@@ -37,7 +37,7 @@ const meta = key => cloud(query(object(key), { fields: 'generation,size' })).cat
 const read = (key, generation) => cloud(query(object(key), { alt: 'media', ...(generation && { ifGenerationMatch: generation }) }), { binary: true })
 const put = (key, body, generation, contentType) => cloud(query('https://storage.googleapis.com/upload/storage/v1/b/' + bucket + '/o',
   { uploadType: 'media', name: key, ifGenerationMatch: generation }), { method: 'POST', body, contentType })
-const imageName = /^character-art\/(?:uma-farm|uma-quest|uma-cyberpunk)\/group-[1-5]\/soul-[a-f0-9-]{36}\/(?:base-art|expressions|splash-art|sprites|duos)\/[a-f0-9]{64}\.png$/
+const imageName = /^character-art\/(?:uma-farm|uma-quest|uma-cyberpunk)\/group-[1-5]\/soul-[a-f0-9-]{36}\/(?:base-art|expressions|splash-art)\/[a-f0-9]{64}\.png$/
 
 async function catalogOf(universe) {
   const world = universeFolders[universe], root = rosterPath(authoring, universe)
@@ -76,8 +76,7 @@ async function catalogOf(universe) {
     const add = (piece, kind, slot, file) => {
       const actor = byLabel.get(piece.character)
       if (!actor || !want(actor, slot, kind)) return
-      const withdrawn = kind === 'expressions' ? retired.expressions : kind === 'sprites' ? retired.sprites :
-        kind === 'splash-art' || kind === 'duos' ? retired.splashes : retired.baseArt
+      const withdrawn = kind === 'expressions' ? retired.expressions : kind === 'splash-art' ? retired.splashes : retired.baseArt
       if (withdrawn.has(piece.sha256)) return
       const bytes = readFileSync(normalSourceFile(root, file))
       const png = pngSize(bytes)
@@ -94,17 +93,12 @@ async function catalogOf(universe) {
       media.set(path, bytes)
       catalogs.set(key, catalog)
     }
-    if (values.portraits) {
-      const set = readPortraits(universe, portraitsDir(universe))
-      if (set.problems.length) throw new Error('An active expression selection has invalid approval records.')
-      for (const piece of [...set.bases, ...set.faces, ...set.portraits]) {
-        add(piece, 'expressions', piece.outfit ?? piece.expression, piece.file)
-      }
-    } else {
+    {
       const dir = approvedDir(universe)
       const local = readCollection(universe, dir)
       for (const look of local.looks) {
-        const kind = look.duo ? 'duos' : look.kind === 'splash' ? 'splash-art' : look.category ? 'sprites' : 'base-art'
+        if (look.duo || look.category) continue
+        const kind = look.kind === 'splash' ? 'splash-art' : 'base-art'
         add(look, kind, look.outfit, resolve(dir, look.image))
       }
     }

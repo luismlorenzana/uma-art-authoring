@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { FLAG_SCRIPT } from './flag.js'
 import { categoryFolder, artCategories, categoriesFor, retiredCyberpunkBaseArt, supportsCategory, type ArtCategory } from './art-categories.js'
 import { authoring, content, SITE } from '../paths.mjs'
-import { DUO_CATEGORY, duoDocument, duoStudy, readDuoRoster, type DuoAttribution } from './duos.js'
+import { DUO_CATEGORY, type DuoAttribution } from './duos.js'
 import { retiredFarmArt, retiredFarmHistoricalOutfit } from './farm-night-art.mjs'
 import { farmOutfitSplashSlot, farmWardrobeRevision, matchesFarmOutfitBase, pinnedFarmOutfitSplash } from './farm-outfit-splashes.mjs'
 import { ownerPrivatePath } from './owner-private-boundary.js'
@@ -195,7 +195,7 @@ export function readCollection(universe: string, dir: string): Collection {
       }
     }),
   ]
-  for (const [category, config] of Object.entries(categoriesFor(universe)) as [ArtCategory, typeof artCategories[ArtCategory]][]) {
+  for (const [category, config] of Object.entries(categoriesFor(universe)) as [ArtCategory, NonNullable<typeof artCategories[ArtCategory]>][]) {
     if (category === DUO_CATEGORY) continue
     const root = resolve(dir, '..', categoryFolder(category)), approved = join(root, 'approved')
     const categoryManifest = existsSync(join(approved, MANIFEST)) ? JSON.parse(readFileSync(join(approved, MANIFEST), 'utf8')) as unknown : null
@@ -220,31 +220,13 @@ export function readCollection(universe: string, dir: string): Collection {
       append(Array.isArray(assets) ? assets as unknown[] : [], study.folder, study.versionDir, study.name)
     }
   }
-  const universeDir = resolve(dir, '..'), duoRoster = readDuoRoster(universeDir)
-  for (const pair of duoRoster?.pairs ?? []) {
-    const members = pair.members.map(id => duoRoster!.members.find(member => member.id === id)!)
-    const owner = members.find(member => member.id === pair.owner && member.role === 'character')
-    if (!owner) throw new Error('A duo splash needs a character owner.')
-    const study = duoStudy(universeDir, pair), pointer = duoDocument(join(study.folder, 'active-study.json'))
-    const approvedVersion = pointer.ownerApproved === true
-    const selectedDir = approvedVersion ? study.versionDir : study.folder
-    const manifest = duoDocument(join(selectedDir, MANIFEST))
-    for (const asset of (Array.isArray(manifest.assets) ? manifest.assets : []).filter(object)) {
-      const own = text(asset.id)
-      sources.push({ asset: { ...asset, character: owner.name, outfit: text(asset.outfit) ?? 'duo', duo: { id: pair.id, members } },
-        category: DUO_CATEGORY, kind: 'splash', collection: `categories/${DUO_CATEGORY}/pairs/${pair.id}`,
-        id: own ? `duo-${pair.id}-${own}` : undefined,
-        locate: image => { const file = studyFile({ folder: study.folder, versionDir: selectedDir }, image); return file ? slashed(relative(dir, file)) : null } })
-    }
-  }
   for (const { asset, collection, kind, category, id: named, locate } of sources) {
     if (!object(asset) || retiredFarmArt(universe, { ...asset, id: named ?? asset.id, kind, category })) continue
     if (universe === 'cyberpunk' && !category && retiredCyberpunkBaseArt({ baseArtNumber: asset.baseArtNumber, outfit: asset.outfit })) continue
     const standardFarmSplash = universe === 'farm-life' && kind === 'splash' && !category
     if (standardFarmSplash && !farmOutfitSplashSlot({ ...asset, id: named ?? asset.id })) continue
     const id = named ?? text(asset.id) ?? '(no id)', given = text(asset.image), image = locate(given), who = text(asset.character)
-    const duo = category === DUO_CATEGORY ? asset.duo as DuoAttribution : undefined
-    const refuse = (kind: RefusedLook['kind'], why: string) => { refused.push({ id, image: image ?? given, kind, why, ...(collection ? { collection } : {}), ...(who ? { character: who } : {}), ...(category ? { category } : {}), ...(duo ? { duo } : {}) }) }
+    const refuse = (kind: RefusedLook['kind'], why: string) => { refused.push({ id, image: image ?? given, kind, why, ...(collection ? { collection } : {}), ...(who ? { character: who } : {}), ...(category ? { category } : {}) }) }
     if (!KEBAB.test(id) || id.length > (category ? 160 : 80)) { refuse('damaged', 'its id isn’t a lowercase name joined by hyphens'); continue }
     const approval = object(asset.approval) ? asset.approval : {}
     if (seen.has(id)) {
@@ -259,7 +241,6 @@ export function readCollection(universe: string, dir: string): Collection {
     seen.add(id)
     order.push(id)
     if (approval.status !== 'approved' || approval.by !== 'owner') { refuse('unapproved', 'the owner hasn’t approved it'); continue }
-    if (duo && !/^\d{4}-\d{2}-\d{2}$/.test(text(approval.on) ?? text(approval.date) ?? '')) { refuse('damaged', 'a duo splash needs dated owner approval'); continue }
     const character = text(asset.character), outfit = text(asset.outfit), hash = text(asset.sha256)
     if (!character || !outfit || !hash || !/^[a-f0-9]{64}$/.test(hash)) { refuse('damaged', 'its entry has no character, outfit or SHA-256'); continue }
     if (standardFarmSplash && (!pinnedFarmOutfitSplash({ ...asset, id, outfit, character }) || approval.imageSha256 !== hash)) {
@@ -276,7 +257,6 @@ export function readCollection(universe: string, dir: string): Collection {
     const look: ApprovedLook = {
       id, character, outfit, title: text(asset.title) ?? words(outfit), image, bytes: bytes.byteLength, sha256: hash,
       width: size.width, height: size.height, approvedOn: text(approval.on) ?? text(approval.date), ...(collection ? { collection } : {}), ...(kind ? { kind } : {}), ...(category ? { category } : {}),
-      ...(duo ? { duo } : {}),
       ...(standardFarmSplash ? { sourceBaseSha256: text(asset.sourceBaseSha256)! } : {}),
       ...(!kind && !category && universe === 'farm-life' && asset.wardrobeRevision === farmWardrobeRevision && approval.imageSha256 === hash
         ? { wardrobeRevision: farmWardrobeRevision } : {}),
@@ -356,7 +336,7 @@ export type Selection = ((look: SelectableLook) => boolean) | undefined
 export const selectionOf = (names: readonly string[]): Selection => {
   if (names.length === 0) return undefined
   const wanted = new Set(names)
-  return (look) => wanted.has(look.id) || wanted.has(look.outfit) || wanted.has(keyOf(look.character)) || Boolean(look.duo && (wanted.has(look.duo.id) || look.duo.members.some(member => member.role === 'character' && (wanted.has(member.id) || wanted.has(member.key) || wanted.has(keyOf(member.name))))))
+  return (look) => wanted.has(look.id) || wanted.has(look.outfit) || wanted.has(keyOf(look.character))
 }
 /** The characters this machine holds in a collection, by key: any look of hers is in the manifests, approved or not. */
 export const heldCharacters = (collection: Pick<Collection, 'looks' | 'refused'>): Set<string> =>
@@ -385,17 +365,15 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
     (collection.universe === 'farm-life' && !look.category && retiredFarmHistoricalOutfit(look.outfit)) ||
     (collection.universe === 'cyberpunk' && !look.category && retiredCyberpunkBaseArt(look))
   const eligible = scope.eligibleCharacter
-  const current = collection.looks.filter(look => !retired(look) && (!eligible ||
-    (look.duo ? look.duo.members.every(member => eligible(member.name)) : eligible(look.character))))
+  const current = collection.looks.filter(look => !look.duo && (!look.category || supportsCategory(collection.universe,look.category)) && !retired(look) && (!eligible ||
+    eligible(look.character)))
   const held = heldCharacters(collection)
-  const heldDuos = new Set([...collection.looks, ...collection.refused].flatMap(look => look.duo ? [look.duo.id] : []))
   const categoryCharacters = new Set([...collection.looks, ...collection.refused].flatMap((look) =>
     look.category && look.character ? [look.category + '/' + keyOf(look.character)] : []))
   const chosen: NonNullable<Selection> = (look) => {
+    if (look.duo || (look.category && !supportsCategory(collection.universe, look.category))) return false
     if (retiredFarmArt(collection.universe, look)) return !select || select(look)
     if (collection.universe === 'cyberpunk' && !look.category && retiredCyberpunkBaseArt(look)) return !select || select(look)
-    if (look.category && !supportsCategory(collection.universe, look.category)) return false
-    if (look.duo && !heldDuos.has(look.duo.id)) return false
     if (collection.universe === 'farm-life' && look.kind === 'splash' && !look.category && !farmOutfitSplashSlot(look)) return false
     if (select) return select(look)
     return look.category ? categoryCharacters.has(look.category + '/' + keyOf(look.character)) : held.has(keyOf(look.character))
@@ -420,7 +398,6 @@ export function planPush(collection: Collection, remote: UniverseIndex | null, n
     looks.push({
       ...{ id: look.id, character: look.character, outfit: look.outfit, title: look.title, path: publishedPath(look), bytes: look.bytes, sha256: look.sha256 }, ...(look.kind ? { kind: look.kind } : {}), ...(look.category ? { category: look.category } : {}),
       width: look.width, height: look.height, approvedOn: look.approvedOn, publishedAt: same ? old!.publishedAt : now,
-      ...(look.duo ? { duo: look.duo } : {}),
       ...(wardrobeRevision ? { wardrobeRevision } : {}),
       ...(look.sourceBaseSha256 ? { sourceBaseSha256: look.sourceBaseSha256 } : {}),
     })

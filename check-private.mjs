@@ -27,6 +27,7 @@ const allowedRoot = new Set(['.gitignore', 'README.md', 'AGENTS.md', 'CLAUDE.md'
   'docs/templates/farm-review.html',
   'docs/templates/farm-splash-review.html',
   'docs/workflows/character-art-workflow-comparison.md',
+  'docs/workflows/local-albums.md',
   'docs/workflows/portrait-first-expressions.md',
 ])
 const workflow = /^docs\/workflows\/(?:authoring|uma-farm|uma-cyberpunk|uma-quest|face-emotes|profile-crop-expressions)\.md$/

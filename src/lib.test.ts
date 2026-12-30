@@ -168,8 +168,7 @@ describe('the approved collection', () => {
     bucket.put(INDEX, Buffer.from(JSON.stringify({ ...index, looks: [...index.looks, retired] })))
     universe(join(base, 'cyberpunk/categories'), 'weapons', [{ id: 'blade', outfit: 'blade' }])
     universe(join(base, 'cyberpunk/categories'), 'combat-sprites', [{ id: 'idle', outfit: 'armor' }])
-    const result = push('cyberpunk', dir, temp(), bucket.remote, T2, { category: 'combat-sprites' })
-    expect(result.uploaded).toEqual(['combat-sprites-rider-one-idle'])
+    expect(() => push('cyberpunk', dir, temp(), bucket.remote, T2, { category: 'combat-sprites' })).toThrow(/not supported/)
     expect(bucket.index().looks.find(({ id }) => id === original.id)).toEqual(original)
     expect(readCollection('cyberpunk', dir).looks.map(({ id }) => id)).not.toContain(retired.id)
     const scoped = push('cyberpunk', dir, temp(), bucket.remote, T2, { only: ['rider-one'] })
@@ -179,7 +178,7 @@ describe('the approved collection', () => {
     expect(() => push('cyberpunk', dir, temp(), bucket.remote, T2, { only: [retired.id] })).toThrow(/names no approved or published look/)
     expect(() => push('cyberpunk', dir, temp(), bucket.remote, T2, { category: 'pajama-outfits' as never })).toThrow(/not supported/)
   })
-  it('publishes Farm sprites with approval checks and preserves the other collections', () => { const category = 'character-sprites' as const
+  it('ignores approved and pending Farm sprites, preserving the base collection', () => { const category = 'character-sprites' as const
     const base = temp()
     const dir = universe(base, 'farm-life', [{ id: 'rider-one-street', outfit: 'street' }])
     const bucket = fakeRemote()
@@ -192,26 +191,12 @@ describe('the approved collection', () => {
     universe(join(base, 'farm-life/categories'), 'wedding-anniversary-splash', [
       { id: 'evening', outfit: 'celebration' },
     ])
-    const selected = push('farm-life', dir, temp(), bucket.remote, T2, { category })
-    expect(selected.uploaded).toEqual([`${category}-rider-one-first`])
-    expect(selected.refused.map(({ id }) => id)).toEqual([`${category}-rider-one-draft`])
-    expect(bucket.index().looks.find(({ id }) => id === original!.id)).toEqual(original)
-    expect(bucket.index().looks.find(look => look.category === category)).toMatchObject({ outfit: 'soft-pajamas' })
-    expect(bucket.index().looks.some(({ category }) => category === 'wedding-anniversary-splash')).toBe(false)
-    const published = bucket.index().looks.find(look => look.category === category)!
-    const elsewhere = { ...published, id: 'elsewhere-pajamas', character: 'Rider Elsewhere' }
-    const remote = { ...bucket.index(), looks: [...bucket.index().looks, elsewhere] }
-    const body = Buffer.from(JSON.stringify(remote))
-    const generation = bucket.remote.read(INDEX)!.generation
-    const file = join(temp(), 'index.json')
-    writeFileSync(file, body)
-    bucket.remote.uploadFile(file, INDEX, generation)
-    expect(push('farm-life', dir, temp(), bucket.remote, T3, { category }).uploaded).toEqual([])
-    expect(bucket.index().looks.find(({ id }) => id === elsewhere.id)).toEqual(elsewhere)
-    expect(JSON.parse(readFileSync(join(categoryDir, 'publication.json'), 'utf8')).counts).toMatchObject({ published: 1, refused: 1 })
-    rmSync(join(base, 'farm-life/categories', category), { recursive: true })
-    push('farm-life', dir, temp(), bucket.remote, T3)
-    expect(bucket.index().looks.find(({ id }) => id === published.id)).toEqual(published)
+    const revision = bucket.remote.read(INDEX)!.generation
+    expect(() => push('farm-life', dir, temp(), bucket.remote, T2, { category })).toThrow(/not supported/)
+    expect(bucket.remote.read(INDEX)!.generation).toEqual(revision)
+    expect(readCollection('farm-life', dir).looks.map(x=>x.id)).toEqual([original!.id])
+    expect(bucket.index().looks).toEqual([original])
+    expect(existsSync(join(categoryDir,'publication.json'))).toBe(false)
   })
   it('reads each look the owner approved, and names a look by its outfit when it has no title', () => {
     const dir = universe(temp(), 'sky-city', [{ id: 'rider-one-street', outfit: 'street' }, { id: 'rider-one-pilot', outfit: 'pilot', title: 'Ship · Pilot suit' }])

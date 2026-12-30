@@ -1,3 +1,6 @@
+import {retiredRoute} from './retired-album-media.js'
+import {localComponents,readComponent} from './album-components.js'
+import { localAlbums, readRevision } from './album-registry.js'
 // Loopback-only gallery. Existing study files can still be opened through their private paths.
 import { createServer } from 'node:http'
 import { fork } from 'node:child_process'
@@ -10,6 +13,8 @@ import { fileForAsync, relocatedReviewRedirect, typeOf } from './gallery-lib.js'
 import { artTypes, mediaFileAsync, universes, type Mounts } from './gallery-data.js'
 import { farmPajamaImage, farmPajamaMediaPath } from './farm-pajama-style.js'
 import { galleryProfile } from './gallery-profile.js'
+import { publishedMedia } from './gallery-published-media.js'
+import { configureGalleryDocuments } from './gallery-documents.js'
 import { isArtCategory, supportsCategory } from './art-categories.js'
 
 const mounts: Mounts = { work: authoring, art: mirror, enemy: enemyMirror,
@@ -17,9 +22,7 @@ const mounts: Mounts = { work: authoring, art: mirror, enemy: enemyMirror,
   canonRoster: join(platformContent, 'authoring/neutral-roster/editions-v2.json') }
 const assets: Readonly<Record<string, string>> = {
   '/_gallery/style.css': fileURLToPath(new URL('./gallery.css', import.meta.url)),
-  '/_gallery/combat-sprite-player.mjs': fileURLToPath(new URL('./combat-sprite-player.mjs', import.meta.url)),
   '/_gallery/gallery.mjs': fileURLToPath(new URL('./gallery.mjs', import.meta.url)),
-  '/_gallery/portrait-pixels.mjs': fileURLToPath(new URL('../albums/portrait-pixels.mjs', import.meta.url)),
 }
 const oldLists = new Map<string, string>([['/index.html', '/'], ['/gallery/franchise-tiers', '/character-art'],
   ['/gallery/franchise-tiers/', '/character-art']])
@@ -32,6 +35,7 @@ for (const { slug } of universes) {
   }
 }
 const port = Number(process.env.PORT ?? 4323)
+configureGalleryDocuments(fileURLToPath(new URL('../.cache/gallery-documents/', import.meta.url)))
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid gallery port.')
 
 type RenderResult = string | null | undefined
@@ -99,6 +103,7 @@ createServer(async (req, res) => {
 
   try {
     const { pathname, searchParams } = new URL(req.url ?? '/', `http://127.0.0.1:${port}`)
+    if (retiredRoute(pathname, searchParams)) return send(410, 'text/plain; charset=utf-8', 'This collection has been retired.')
     const previous = /^\/gallery\/farm-life\/([^/]+)(?:\/([^/]+))?\/?$/.exec(pathname)
     if (previous && isArtCategory(previous[1]) && supportsCategory('farm-life', previous[1])) {
       const target = '/gallery/farm-life/characters' + (previous[2] ? '/' + previous[2] + '?view=' + previous[1] : '')
@@ -125,13 +130,20 @@ createServer(async (req, res) => {
       const file = await farmPajamaImage(authoring, kind)
       return file ? serve(file) : send(404, 'text/plain; charset=utf-8', 'Image not found')
     }
-    if (pathname.startsWith('/_gallery/media/')) {
+    const canonical = pathname.startsWith('/_gallery/album/')
+    const published = pathname.startsWith('/_gallery/published/')
+    if (canonical || published || pathname.startsWith('/_gallery/media/')) {
       const [, , , mount, ...parts] = pathname.split('/').map(decodeURIComponent)
       const root = mount && Object.hasOwn(mounts, mount) ? mounts[mount as keyof Mounts] : undefined
-      const file = root ? await mediaFileAsync(root, parts) : null
+      const revision = canonical && localAlbums(mounts.art)?.keys.get(pathname.slice('/_gallery/album/'.length))
+      const component = canonical && !revision && localComponents(mounts.art)?.keys.get(pathname.slice('/_gallery/album/'.length))
+      const file = canonical ? revision ? await readRevision(mounts.work, revision)
+        : component && await readComponent(mounts.work,component)
+        : published ? await publishedMedia(mounts, pathname.slice('/_gallery/published/'.length))
+        : root ? await mediaFileAsync(root, parts) : null
       if (!file) return send(404, 'text/plain; charset=utf-8', 'Image not found')
-      if (mount === 'work' && searchParams.get('profile') === '1' &&
-          ['uma-farm', 'uma-cyberpunk', 'farm-life', 'cyberpunk'].some(world => world === parts[0])) {
+      if (searchParams.get('profile') === '1' && (published || (canonical && revision && revision.form === 'base') || (mount === 'work' &&
+          ['uma-farm', 'uma-cyberpunk', 'farm-life', 'cyberpunk'].some(world => world === parts[0])))) {
         try {
           const { bytes, etag } = await galleryProfile(file)
           const headers = { 'Content-Type': 'image/webp', 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff', ETag: etag }

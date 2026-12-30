@@ -1,29 +1,16 @@
-/** Additional Farm collections, independent of the standard wardrobe and story scene set. */
-export const farmCategories = {
-  'character-sprites': { label: 'Character Sprites', kind: 'look' },
-  'duo-splash': { label: 'Duo Splash Art', kind: 'splash' },
-} as const
-
-export const cyberpunkCategories = {
-  'duo-splash': { label: 'Duo Splash Art', kind: 'splash' },
-  'combat-sprites': { label: 'Combat Sprites', kind: 'look' },
-} as const
-
-export const questCategories = { 'character-sprites': { label: 'Character Sprites', kind: 'look' } } as const
-
-export const artCategories = { ...farmCategories, ...cyberpunkCategories }
-export type ArtCategory = keyof typeof artCategories
-export function categoriesFor(universe: string): Partial<typeof artCategories> {
-  if (universe === 'farm-life') return farmCategories
-  if (universe === 'cyberpunk') return cyberpunkCategories
-  if (universe === 'high-fantasy') return questCategories
-  return {}
-}
+/** Historical values can occur in old receipts. Discovery and preparation expose no extra categories. */
+export type ArtCategory = 'duo-splash' | 'character-sprites' | 'combat-sprites'
+type Metadata = { label: string; kind: 'look' | 'splash' }
+export const farmCategories = {}
+export const cyberpunkCategories = {}
+export const questCategories = {}
+export const artCategories: Partial<Record<ArtCategory,Metadata>> = {}
+export function categoriesFor(_universe: string): Partial<typeof artCategories> {return {}}
 export function supportsCategory(universe: string, category: string) {
   return Object.hasOwn(categoriesFor(universe), category)
 }
 export function isArtCategory(value: unknown): value is ArtCategory {
-  return typeof value === 'string' && Object.hasOwn(artCategories, value)
+  return false
 }
 export const categoryFolder = (category: ArtCategory) => 'categories/' + category
 

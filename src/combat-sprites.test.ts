@@ -50,7 +50,7 @@ it('keeps exact fitted IDs and authored depth order, rejecting invalid bounds, u
   expect(() => parseSpriteBundle(repeatedRig)).toThrow(/duplicate IDs or rigs/)
 })
 
-it('plays an approved selected bundle in its Cyberpunk album and surfaces a damaged page without loading it', () => {
+it('blocks both intact and damaged bundles in the Cyberpunk album', () => {
   const work = mkdtempSync(join(tmpdir(), 'combat-sprite-gallery-'))
   folders.push(work)
   const bundle = bundleFixture()
@@ -67,14 +67,11 @@ it('plays an approved selected bundle in its Cyberpunk album and surfaces a dama
   put(root + '/v001/pages/base.png', png)
   put(root + '/v001/pages/pack.png', png)
   const album = () => galleryPage({ work, art: work, enemy: work }, '/gallery/cyberpunk/characters/synthetic-actor', new URLSearchParams('view=combat-sprites'))
-  expect(album()).toContain('data-sprite-version="v001"')
-  expect(album()).toContain('Rifle + Med')
-  expect(album()).toContain('/_gallery/media/work/cyberpunk/' + root + '/v001/pages/pack.png')
+  expect(album()).toBeNull()
   const corrupt = Buffer.from(png)
   corrupt[corrupt.length - 1] = corrupt[corrupt.length - 1]! ^ 1
   put(root + '/v001/pages/pack.png', corrupt)
-  expect(album()).toContain('Texture dimensions or hash mismatch')
-  expect(album()).not.toContain('id="combat-sprite-data"')
+  expect(album()).toBeNull()
 })
 
 it('keeps draft bundles and loose draft frames out of the character album', () => {
@@ -93,9 +90,7 @@ it('keeps draft bundles and loose draft frames out of the character album', () =
   put(root + '/v001/manifest.json', { fullBodyAssets: [{ id: 'draft-preview', image: 'preview.png', ownerApproved: false }] })
   const result = galleryPage({ work, art: work, enemy: work }, '/gallery/cyberpunk/characters/synthetic-actor',
     new URLSearchParams('view=combat-sprites&draft=true'))
-  expect(result).not.toContain('data-sprite-version')
-  expect(result).not.toContain('id="combat-sprite-data"')
-  expect(result).not.toContain('/preview.png')
+  expect(result).toBeNull()
 })
 
 it('retains campaign composition metadata and rejects unsafe damage/effect bindings', () => {
@@ -122,7 +117,7 @@ it('retains campaign composition metadata and rejects unsafe damage/effect bindi
   expect(() => parseSpriteBundle(invalid)).toThrow(/grip and mount/)
 })
 
-it('accepts exact owner approval without rewriting exports and hides any mismatched approval', () => {
+it('keeps exports untouched and blocks sprite links regardless of approval', () => {
   const work = mkdtempSync(join(tmpdir(), 'combat-sprite-exact-approval-'))
   folders.push(work)
   const root = 'categories/combat-sprites/characters/synthetic-actor'
@@ -145,17 +140,17 @@ it('accepts exact owner approval without rewriting exports and hides any mismatc
     hashes: { 'bundle.json': digest(manifest), 'asset-placements.json': digest(placements),
       'pages/base.png': sha256, 'pages/pack.png': sha256 } }
   const album = () => galleryPage({ work, art: work, enemy: work }, '/gallery/cyberpunk/characters/synthetic-actor', new URLSearchParams('view=combat-sprites'))
-  expect(album()).not.toContain('id="combat-sprite-data"')
+  expect(album()).toBeNull()
   put(versionRoot + '/approval.json', approval)
-  expect(album()).toContain('Approved bundle · v001')
+  expect(album()).toBeNull()
   expect(readFileSync(join(work, 'cyberpunk', versionRoot, 'bundle.json'))).toEqual(manifest)
   for (const key of Object.keys(approval.hashes)) {
     put(versionRoot + '/approval.json', { ...approval, hashes: { ...approval.hashes, [key]: '0'.repeat(64) } })
-    expect(album()).not.toContain('id="combat-sprite-data"')
+    expect(album()).toBeNull()
   }
   put(versionRoot + '/approval.json', { ...approval, version: 'v002' })
-  expect(album()).not.toContain('id="combat-sprite-data"')
+  expect(album()).toBeNull()
   put(versionRoot + '/approval.json', approval)
   put(versionRoot + '/asset-placements.json', Buffer.from('{"changed":true}'))
-  expect(album()).not.toContain('id="combat-sprite-data"')
+  expect(album()).toBeNull()
 })

@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { authoring, content } from '../paths.mjs'
 import { enemyMirror } from '../src/lib.js'
-import { approvedFarmWardrobePng, assertApprovedOutfitTrial, farmReviewBoard, farmReviewVariant, outfitPngPin, verifyOutfitPng } from '../src/farm-outfit-references.js'
+import { approvedFarmWardrobePng, selectedFarmBase, assertApprovedOutfitTrial, farmReviewBoard, farmReviewVariant, outfitPngPin, verifyOutfitPng } from '../src/farm-outfit-references.js'
 import { franchiseBoardIds } from '../src/franchise-tiers.js'
 import { franchiseGalleryBoards, library, universes } from '../src/gallery-data.js'
 import { mirror } from '../src/lib.js'
@@ -159,12 +159,12 @@ Boards: ${franchiseBoardIds.map(farmReviewBoard).join(', ')}`
   if (splash) {
     const [scene, current] = await Promise.all([loadSplash(outfit), approvedFarmWardrobePng(mounts, content, member, outfit)])
     if (outfit === 'wedding') {
-      if (!current || current.approvedSha256 !== current.sha256) throw new Error('Select an exact owner-approved Wedding outfit before splash authoring.')
+      if (!current || !selectedFarmBase(current)) throw new Error('Select an exact owner-approved Wedding outfit before splash authoring.')
       const acting = await weddingActing(member.folder, current)
       return print({ ...rank, ...scene, ...acting, wardrobe: { ...current, source: 'character-album' },
         ...('fittedBase' in acting ? { authoringInputs: [acting.fittedBase, acting.finishedPortrait, scene.compositionReference] } : {}) })
     }
-    const registered = current?.variantId === rank.variantId && current.approvedSha256 === current.sha256
+    const registered = current && (current.publishedSha256 || current.variantId === rank.variantId) && selectedFarmBase(current)
     if (!registered && farmReviewBoard(rank.board) === farmReviewBoard(source.board) && rank.actorId === style.actorId) {
       const { pattern } = await verify(style)
       return print({ ...rank, ...scene, wardrobe: { ...pattern, variantId: style.variantId, source: 'registered-anchor' } })

@@ -1,4 +1,6 @@
-# Duo Splash Art
+# Duo Splash Art (retired)
+
+This historical study is closed. The [current album workflow](workflows/local-albums.md) supersedes the commands and selection instructions below. Preserve existing source files and technical provenance.
 
 The local Gallery uses the existing ranked cast and authored pair assignments. Run `pnpm duos --all` to prepare the
 private workspace, or choose `farm-life` or `cyberpunk`. `--dry-run` lists the number of metadata changes; `--check`

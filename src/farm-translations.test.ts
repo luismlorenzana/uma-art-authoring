@@ -58,7 +58,8 @@ test('shows a guest franchise character’s original references and validates th
   expect(pending).toContain('<strong>Spring</strong>')
   expect(pending).toContain('Original references')
 
-  const routes = ['expressions', 'splash-art', 'sprites'].map(section =>
+  expect(render('/character-art/uma-farm/gen/fern-guide/sprites')).toBeNull()
+  const routes = ['expressions', 'splash-art'].map(section =>
     `/character-art/uma-farm/gen/fern-guide/${section}`)
   for (const route of routes) {
     expect(render(route)).toContain('Approve a Farm baseline in Base Art')
@@ -88,5 +89,5 @@ test('shows a guest franchise character’s original references and validates th
   expect(render(routes[0]!)).toContain('Approve a Farm baseline in Base Art')
   expect(render(routes[0]!)).not.toContain(`${folder}/v002/spring.png`)
 
-  expect(render('/character-art/uma-farm/uma/orchard-runner/sprites')).not.toContain('Approve a Farm baseline')
+  expect(render('/character-art/uma-farm/uma/orchard-runner/sprites')).toBeNull()
 })

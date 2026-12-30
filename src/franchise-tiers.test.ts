@@ -50,7 +50,10 @@ test('uses the installed Farm board labels, positions and legacy Uma URL', () =>
     expect(page('/gallery/farm-life/characters')).toContain('<h2>Tier 2</h2>')
     expect(page('/gallery/farm-life/characters')).toContain('Spot 4')
     expect(page('/character-art/uma-farm/gen')).toContain('/character-art/uma-farm/gen/fixture-guest')
-    expect(page('/character-art/uma-farm/gen/fixture-guest')).toContain('/character-art/uma-farm/gen/fixture-guest/sprites')
+    const member = page('/character-art/uma-farm/gen/fixture-guest')
+    expect(member).toContain('/gen/fixture-guest/expressions')
+    expect(member).not.toContain('/sprites')
+    expect(page('/character-art/uma-farm/gen/fixture-guest/sprites')).toBeNull()
   } finally { rmSync(work, { recursive: true, force: true }) }
 })
 

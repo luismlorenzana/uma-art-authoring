@@ -1,3 +1,5 @@
+import { retiredRole, retiredRoute } from './retired-album-media.js'
+import { localAlbums } from './album-registry.js'
 import { existsSync } from 'node:fs'
 import { rosterPath, workspaceFileParts } from './workspace-layout.mjs'
 import { farmBaseArtSlot, farmPajamaOutfit, farmTransformationBases, retiredFarmAlbumArt, retiredFarmAlbumOutfit } from './farm-base-art.mjs'
@@ -8,9 +10,12 @@ import { franchiseBoardIds, franchiseTierBoards } from './franchise-tiers.js'
 import { readdirSync, readFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { encode, keyOf, pngSize, write } from './lib.js'
-import { categoryFolder, artCategories, isArtCategory, type ArtCategory } from './art-categories.js'
+import { categoryFolder, isArtCategory, type ArtCategory } from './art-categories.js'
 import { contained, realFile, realFileAsync } from './gallery-lib.js'
 import { galleryDocument } from './gallery-documents.js'
+import { baseCatalog, publishedURL, type PublishedBase } from './gallery-published.js'
+import { albumLabel, legacyAddress } from './album-selection.js'
+import { ART_UNIVERSES } from './art-taxonomy.js'
 import { localReference } from './original-references.js'
 import { digest, hash, normalSourceFile } from './private-art.js'
 import { approvedFarmTranslationBase } from './farm-sections.js'
@@ -25,8 +30,6 @@ export const universes = [
 
 export const artTypes = {
   characters: { singular: 'Character', label: 'Characters', folder: ['characters'] },
-  'character-sprites': { singular: 'Character', label: artCategories['character-sprites'].label, folder: ['categories', 'character-sprites'] },
-  'combat-sprites': { singular: 'Character', label: artCategories['combat-sprites'].label, folder: ['categories', 'combat-sprites'] },
 } as const
 
 export type Universe = typeof universes[number]
@@ -50,6 +53,9 @@ export interface Entry {
 }
 
 export interface Work {
+  albumId?: string
+  albumSlot?: string
+  albumSection?: string
   label: string
   url: string
   status: 'Approved' | 'In progress' | 'Published'
@@ -59,6 +65,7 @@ export interface Work {
   baseArtGroup?: 'date' | 'combat'
   alternatives?: Pick<Work, 'url' | 'status'>[]
   frame?: { width: number; height: number; scale: number; x: number; y: number }
+  publishedBase?: PublishedBase
   wardrobeSelection?: {
     assetId: string
     sha256: string
@@ -99,6 +106,7 @@ const questBaseArtNames = new Map([
   ['winter', 'Winter'],
   ['sleepwear', 'Pajamas'],
   ['work-outfit', 'Mining Work'],
+  ['day-out', 'Day Out'],
   ['night-ball', 'Night Ball'],
   ['knight-armor', 'Knight Armor'],
   ['knight-armor-arcane-wings', 'Knight Awakened'],
@@ -125,6 +133,7 @@ function children(path: string) {
 
 function mediaTarget(base: string, parts: string[]): string | null {
   if (!parts.length || parts.some((part) => !part || part.startsWith('.') || /[/\\:\0]/.test(part))) return null
+  if (retiredRoute(parts.map(encodeURIComponent).join("/"), new URLSearchParams())) return null
   const allowed = workspaceFileParts(base, parts)
   if (!allowed) return null
   const target = resolve(base, ...allowed)
@@ -152,12 +161,9 @@ function image(mounts: Mounts, location: Location, file: unknown, verify = true)
 }
 
 export function categoryEntry(mounts: Mounts, universe: Universe, entry: Entry, category: ArtCategory): Entry {
+  if(retiredRole(category))throw Error('Album category retired')
   const root = rosterPath(mounts.work, universe.slug)
-  if (universe.slug === 'high-fantasy' && category === 'character-sprites' && entry.identity &&
-      (entry.folder === join(root, questCharacterFolder(entry.identity)) || entry.folder === join(root, actorAlbumFolder(entry.identity)))) {
-    return { ...entry, referenceFolder: entry.folder, folder: join(entry.folder, 'character-sprites') }
-  }
-  if (entry.identity && entry.folder === join(root, actorAlbumFolder(entry.identity)) && category !== 'duo-splash') {
+  if (entry.identity && entry.folder === join(root, actorAlbumFolder(entry.identity))) {
     return { ...entry, referenceFolder: entry.folder, folder: join(entry.folder, categoryFolder(category)) }
   }
   const folder = join(root, categoryFolder(category), 'characters', entry.id)
@@ -277,12 +283,24 @@ export function farmTranslationBaseline(mounts: Mounts, entry: Entry) {
   } catch { return undefined }
 }
 
-/** Parent references are kept separate from authored expression/splash/sprite outputs. */
-export function albumInputReferences(mounts: Mounts, folder: string): Work[] {
+/** Parent references are kept separate from authored splash selections. */
+export function albumInputReferences(mounts: Mounts, folder: string, subject?:string): Work[] {
   const inputs = doc(join(folder, 'inputs.json'))
   if (inputs.kind !== 'quest-album-inputs' || inputs.schemaVersion !== 1 || inputs.status !== 'approved-quest-base-ready') return []
   return rows(inputs.bases).flatMap(base => {
-    const url = image(mounts, { mount: 'work', dir: folder }, base.image)
+    const saved = image(mounts, { mount: 'work', dir: folder }, base.image, false)
+    const active = subject && saved ? localAlbums(mounts.art) : undefined
+    const alias = active && subject && active.reference(saved,'uma-quest',subject)
+    let url = alias && alias !== saved ? alias : image(mounts, { mount: 'work', dir: folder }, base.image)
+    if (active && subject && url && url === saved) {
+      // Retained input copies can only point at a unique, byte-identical standing revision of this actor.
+      const source = mediaFile(mounts.work, url.split('/').slice(4).map(decodeURIComponent))
+      if (source) {
+        const hash = digest(readFileSync(source))
+        const matches = active.actors.get('uma-quest_'+subject)?.filter(x => x.form==='base' && x.outputDigest===hash)
+        if (matches?.length===1) url = '/_gallery/album/'+matches[0]!.objectKey
+      }
+    }
     return url ? [{ label: title(str(base.outfit) || str(base.id)), url, status: 'Approved' as const }] : []
   })
 }
@@ -385,6 +403,7 @@ export function franchiseReference(mounts: Mounts, file: string, release: string
 }
 
 export function entries(mounts: Mounts, universe: Universe, type: ArtType, category?: ArtCategory): Entry[] {
+  if(retiredRole(type) || (category&&retiredRole(category)))return []
   let result = rawEntries(mounts, universe, type, category)
   if (!category && type === 'characters' && universe.slug !== 'farm-life' && mounts.rankerPlan) {
     const uma = franchiseTierBoards(doc(mounts.rankerPlan)).boards.find(board => board.id === 'uma')
@@ -446,8 +465,29 @@ function approvedBaseArtNumber(look: Row) {
 export function library(mounts: Mounts, universe: Universe, type: ArtType, selectedCategory?: ArtCategory, deferMedia = false) {
   const root = rosterPath(mounts.work, universe.slug)
   const approvedWardrobeOnly = universe.slug === 'cyberpunk' &&
-    ((type === 'characters' && !selectedCategory) || selectedCategory === 'combat-sprites')
+    type === 'characters' && !selectedCategory
   const category = selectedCategory ?? (isArtCategory(type) ? type : undefined)
+  const retiredCollection = type !== 'characters' || category !== undefined
+  const catalog = type === 'characters' && !category ? baseCatalog(mounts.art, universe.slug) : undefined
+  const albumGame = ART_UNIVERSES.find(item => item.legacy === universe.slug)?.id
+  function publishedBases(entry: Entry): Work[] | undefined {
+    const id = entry.canonId ?? entry.identity ?? entry.id
+    if (!/^soul-[a-f0-9-]{36}$/.test(id) || !isOfficialTier(entry.tier)) return
+    const selected = albumGame && localAlbums(mounts.art)?.looks(albumGame, id, 'base')
+    if (selected) return selected.map(item => ({ ...item, baseArtNumber: catalog?.albums[id]?.find(look => look.outfit === item.outfit)?.number }))
+    if (!catalog) return mounts.canonRoster ? [] : undefined
+    return (catalog.albums[id] ?? []).map(look => {
+      const outfit = look.outfit?.replaceAll(' ', '-')
+      const farm = universe.slug === 'farm-life' && outfit ? farmBaseArtSlot(outfit) : undefined
+      const number = look.number ?? farm?.number
+      const name = universe.slug === 'cyberpunk' && number ? cyberpunkNumberedBaseArtNames.get(number)
+        : universe.slug === 'high-fantasy' && outfit ? questBaseArtNames.get(outfit) : farm?.label
+      const game = ART_UNIVERSES.find(item => item.legacy === universe.slug)?.id
+      const address = game && outfit && legacyAddress(game, id, outfit, 'base')
+      return { url: publishedURL(look), status: 'Published', outfit, baseArtNumber: number,
+        label: address ? albumLabel(address) : name ?? (outfit ? title(outfit) : look.title) }
+    })
+  }
   const springRoster = usesFarmSpringBase(mounts, universe)
   const published = { mount: 'art' as const, dir: join(mounts.art, 'universes', universe.slug) }
   let live: Row[] | undefined
@@ -461,7 +501,15 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
   function files(entry: Entry, splash = false, { limit = Infinity, verify = true, wardrobe }: {
     limit?: number; verify?: boolean; wardrobe?: { outfit: string; dir: string; manifest: Row }
   } = {}): Work[] {
-    if (category) splash = artCategories[category].kind === 'splash'
+    if (retiredCollection) return []
+    if (type === 'characters' && splash && !category && !wardrobe && albumGame) {
+      const selected = localAlbums(mounts.art)?.looks(albumGame, entry.canonId ?? entry.identity ?? entry.id, 'splash')
+      if (selected) return selected.slice(0, limit)
+    }
+    if (!category && !splash && !wardrobe) {
+      const published = publishedBases(entry)
+      if (published) return published
+    }
     const farmBaseArt = universe.slug === 'farm-life' && !splash && !category
     const questBaseArt = universe.slug === 'high-fantasy' && !splash && !category
     const picked = new Map<string, Work>()
@@ -497,24 +545,8 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
       const number = farmSlot?.number ?? baseArtNumber
       const baseArtGroup = questBaseArt && (look.baseArtGroup === 'date' || look.baseArtGroup === 'combat')
         ? look.baseArtGroup : undefined
-      let wardrobeSelection: Work['wardrobeSelection']
-      if (wardrobe && location.mount === 'work') {
-        const approval = row(look.approval)
-        const { outfit } = wardrobe
-        const seasonal = outfit === 'spring' || outfit === 'summer' || outfit === 'fall'
-        const outfitStyle = outfit === 'winter' ? look.winterStyle
-          : outfit === 'farm-work' ? look.farmWorkStyle
-          : outfit === farmPajamaOutfit ? look.pajamaStyle
-          : outfit === 'wedding' ? look.weddingStyle
-          : farmTransformationBases.some(base => base.outfit === outfit) ? look.magicalTransformationStyle : undefined
-        const style = row(seasonal ? look[`${outfit}Style`] : outfitStyle ?? look.gardenPartyStyle)
-        wardrobeSelection = {
-          assetId: str(look.id), sha256: hash,
-          approvedSha256: approval.status === 'approved' && approval.by === 'owner'
-            ? str(approval.imageSha256 || approval.sha256) : '',
-          variantId: str(style.variantId), fitSha256: str(style.fitSha256),
-        }
-      }
+      const wardrobeSelection = wardrobe && location.mount === 'work'
+        ? wardrobeMetadata(look, wardrobe.outfit, hash) : undefined
       picked.set(verify ? slotKey : url, {
         label: prefix ? prefix + ' · ' + label : label,
         url, status, ...(look.baseline === true ? { baseline: true } : {}),
@@ -594,8 +626,29 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
       (a.baseArtNumber ?? Number.MAX_SAFE_INTEGER) - (b.baseArtNumber ?? Number.MAX_SAFE_INTEGER)) : works
   }
 
+  function wardrobeMetadata(look: Row, outfit: string, hash: string) {
+    const approval = row(look.approval)
+    const seasonal = outfit === 'spring' || outfit === 'summer' || outfit === 'fall'
+    const outfitStyle = outfit === 'winter' ? look.winterStyle
+      : outfit === 'farm-work' ? look.farmWorkStyle
+      : outfit === farmPajamaOutfit ? look.pajamaStyle
+      : outfit === 'wedding' ? look.weddingStyle
+      : farmTransformationBases.some(base => base.outfit === outfit) ? look.magicalTransformationStyle : undefined
+    const style = row(seasonal ? look[`${outfit}Style`] : outfitStyle ?? look.gardenPartyStyle)
+    return {
+      assetId: str(look.id), sha256: hash,
+      approvedSha256: approval.status === 'approved' && approval.by === 'owner'
+        ? str(approval.imageSha256 || approval.sha256) : '',
+      variantId: str(style.variantId), fitSha256: str(style.fitSha256),
+    }
+  }
+
   async function wardrobeLook(entry: Entry, outfit: string): Promise<Work | undefined> {
-    if (universe.slug === 'farm-life' && retiredFarmAlbumOutfit(outfit)) return
+    const published = publishedBases(entry)
+    const address = albumGame && legacyAddress(albumGame, entry.canonId ?? entry.identity ?? entry.id, outfit, 'base')
+    const selected = published?.find(work => work.albumSlot && address ? work.albumSlot === address.slot : work.outfit === outfit)
+    if (published && !selected) return
+    if (!selected && universe.slug === 'farm-life' && retiredFarmAlbumOutfit(outfit)) return
     async function read(file: string): Promise<Row> {
       const normalFile = await realFileAsync(root, file)
       try { return normalFile ? row(JSON.parse((await readFile(normalFile, 'utf8')).replace(/^\uFEFF/, ''))) : {} }
@@ -604,6 +657,23 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
     const version = str((await read(join(entry.folder, 'active-study.json'))).activeVersion)
     const dir = /^v\d+$/.test(version) ? join(entry.folder, version) : entry.folder
     const manifest = dir === entry.folder ? {} : await read(join(dir, 'manifest.json'))
+    if (selected) {
+      const id = entry.canonId ?? entry.identity ?? entry.id
+      const revision = selected.url.startsWith('/_gallery/album/') && localAlbums(mounts.art)?.keys.get(selected.url.slice('/_gallery/album/'.length))
+      const base = revision ? {path:revision.objectKey,sha256:revision.outputDigest,title:selected.label,outfit,number:selected.baseArtNumber} : catalog?.albums[id]?.find(item => publishedURL(item) === selected.url)
+      if (!base || !hash(base.sha256)) return
+      // The catalog selects the image. Study metadata is optional and belongs only to that exact image.
+      const matches = (look: Row) => look.sha256 === base.sha256 && (look.outfit === outfit ||
+        (revision && look.outfit === revision.legacyOutfit)) &&
+        (look.unitId === undefined || look.unitId === id)
+      let asset = rows(manifest.fullBodyAssets).find(matches)
+      if (!asset) {
+        const shared = await read(join(approvedDir, 'manifest.json'))
+        asset = rows(shared.assets).find(look => look.unitId === id && matches(look))
+      }
+      const metadata = wardrobeMetadata(asset ?? {}, revision ? revision.legacyOutfit : outfit, base.sha256)
+      return { ...selected, publishedBase: base, wardrobeSelection: metadata }
+    }
     const candidates = files(entry, false, { verify: false, wardrobe: { outfit, dir, manifest } })
     for (const candidate of candidates) {
       const [, , , mount, ...parts] = candidate.url.split('/').map(decodeURIComponent)
@@ -613,6 +683,11 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
   }
 
   function baseProfile(entry: Entry) {
+    const published = publishedBases(entry)
+    if (published) {
+      const spring = published.find(work => work.outfit === 'spring' || work.baseArtNumber === 1) ?? published[0]
+      return spring ? spring.url + '?profile=1' : ''
+    }
     if (category || universe.slug === 'high-fantasy') return ''
     const outfit = universe.slug === 'farm-life' ? 'spring' : 'outdoors'
     const active = realFile(root, join(entry.folder, 'active-study.json'))
@@ -638,99 +713,7 @@ export function library(mounts: Mounts, universe: Universe, type: ArtType, selec
     return albumImage({ mount: 'work', dir: folder }, ref?.file)
   }
 
-  function portraits(entry: Entry): Portrait[] {
-    const sharedDir = join(root, 'dialogue-portraits')
-    const shared = doc(join(sharedDir, 'manifest.json'))
-    const sets = new Map<string, Portrait>()
-    const belongs = (record: Row) => match(record, entry)
-    const retiredPortrait = (outfit: string) => universe.slug === 'cyberpunk' ? retiredCyberpunkOutfit(outfit)
-      : universe.slug === 'farm-life' && (retiredPajamaOutfit(outfit) || retiredFarmAlbumOutfit(outfit))
-    const sharedAssets = rows(shared.assets).filter(belongs)
-    const approvedShared = universe.slug === 'cyberpunk' ? sharedAssets.filter(asset =>
-      asset.neutralOwnerApproved === true || row(asset.approval).status === 'approved') : []
-    const findFace = (index: Row, output: Row, mood: string, outfit: string) => {
-      if (str(output.face)) return output.face
-      const candidates = rows(index.faces).filter(face => face.expression === mood && belongs(face))
-      const scoped = candidates.filter(face => Array.isArray(face.outfitScope) && face.outfitScope.includes(outfit))
-      const applicable = scoped.length ? scoped : candidates.filter(face => face.outfitScope === undefined)
-      const pin = str(output.faceSha256)
-      if (!pin) return applicable.length === 1 ? applicable[0]?.file : undefined
-      const pinned = applicable.filter(face => face.sha256 === pin)
-      if (pinned.length) return pinned.length === 1 ? pinned[0]?.file : undefined
-      return applicable.length === 1 && !str(applicable[0]?.sha256) ? applicable[0]?.file : undefined
-    }
-    const at = (v: unknown) => {
-      const p = row(v)
-      return typeof p.x === 'number' && typeof p.y === 'number' && Number.isInteger(p.x) && Number.isInteger(p.y)
-        ? { x: p.x, y: p.y } : undefined
-    }
-    const add = (dir: string, record: Row, index: Row) => {
-      const label = str(record.outfit)
-      const location = { mount: 'work' as const, dir }
-      if (!label || sets.has(label) || retiredPortrait(label)) return
-      const originalBase = albumImage(location, record.base)
-      if (!originalBase) return
-      const album = row(record.album)
-      const reviewed = row(album.approval).status === 'approved' ? rows(album.outputs) : []
-      const revision = new Map(reviewed.map((output) => [output.expression, albumImage(location, output.image)]))
-      const base = revision.get('neutral') ?? originalBase
-      const states = rows(record.outputs).flatMap((output) => {
-        const mood = str(output.expression)
-        if (!mood || mood === 'neutral') return []
-        const revised = revision.get(mood)
-        if (revised) return [{ label: title(mood), image: revised }]
-        const composed = albumImage(location, output.image)
-        if (output.delivery === 'portrait') return composed ? [{ label: title(mood), image: composed }] : []
-        const face = albumImage(location, findFace(index, output, mood, label))
-        const position = at(output.position) ?? at(record.position)
-        return composed || (face && position)
-          ? [{ label: title(mood), image: composed, base: originalBase === base ? undefined : originalBase, face, at: position,
-              ...(output.delivery === 'tile' ? { sourceOver: true } : {}) }] : []
-      })
-      sets.set(label, { label: title(label), base, states: [{ label: 'Neutral', image: base }, ...states] })
-    }
-    if (universe.slug === 'high-fantasy' || universe.slug === 'farm-life') {
-      const section = study(join(entry.folder, 'dialogue-portraits'))
-      for (const record of rows(section.manifest.assets)) add(section.dir, record, section.manifest)
-    }
-    // Approved dialogue sets lead the album. A selected study can still supply other outfits.
-    for (const record of approvedShared) add(sharedDir, record, shared)
-    const active = study(entry.folder, approvedShared.length === 0)
-    for (const record of rows(active.manifest.assets)) add(active.dir, record, active.manifest)
-    for (const record of sharedAssets) add(sharedDir, record, shared)
-    if (type === 'characters' && !springRoster) {
-      const location = { mount: 'art' as const, dir: join(published.dir, 'portraits') }
-      const index = doc(join(location.dir, 'index.json'))
-      const faces = new Map(rows(index.faces).map((face) => [face.id, face]))
-      const replacements = new Map(rows(index.portraits).map((portrait) => [portrait.id, portrait]))
-      // The index keys her by her folder when she was published, which can predate the roster's key (an apostrophe
-      // once spelled out, say), so she is hers by that key or by her name, the rule her looks already follow.
-      const hers = new Set([entry.key, ...rows(index.characters)
-        .filter((c) => keyOf(str(c.name)) === entry.key).map((c) => str(c.id)).filter(Boolean)])
-      const states = rows(index.states).filter((state) => hers.has(str(state.character)))
-      for (const record of rows(index.bases).filter((asset) => hers.has(str(asset.character)))) {
-        const outfit = str(record.outfit)
-        if (retiredPortrait(outfit)) continue
-        const base = image(mounts, location, record.path)
-        if (!outfit || !base || sets.has(outfit)) continue
-        const variants = states.filter((state) => state.base === record.id && state.expression !== 'neutral').flatMap<PortraitState>((state) => {
-          if (str(state.portrait)) {
-            const replacement = replacements.get(state.portrait)
-            const composed = replacement?.outfit === outfit && replacement.character === state.character &&
-              replacement.expression === state.expression && state.baseSha256 === record.sha256 &&
-              replacement.sha256 === state.approvedSha256 ? image(mounts, location, replacement.path) : undefined
-            return composed ? [{ label: title(str(state.expression)), image: composed }] : []
-          }
-          const face = image(mounts, location, faces.get(state.face)?.path)
-          const position = at(state.at)
-          return face && position ? [{ label: title(str(state.expression)), face, at: position,
-            ...(state.delivery === 'tile' ? { sourceOver: true } : {}) }] : []
-        })
-        sets.set(outfit, { label: title(outfit), base, states: [{ label: 'Neutral', image: base }, ...variants] })
-      }
-    }
-    return [...sets.values()]
-  }
+  function portraits(_entry: Entry): Portrait[] { return [] }
 
   return { files: (entry: Entry, splash = false) => files(entry, splash),
     wardrobeLook,

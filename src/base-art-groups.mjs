@@ -12,18 +12,19 @@ export const retiredCyberpunkBaseArt = art => art.baseArtNumber === 6 ||
   retiredCyberpunkOutfit(art.outfit) || retiredCyberpunkOutfit(art.look)
 
 const outfitOrder = {
-  'farm-life': [seasons, [farmPajamaOutfit, 'swimsuit', 'farm-work', 'garden-party'], farmTransformationBases.map(base => base.outfit)],
-  cyberpunk: [[1, 7, 8, 9], [4, 10, 11, 2], [5, 12]],
-  'high-fantasy': [seasons, ['sleepwear', 'swimwear', 'work-outfit', 'night-ball'], ['knight-armor', 'knight-armor-arcane-wings']],
+  'farm-life': [seasons, [farmPajamaOutfit, 'swimsuit', 'farm-work', 'garden-party', 'night-out'], farmTransformationBases.map(base => base.outfit)],
+  cyberpunk: [[1, 7, 8, 9], [4, 10, 11, 13, 2], [5, 12]],
+  'high-fantasy': [seasons, ['sleepwear', 'swimwear', 'work-outfit', 'day-out', 'night-ball'], ['knight-armor', 'knight-armor-arcane-wings']],
 }
 const cyberpunkLegacyNumbers = new Map([
   ['outdoors', 1], ['biker', 2], ['pajama', 4],
   ['armor', 5], ['space-body-armor', 5], ['full-combat-armor', 5],
   ['summer-outdoors', 7], ['fall-outdoors', 8], ['winter-outdoors', 9],
   ['swimsuit', 10], ['mechanic-work', 11], ['armored-awakened', 12],
+  ['garden-party', 13],
 ])
 
-/** @typedef {{outfit?: string, baseArtNumber?: number, baseArtGroup?: string, group?: string}} BaseArtLook */
+/** @typedef {{albumSection?: string, outfit?: string, baseArtNumber?: number, baseArtGroup?: string, group?: string}} BaseArtLook */
 
 /**
  * @template {BaseArtLook} T
@@ -31,6 +32,11 @@ const cyberpunkLegacyNumbers = new Map([
  * @param {readonly T[]} looks
  */
 export function baseArtGroups(universe, looks) {
+  if (looks.length && looks.every(look => look.albumSection)) {
+    return Object.entries({ seasonal: 'Seasonal Outfits', date: 'Date Outfits', combat: 'Combat', other: 'Other Base Art' })
+      .map(([key,title]) => ({ title, works: looks.filter(look => look.albumSection === key) }))
+      .filter(group => group.works.length)
+  }
   const [seasonSlots, dateSlots, combatSlots] = outfitOrder[universe]
   const visible = universe === 'cyberpunk' ? looks.filter(look => !retiredCyberpunkBaseArt(look)) : looks
   /** @param {BaseArtLook} look */

@@ -54,6 +54,9 @@ describe('the derived art retirement inventory', () => {
       refused: [], order: ['base', 'old-one', 'old-duo', 'new-one'],
     }
     const before = planPush(collection, null, '2026-01-02').index
+    expect(before.looks.some(look => look.category === 'duo-splash')).toBe(false)
+    const old = before.looks.find(look => look.id === 'old-one')!
+    before.looks.push({ ...old, id:'old-duo',category:'duo-splash' })
     const next = planPush(collection, before, '2026-01-03', undefined, new Set(), splashes)
     expect(next.withdrawn).toEqual(['old-duo', 'old-one'])
     expect(next.index.looks.map(look => look.id)).toEqual(['base', 'new-one'])
@@ -66,7 +69,7 @@ describe('the derived art retirement inventory', () => {
     expect(scoped.upload).toEqual([])
   })
 
-  it('withdraws old sprites while preserving current sprites, Base Art and splash rows across a scoped publish', () => {
+  it('blocks all local sheets and paired scenes and preserves the scoped retirement mechanism for remote digests', () => {
     const { sprites } = parseDerivedRetirements(source(), 'farm-life')
     const look = (id: string, sha256: string, category?: 'character-sprites') => ({
       id, sha256, character: 'Fixture', outfit: 'spring', title: 'Fixture', image: id + '.png', file: id + '.png',
@@ -79,6 +82,12 @@ describe('the derived art retirement inventory', () => {
       refused: [], order: ['old-sprite', 'new-sprite', 'base', 'splash'],
     }
     const before = planPush(collection, null, '2026-01-02').index
+    expect(before.looks.map(item => item.id)).toEqual(['base'])
+    const base = before.looks[0]!
+    // A remote catalog can still carry selections made before retirement.
+    before.looks.unshift({ ...base, id:'old-sprite',category:'character-sprites' },
+      { ...base, id:'new-sprite',sha256:newHash,category:'character-sprites' })
+    before.looks.push({ ...base, id:'splash',kind:'splash',category:'duo-splash' })
     const next = planPush(collection, before, '2026-01-03', item => item.category === 'character-sprites', sprites)
     expect(next.withdrawn).toEqual(['old-sprite'])
     expect(next.index.looks.map(item => item.id)).toEqual(['new-sprite', 'base', 'splash'])

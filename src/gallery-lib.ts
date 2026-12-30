@@ -1,3 +1,4 @@
+import {retiredRoute} from './retired-album-media.js'
 import { realpath, realpathSync, statSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
@@ -35,7 +36,7 @@ function requestParts(urlPath: string): string[] | null {
 
 function fileTarget(base: string, urlPath: string): string | null {
   const parts = requestParts(urlPath)
-  if (!parts || ownerPrivatePath(parts.join('/'))) return null
+  if (!parts || ownerPrivatePath(parts.join('/')) || retiredRoute(urlPath,new URLSearchParams())) return null
   const root = resolve(base), allowed = workspaceFileParts(root, parts)
   if (!allowed) return null
   const file = resolve(root, ...allowed)
@@ -45,7 +46,7 @@ function fileTarget(base: string, urlPath: string): string | null {
 /** Redirect migrated review pages so their relative links resolve at the new album depth. */
 export async function relocatedReviewRedirect(base: string, urlPath: string) {
   const parts = requestParts(urlPath)
-  if (!parts || !parts.at(-1)?.endsWith('.html') || ownerPrivatePath(parts.join('/'))) return null
+  if (!parts || !parts.at(-1)?.endsWith('.html') || ownerPrivatePath(parts.join('/')) || retiredRoute(urlPath,new URLSearchParams())) return null
   const quest = parts[0] === 'high-fantasy' || parts[0] === 'uma-quest'
   const mapped = workspaceFileParts(resolve(base), parts)
   if (!mapped || parts.join('/') === mapped.join('/')) return null
@@ -57,7 +58,7 @@ export async function relocatedReviewRedirect(base: string, urlPath: string) {
 }
 
 function allowedGalleryPath(base: string, file: string) {
-  return !ownerPrivatePath(file) && !/^(?:cyberpunk|uma-cyberpunk[/\\](?:archive[/\\])?roster)(?:[/\\][^/\\]+)*[/\\]categories[/\\]weapons(?:[/\\]|$)/i.test(relative(base, file))
+  return !ownerPrivatePath(file) && !retiredRoute(relative(base,file),new URLSearchParams()) && !/^(?:cyberpunk|uma-cyberpunk[/\\](?:archive[/\\])?roster)(?:[/\\][^/\\]+)*[/\\]categories[/\\]weapons(?:[/\\]|$)/i.test(relative(base, file))
 }
 
 export function realFile(base: string, file: string): string | null {

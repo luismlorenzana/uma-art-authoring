@@ -7,6 +7,7 @@ import { entries, franchiseGalleryBoards, library, mediaFile, mediaFileAsync, un
 import { galleryPage, renderGalleryPage } from './gallery-pages.js'
 import { fileFor, fileForAsync, relocatedReviewRedirect, typeOf } from './gallery-lib.js'
 import { farmCategories } from './art-categories.js'
+import { publishedMedia } from './gallery-published-media.js'
 
 const folders: string[] = []
 const blank = new URLSearchParams()
@@ -31,6 +32,33 @@ function fixture() {
   }
   return { mounts, put }
 }
+
+it('uses the exact published actor selection for Base Art, profiles and wardrobe even without a study', async () => {
+  const { mounts, put } = fixture()
+  const id = 'soul-00000000-0000-4000-8000-000000000001'
+  const actor = { id, identity: id, name: 'Invented', key: id, folder: join(mounts.work, 'actors', id), tier: 'T1' }
+  const game = universes.find(u => u.slug === 'cyberpunk')!
+  const bytes = Buffer.from('invented published fixture')
+  const sha256 = createHash('sha256').update(bytes).digest('hex')
+  const path = 'uma-cyberpunk/group-1/' + id + '/base-art/' + sha256 + '.png'
+  const source = 'uma-cyberpunk/roster/approved/' + id + '/base.png'
+  put('work/' + source, 'stale local copy')
+  put('art/base-art/uma-cyberpunk.json', { albums: {
+    [id]: [{ path, sha256, source, number: 1, outfit: 'outdoors', title: 'Base Art 9' }],
+  } })
+  const lib = library(mounts, game, 'characters')
+  const url = '/_gallery/published/' + path
+  expect(lib.files(actor)).toMatchObject([{ url, label: 'Spring', status: 'Published' }])
+  expect(lib.baseProfile(actor)).toBe(url + '?profile=1')
+  expect((await lib.wardrobeLook(actor, 'outdoors'))?.url).toBe(url)
+  expect(lib.files({ ...actor, identity: id.replace(/1$/, '2') })).toEqual([])
+  const reader = async () => async () => bytes
+  expect(await publishedMedia(mounts, path.replace('group-1', 'group-2'), reader)).toBeUndefined()
+  await expect(publishedMedia(mounts, path, async () => async () => Buffer.from('wrong'))).rejects.toThrow(/digest/)
+  const cached = await publishedMedia(mounts, path, reader)
+  expect(cached).toBe(join(mounts.art, 'base-art', 'images', sha256 + '.png'))
+  expect(await publishedMedia(mounts, path, async () => { throw Error('offline') })).toBe(cached)
+})
 
 it('serves canonical roster media and saved URLs without junctions or access to shared work', async () => {
   const { mounts, put } = fixture()
@@ -135,7 +163,7 @@ it('keeps fixed Farm Base Art numbers while retiring Kimono and Night Dress loca
   const { mounts, put } = fixture()
   const farm = universes.find(u => u.slug === 'farm-life')!
   const folder = 'work/farm-life/characters/zoe-vale/v001'
-  const local = ['wedding', 'magical-transformation-var02', 'swimsuit', 'dinner', 'kimono', 'garden-party',
+  const local = ['night-out', 'night-dress', 'wedding', 'magical-transformation-var02', 'swimsuit', 'dinner', 'kimono', 'garden-party',
     'farm-work', 'winter', 'magical-transformation-var01', 'fall', 'spring']
   put(folder + '/manifest.json', { fullBodyAssets: [
     { outfit: 'pajamas-1', image: 'other.png', title: 'Pajamas 1', ownerApproved: true },
@@ -146,11 +174,12 @@ it('keeps fixed Farm Base Art numbers while retiring Kimono and Night Dress loca
     { scene: 'spring-scene', outfit: 'spring', title: 'Spring scene', image: 'spring.png', ownerApproved: true },
     { id: 'zoe-vale-pajamas-bedroom-recline', scene: 'pajamas-bedroom-recline', outfit: 'pajamas',
       title: 'Pajamas · Bedroom Recline', image: 'pajamas-bedroom-recline.png', ownerApproved: true },
+    { scene: 'night-out-harvest-moon', outfit: 'night-out', title: 'Night Out · Harvest Moon', image: 'lake.png', ownerApproved: true },
     { scene: 'quiet-evening', outfit: 'pajamas', title: 'Old night scene', image: 'quiet-evening.png', ownerApproved: true },
     { scene: 'dinner-garden-date', outfit: 'dinner', title: 'Orchard bench', image: 'old-dinner.png', ownerApproved: true },
     { scene: 'kimono-confession', title: 'Confession scene', image: 'old-kimono.png', ownerApproved: true },
   ] })
-  for (const image of ['spring', 'pajamas-bedroom-recline', 'quiet-evening', 'old-dinner', 'old-kimono']) put(folder + '/splash-art/' + image + '.png')
+  for (const image of ['spring', 'pajamas-bedroom-recline', 'lake', 'quiet-evening', 'old-dinner', 'old-kimono']) put(folder + '/splash-art/' + image + '.png')
   put('work/farm-life/characters/zoe-vale/active-study.json', { activeVersion: 'v001' })
   for (const image of [...local, 'other', 'pajamas']) put(folder + '/' + image + '.png')
   put('art/universes/farm-life/index.json', { looks: [
@@ -161,11 +190,11 @@ it('keeps fixed Farm Base Art numbers while retiring Kimono and Night Dress loca
 
   const page = galleryPage(mounts, '/gallery/farm-life/characters/zoe-vale', blank)!
   expect([...page.matchAll(/<section class="album-group"><h2>([^<]+)<\/h2>/g)].map(([, heading]) => heading))
-    .toEqual(['Seasonal Outfits', 'Date Outfits', 'Combat', 'Other Base Art'])
+    .toEqual(['Seasonal Outfits', 'Date Outfits', 'Combat'])
   const captions = [...page.matchAll(/<figcaption><strong>([^<]+)<\/strong><span data-cover-status>/g)].map(match => match[1])
   expect(captions).toEqual([
-    'Spring', 'Summer', 'Fall', 'Winter', 'Pajamas', 'Swimsuit', 'Farm Work', 'Garden Party',
-    'Magical Girl', 'Magical Girl Awakened', 'Wedding',
+    'Spring', 'Summer', 'Fall', 'Winter', 'Pajamas', 'Swimsuit', 'Farm Work', 'Garden Party', 'Night Out',
+    'Magical Girl', 'Magical Girl Awakened',
   ])
   const group = (name: string) => page.match(new RegExp(`<h2>${name}</h2>(.*?)</section>`, 's'))?.[1]
   expect(group('Seasonal Outfits')).toContain('<strong>Spring</strong>')
@@ -176,8 +205,9 @@ it('keeps fixed Farm Base Art numbers while retiring Kimono and Night Dress loca
   expect(group('Date Outfits')).toContain('<strong>Garden Party</strong>')
   expect(group('Date Outfits')).toContain('<strong>Swimsuit</strong>')
   expect(group('Date Outfits')).toContain('<strong>Pajamas</strong>')
-  expect(group('Other Base Art')).toContain('<strong>Wedding</strong>')
-  expect(group('Other Base Art')).not.toContain('Pajamas')
+  expect(page).not.toContain('<strong>Wedding</strong>')
+  expect(group('Date Outfits')).toContain('<strong>Night Out</strong>')
+  expect(page).not.toContain('night-dress.png')
   expect(page).not.toContain('pajamas-bedroom-recline.png')
   expect(page).not.toMatch(/<a[^>]+>Pajamas<\/a>/)
   expect(page).not.toContain('Pajamas 1')
@@ -187,8 +217,8 @@ it('keeps fixed Farm Base Art numbers while retiring Kimono and Night Dress loca
   expect(albums.files(zoe!).find(file => file.outfit === 'spring')?.baseArtNumber).toBe(1)
   expect(await albums.wardrobeLook(zoe!, 'dinner')).toBeUndefined()
   expect(await albums.wardrobeLook(zoe!, 'kimono')).toBeUndefined()
-  expect(albums.portraits(zoe!).map(portrait => portrait.label)).toEqual(['Spring'])
-  expect(albums.files(zoe!, true).map(file => file.label)).toEqual(['Spring scene', 'Pajamas · Bedroom Recline'])
+  expect(albums.portraits(zoe!)).toEqual([])
+  expect(albums.files(zoe!, true).map(file => file.label)).toEqual(['Spring scene', 'Pajamas · Bedroom Recline', 'Night Out · Harvest Moon'])
   const legacyPajamas = galleryPage(mounts, '/gallery/farm-life/characters/zoe-vale', new URLSearchParams({ view: 'pajamas' }))
   expect(legacyPajamas).toContain('<h2>Date Outfits</h2>')
   expect(fileFor(mounts.work, '/farm-life/characters/zoe-vale/v001/dinner.png')).toBeTruthy()
@@ -197,7 +227,7 @@ it('keeps fixed Farm Base Art numbers while retiring Kimono and Night Dress loca
   expect(partial).not.toContain('<strong>Spring</strong>')
 })
 
-it('reads Winter, Farm Work, and Wedding metadata from their selected album assets', async () => {
+it('reads active outfit metadata and hides retired wedding selections', async () => {
   const { mounts, put } = fixture()
   const farm = universes.find(u => u.slug === 'farm-life')!
   const albums = library(mounts, farm, 'characters')
@@ -219,7 +249,8 @@ it('reads Winter, Farm Work, and Wedding metadata from their selected album asse
   })) })
   for (const { outfit } of outfits) put(folder + '/v001/' + outfit + '.png')
 
-  for (const [outfit, style] of [['winter', winter], ['farm-work', work], ['wedding', wedding]] as const) {
+  expect(await albums.wardrobeLook(zoe!, 'wedding')).toBeUndefined()
+  for (const [outfit, style] of [['winter', winter], ['farm-work', work]] as const) {
     expect((await albums.wardrobeLook(zoe!, outfit))?.wardrobeSelection).toEqual({
       ...style, assetId: outfit, sha256: 'd'.repeat(64), approvedSha256: 'd'.repeat(64),
     })
@@ -288,12 +319,12 @@ it('shows only selected Farm outfit images from Tier 1–4 on each board review'
   expect(dinner).toContain('Retired outfit')
   expect(dinner).not.toContain('images/dinner.png')
   expect(dinner).not.toContain('draft.png')
-  expect(wedding).not.toContain('hidden.private.png')
+  expect(wedding).toBeNull()
   expect(night).toBeNull()
   expect(nightTwo).toBeNull()
   expect(swimsuit).not.toContain('/character-art/uma-farm/gen/guest')
   expect(swimsuit).toContain('No Tier 1–4 placements found for this board.')
-  expect(swimsuit).toContain('wedding?board=gen')
+  expect(swimsuit).not.toContain('wedding?board=gen')
   const farmHome = galleryPage(mounts, '/character-art/uma-farm', blank)
   expect(farmHome).not.toMatch(/outfit-reviews\/(kimono|dinner)["?]/)
   for (const season of seasons) {
@@ -476,7 +507,7 @@ it('shows compact Kimono candidates in slot order for the selected tier and boar
   expect(await compact()).not.toContain('wearer-2.png')
 })
 
-it('shows only the active Wedding candidates in the compact tier lineup', async () => {
+it('blocks saved Wedding lineup links even with earlier candidates', async () => {
   const { mounts, put } = fixture()
   const member = (identity: string, spot: number, tier = 'T2') => ({
     identity, key: identity, name: identity, tier, spot, folder: `characters/${identity}`, album: 'characters',
@@ -496,16 +527,11 @@ it('shows only the active Wedding candidates in the compact tier lineup', async 
   })
   put(`${root}/v003/candidate/manifest.json`, { schemaVersion: 1, outfit: 'wedding', version: 'v003', trials })
   const path = '/character-art/uma-farm/outfit-reviews/tier-2/wedding'
-  const images = (page: string | null) => [...page!.matchAll(/<img src="[^"]*\/candidate\/([^"]+)"/g)].map(match => match[1])
   const [all, gen] = await Promise.all([
     renderGalleryPage(mounts, path, blank), renderGalleryPage(mounts, path, new URLSearchParams({ board: 'gen' })),
   ])
-  expect(images(all)).toEqual(['first.png', 'second.png', 'other-board.png'])
-  expect(all).toContain('second · Wedding VAR02')
-  expect(all).toContain(`href="${path}" aria-current="page">All groups`)
-  expect(images(gen)).toEqual(['other-board.png'])
-  expect(gen).toContain('wedding?board=gen#actor-other-board')
-  expect(gen).not.toContain('Current outfit')
+  expect(all).toBeNull()
+  expect(gen).toBeNull()
 })
 
 it('pairs Spring and Summer studies under the same Spring review card', async () => {
@@ -634,14 +660,13 @@ it('keeps two characters who share a name on their own art, by stable identity',
     const album = library(mounts, universe, 'characters')
     expect(names(album.files(entry))).toEqual([entry.identity + '.png'])
     expect(names(album.files(entry, true))).toEqual([entry.identity + '.png'])
-    expect(album.portraits(entry).map(({ base }) => base.split('/').at(-1))).toEqual([entry.identity + '.png'])
+    expect(album.portraits(entry)).toEqual([])
     const page = galleryPage(mounts, '/character-art/uma-cyberpunk/characters/' + entry.identity, new URLSearchParams('view=combat-sprites'))!
-    expect(page).toContain(`/actors/${entry.identity}/categories/combat-sprites/v001/sprite.png`)
-    expect(page).not.toContain('draft.png')
+    expect(page).toBeNull()
   }
 })
 
-it('shows Combat Sprites and falls back to Character Art for a retired Weapons tab link', async () => {
+it('blocks Combat Sprites and falls back to Character Art for a retired Weapons tab link', async () => {
   const { mounts, put } = fixture()
   put('work/cyberpunk/cast/roster.json', { characters: [
     { name: 'Rider One', tier: 'T1', record: '../characters/rider-one/character.json' },
@@ -663,29 +688,26 @@ it('shows Combat Sprites and falls back to Character Art for a retired Weapons t
   expect(retired).toBe(galleryPage(mounts, path, blank))
   expect(retired).toContain('aria-current="page">Base Art</a>')
   expect(retired).not.toMatch(/view=weapons|weapon\.png|published-blade\.png|idle\.png/)
-  expect(retired.match(/<nav class="tabs"[\s\S]*?<\/nav>/)?.[0].match(/<a /g)).toHaveLength(5)
+  expect(retired.match(/<nav class="tabs"[\s\S]*?<\/nav>/)?.[0].match(/<a /g)).toHaveLength(3)
   expect(galleryPage(mounts, '/gallery/cyberpunk/weapons/rider-one', blank)).toBeNull()
   await expect(fileForAsync(mounts.work, '/cyberpunk/categories/weapons/approved/review.html')).resolves.toBeNull()
   expect(mediaFile(mounts.work, ['cyberpunk', 'categories', 'weapons', 'characters', 'rider-one', 'v001', 'weapon.png'])).toBeNull()
   const sprites = galleryPage(mounts, path, new URLSearchParams('view=combat-sprites'))!
-  expect(sprites).toContain('/sprites" aria-current="page">Sprites</a>')
-  expect(sprites).toContain('idle.png')
-  expect(sprites).not.toContain('weapon.png')
+  expect(sprites).toBeNull()
   expect(galleryPage(mounts, '/gallery/cyberpunk', blank)).not.toContain('>Weapons<')
   expect(galleryPage(mounts, '/gallery/farm-life/characters/zoe-vale', blank)).not.toContain('?view=weapons')
 })
 
-it('puts the additional collections in each Farm character album and keeps their art separate', () => {
+it('blocks both archived Farm collections on every character', () => {
   const { mounts, put } = fixture()
   const farm = galleryPage(mounts, '/gallery/farm-life', blank)!
-  for (const [key, category] of Object.entries(farmCategories)) {
-    if (key === 'duo-splash') continue // Shared pairs use their own roster and manifests.
-    expect(farm).not.toContain(category.label)
+  expect(Object.keys(farmCategories)).toEqual([])
+  for (const [key,label] of [['duo-splash','Duo Splash Art'],['character-sprites','Character Sprites']] as const) {
+    expect(galleryPage(mounts, "/gallery/farm-life/" + key, blank)).toBeNull()
+    expect(farm).not.toContain(label)
     for (const character of ['zoe-vale', 'amber-reed']) {
       const page = galleryPage(mounts, '/gallery/farm-life/characters/' + character, new URLSearchParams('view=' + key))!
-      expect(page).toContain(`/${key === "character-sprites" ? "sprites" : key}" aria-current="page">${key === "character-sprites" ? "Sprites" : category.label}</a>`)
-      expect(page.match(/<nav class="tabs"[\s\S]*?<\/nav>/)?.[0].match(/<a /g)).toHaveLength(5)
-      expect(page).toContain('No art in this collection yet.')
+      expect(page).toBeNull()
     }
   }
   put('work/farm-life/categories/pajama-outfits/characters/zoe-vale/v001/manifest.json', {
@@ -708,7 +730,7 @@ it('puts the additional collections in each Farm character album and keeps their
   expect(galleryPage(mounts, '/gallery/farm-life/characters/zoe-vale', new URLSearchParams('view=splash'))).not.toContain('anniversary.png')
 })
 
-it('keeps Farm Character Sprites in its own tab and shows local and published sprites there', () => {
+it('keeps both local and published Farm sprites out of the gallery', () => {
   const { mounts, put } = fixture()
   const path = '/gallery/farm-life/characters/zoe-vale'
   put('work/farm-life/categories/character-sprites/characters/zoe-vale/v001/manifest.json', { fullBodyAssets: [{ id: 'idle', outfit: 'idle', image: 'idle.png' }] })
@@ -716,15 +738,13 @@ it('keeps Farm Character Sprites in its own tab and shows local and published sp
   put('art/universes/farm-life/index.json', { looks: [{ id: 'published-walk', character: 'Zoe & Vale', category: 'character-sprites', path: 'images/walk.png' }] })
   put('art/universes/farm-life/images/walk.png')
   const sprites = galleryPage(mounts, path, new URLSearchParams('view=character-sprites'))!
-  expect(sprites).toContain('/sprites" aria-current="page">Sprites</a>')
-  expect(sprites).toContain('v001/idle.png')
-  expect(sprites).toContain('images/walk.png')
+  expect(sprites).toBeNull()
   expect(galleryPage(mounts, path, blank)).not.toContain('v001/idle.png')
   expect(galleryPage(mounts, path, new URLSearchParams('view=splash'))).not.toContain('images/walk.png')
   expect(galleryPage(mounts, '/gallery/cyberpunk', blank)).not.toContain('Character Sprites')
 })
 
-it('uses one album route for outfits, approved facial expression crops, and splash art', () => {
+it('exposes three tabs and suppresses wardrobe expression crops', () => {
   const { mounts, put } = fixture()
   const path = '/gallery/farm-life/characters/zoe-vale'
   put('work/farm-life/approved/look.png')
@@ -747,7 +767,7 @@ it('uses one album route for outfits, approved facial expression crops, and spla
   expect(album).toContain('approved/look.png')
   expect(album).toContain('Original full-body reference')
   const portraits = galleryPage(mounts, path, new URLSearchParams('view=expressions'))!
-  expect(portraits).toContain('No approved face emotes yet.')
+  expect(portraits).toContain("No current Spring expressions yet.")
   expect(portraits).not.toContain('dialogue-portraits/face.png')
   const splash = galleryPage(mounts, path, new URLSearchParams('view=splash'))!
   expect(splash).toContain('images/scene.png')
@@ -756,7 +776,7 @@ it('uses one album route for outfits, approved facial expression crops, and spla
   expect(splash).not.toContain('approved/look.png')
 })
 
-it('prefers approved shared portrait sets and resolves the face for the selected outfit', () => {
+it('rejects shared historical portrait sets even for the selected outfit', () => {
   const { mounts, put } = fixture()
   const own = 'work/cyberpunk/actors/unit-one'
   put('work/cyberpunk/cast/ranker-albums.json', { schemaVersion: 1, kind: 'ranker-albums', revision: 1, albums: { characters: [
@@ -797,15 +817,10 @@ it('prefers approved shared portrait sets and resolves the face for the selected
   const universe = universes.find(({ slug }) => slug === 'cyberpunk')!
   const [entry] = entries(mounts, universe, 'characters')
   const sets = library(mounts, universe, 'characters').portraits(entry!)
-  expect(sets.map(({ label }) => label)).toEqual(['Quarters Front', 'Pilot'])
-  const [quarters] = sets
-  expect(quarters!.base).toContain('/approved-quarters.png')
-  expect(quarters!.states.map(({ label }) => label)).toEqual(['Neutral', 'Relieved', 'Tender'])
-  expect(quarters!.states[1]).toMatchObject({ face: expect.stringContaining('/approved-relieved.png'), at: { x: 2, y: 3 } })
-  expect(quarters!.states[2]).toMatchObject({ face: expect.stringContaining('/v002/tender.png'), at: { x: 4, y: 5 } })
+  expect(sets).toEqual([])
 })
 
-it('shows the whole portrait only for the matching published outfit and neutral pin', () => {
+it('rejects even an exact legacy outfit portrait and neutral pin', () => {
   const { mounts, put } = fixture()
   const universe = universes.find(({ slug }) => slug === 'cyberpunk')!
   put('work/cyberpunk/cast/roster.json', { characters: [
@@ -823,12 +838,10 @@ it('shows the whole portrait only for the matching published outfit and neutral 
     { ...state, expression: 'defiant', baseSha256: 'different-neutral' },
   ] })
   const [entry] = entries(mounts, universe, 'characters')
-  const [set] = library(mounts, universe, 'characters').portraits(entry!)
-  expect(set?.states.map(({ label }) => label)).toEqual(['Neutral', 'Relieved'])
-  expect(set?.states[1]).toEqual({ label: 'Relieved', image: expect.stringContaining('/portraits/relieved.png') })
+  expect(library(mounts, universe, "characters").portraits(entry!)).toEqual([])
 })
 
-it('finds published expressions by her name when the portrait index keys her differently from the roster', () => {
+it('blocks published wardrobe expressions even with a matching roster alias', () => {
   const { mounts, put } = fixture()
   const universe = universes.find(({ slug }) => slug === 'farm-life')!
   put('art/universes/farm-life/portraits/index.json', {
@@ -849,11 +862,8 @@ it('finds published expressions by her name when the portrait index keys her dif
   const [zoe, amber] = entries(mounts, universe, 'characters')
   const lib = library(mounts, universe, 'characters')
   const hers = lib.portraits(zoe!)
-  expect(hers.map(({ label }) => label)).toEqual(['Spring'])
-  expect(hers[0]!.base).toContain('bases/zoe-spring.png')
-  expect(hers[0]!.states.map(({ label }) => label)).toEqual(['Neutral', 'Happy'])
-  expect(hers[0]!.states[1]).toMatchObject({ at: { x: 4, y: 5 } })
-  expect(lib.portraits(amber!).map(({ base }) => base.split('/').at(-1))).toEqual(['amber-spring.png'])
+  expect(hers).toEqual([])
+  expect(lib.portraits(amber!)).toEqual([])
 })
 
 it('keeps raw media routes inside the configured root and excludes manifests from image routes', async () => {
@@ -950,10 +960,12 @@ it.each([
   const swimsuit = { ...info, id: 'swimsuit', look: 'swimsuit', image: 'swimsuit.png', baseArtNumber: 10 }
   const mechanic = { ...info, id: 'mechanic-work', look: 'mechanic-work', image: 'mechanic-work.png', baseArtNumber: 11 }
   const awakened = { ...info, id: 'armored-awakened', look: 'armored-awakened', image: 'armored-awakened.png', baseArtNumber: 12 }
+  const party = { ...info, id: 'garden-party', outfit: 'garden-party', image: 'party.png', baseArtNumber: 13 }
+  put(approved + '/' + party.image)
   put(approved + '/' + swimsuit.image)
   put(approved + '/' + mechanic.image)
   put(approved + '/' + awakened.image)
-  put(approved + '/manifest.json', { assets: [awakened, mechanic, swimsuit, ...seasonal, ...firstFive, helmet] })
+  put(approved + '/manifest.json', { assets: [party, awakened, mechanic, swimsuit, ...seasonal, ...firstFive, helmet] })
   const seasonalPage = galleryPage(mounts, route, blank)!
   expect([...seasonalPage.matchAll(/<section class="album-group"><h2>([^<]+)<\/h2>/g)].map(([, heading]) => heading))
     .toEqual(['Seasonal Outfits', 'Date Outfits', 'Combat', 'Other Base Art'])
@@ -962,7 +974,7 @@ it.each([
   expect(seasonalPage).toContain('<strong>Winter</strong>')
   const dates = seasonalPage.match(/<section class="album-group"><h2>Date Outfits<\/h2>(.*?)<\/section>/s)?.[1]
   expect([...dates!.matchAll(/<strong>(.*?)<\/strong>/g)].map(([, label]) => label)).toEqual([
-    'Pajamas', 'Swimsuit', 'Mechanic Work', 'Biker',
+    'Pajamas', 'Swimsuit', 'Mechanic Work', 'Garden Party', 'Biker',
   ])
   expect(seasonalPage.match(/<strong>Biker<\/strong>/g)).toHaveLength(1)
   expect(seasonalPage.match(/<strong>Pajamas<\/strong>/g)).toHaveLength(1)
@@ -1034,7 +1046,7 @@ it('keeps Cyberpunk crew drafts out of the character gallery', () => {
 })
 
 
-it('resolves published portrait keys through the roster name when punctuation changes the key', () => {
+it('keeps old portraits inactive across punctuation aliases', () => {
   const { mounts, put } = fixture()
   put('work/farm-life/cast/roster.json', { characters: [
     { name: "Arden D'Or", tier: 'T1', record: '../characters/arden-d-or/character.json' },
@@ -1049,10 +1061,7 @@ it('resolves published portrait keys through the roster name when punctuation ch
   put('art/universes/farm-life/portraits/faces/happy.png')
   const farm = universes.find(universe => universe.slug === 'farm-life')!
   const actor = entries(mounts, farm, 'characters').find(entry => entry.key === 'arden-d-or')!
-  expect(library(mounts, farm, 'characters').portraits(actor)).toMatchObject([{
-    base: '/_gallery/media/art/universes/farm-life/portraits/bases/spring.png',
-    states: [{ label: 'Neutral' }, { label: 'Happy', face: '/_gallery/media/art/universes/farm-life/portraits/faces/happy.png' }],
-  }])
+  expect(library(mounts, farm, "characters").portraits(actor)).toEqual([])
 })
 
 

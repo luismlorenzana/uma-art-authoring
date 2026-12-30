@@ -1,4 +1,6 @@
-# Farm Character Sprites
+# Farm Character Sprites (retired)
+
+This historical study is closed. The [current album workflow](workflows/local-albums.md) supersedes the commands and selection instructions below. Preserve existing source files and technical provenance.
 
 Character Sprites is a separate tab inside each Farm character album. Work from the actor's current album and
 approved Farm art. The category preparation tool uses the existing 50-character role-album cast and creates

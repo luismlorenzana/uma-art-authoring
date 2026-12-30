@@ -22,7 +22,7 @@ const rows = (v: unknown): Row[] => Array.isArray(v) ? v.map(object) : []
 const safe = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v)
 const doc = (file: string): Row => { try { return object(JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))) } catch { return {} } }
 
-export const originalTabs = { art: 'Character Art', expressions: 'Facial Expressions', splash: 'Splash Art', 'combat-sprites': 'Combat Sprites' } as const
+export const originalTabs = { art: 'Character Art', expressions: 'Expressions', splash: 'Splash Art' } as const
 export type OriginalTab = keyof typeof originalTabs
 export const originalFolder = (work: string, universe: string, id: string) => {
   if (!safe(universe) || !safe(id)) throw new Error('Invalid original collection path.')
@@ -180,20 +180,4 @@ export function originalWorks(mounts: Mounts, folder: string, tab: OriginalTab, 
 export function originalEntry(folder: string, collection: OriginalCollection, character: OriginalCharacter): Entry {
   return { id: originalActorId(collection, character), key: character.id, name: character.name, folder: originalCharacterFolder(folder, character), tier: collection.ranks.find(rank => rank.id === character.rank)!.singular }
 }
-export function originalPortraits(mounts: Mounts, folder: string, approvedOnly = false): Portrait[] {
-  const study = originalStudy(folder, 'expressions')
-  const at = (v: unknown) => { const p = object(v); return Number.isInteger(p.x) && Number.isInteger(p.y) ? { x: Number(p.x), y: Number(p.y) } : undefined }
-  return rows(study.manifest.assets).flatMap(asset => {
-    if (approvedOnly && !ownerApproved(asset)) return []
-    const base = image(mounts, folder, study.versionDir, asset.base)
-    if (!base) return []
-    const states = rows(asset.outputs).flatMap(output => {
-      if (approvedOnly && output.approval !== undefined && !ownerApproved(output)) return []
-      const expression = text(output.expression), composed = image(mounts, folder, study.versionDir, output.image)
-      const face = image(mounts, folder, study.versionDir, output.face || rows(study.manifest.faces).find(item => item.expression === expression)?.file)
-      const position = at(output.position) ?? at(asset.position)
-      return expression && (composed || (face && position)) ? [{ label: expression, image: composed, face, at: position }] : []
-    })
-    return [{ label: text(asset.outfit) || text(asset.title) || 'Expressions', base, states: [{ label: 'Neutral', image: base }, ...states] }]
-  })
-}
+export function originalPortraits(..._args:unknown[]):Portrait[] {return []}

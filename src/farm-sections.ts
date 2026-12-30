@@ -57,11 +57,10 @@ export function prepareFarmSections({ work, dryRun = false, check = false }: { w
     const folder = join(farm, String(member.folder))
     if (read(farm, join(folder, 'character.json')).id !== member.identity) throw new Error('A Farm album points to another identity.')
     put(join(folder, 'dialogue-portraits/emotes/brief.md'),
-      '# Facial Expressions\n\nUse the approved Farm identity baseline and the Face-relative Balanced workflow in docs/workflows/face-emotes.md. Save one set in a fresh vNNN folder and register the exact owner selections in index.json.\n')
+      '# Facial Expressions\n\nUse the current approved Farm Spring base and the Face-relative Balanced workflow in docs/workflows/face-emotes.md. Save one shared set of 11 expressions in a fresh vNNN folder and register the exact owner selections in index.json.\n')
     for (const [section, home, field] of [
       ['base-art', folder, 'fullBodyAssets'],
       ['splash-art', join(folder, 'splash-art'), 'assets'],
-      ['sprites', join(folder, 'categories/character-sprites'), 'fullBodyAssets'],
     ] as const) {
       const pointer = join(home, 'active-study.json')
       if (existsSync(pointer) || readDirectoryHasVersions(home)) continue

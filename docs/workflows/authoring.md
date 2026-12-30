@@ -24,8 +24,7 @@ handoffs live in `archive/work/` or `archive/roster/`, under their former groupi
 registers in `work/` and current approval manifests in `roster/` for new authoring.
 Farm, Cyberpunk and Quest use Groups 1–5 for Character Art. A placement holds a canon group, tier and slot.
 The stable soul ID identifies the actor. Cyberpunk and Quest have separate Enemy Art scopes.
-Standard album categories are Base Art, Facial Expressions, Splash Art, and Sprites, with Duos
-and universe-specific collections where supported.
+Use Base Art, Splash Art and Expressions. Each album has eleven expressions tied to the current Spring base. See the [local album workflow](local-albums.md).
 
 Use `roster/actors/<actor-id>/` for every Farm, Cyberpunk, and Quest character, including DLC and historical work.
 The folder name is the stable Ranker identity. Placement changes update the index and checkout queue.
@@ -107,7 +106,7 @@ Spring supplies identity and palette. Use the approved Cyberpunk Outdoors for a 
 Use the approved Garden Party shared fit for body proportions and the pinned Quest master for each assigned outfit.
 Start with [Seasonal Outfits](../quest-seasonal-authoring.md), which uses one shared construction template
 per season for every Quest actor. The wearer's approved Quest Spring establishes
-likeness and palette for later Quest wardrobe. Use the approved outfit in scope for an expression, splash or sprite.
+likeness and palette for later Quest wardrobe. Use the approved outfit in scope for a splash. Pin expressions to Spring.
 The roster marker is `roster/farm-spring-start.json`. Each actor’s `character.json` contains the source
 and SHA-256 in `farmSpringReference`. Resolve `farm-roster` paths under `content/uma-farm/roster` and
 `shared-cache` paths under `content/reference-cache/farm-spring`. Both games share the same source file.
@@ -125,12 +124,11 @@ catalog before applying it.
 
 ## Gallery and publishing paths
 
-In the Local Art Gallery, `/character-art/<universe>/<board>/<actor>` opens Base Art. Sections such as
-`/expressions`, `/splash-art` and `/sprites` extend that actor URL. Platform publishes
+Open Farm, Cyberpunk or Quest, then Tier 1–4 and All groups or Group 1–5.
+Use `/character-art/<universe>/tier-<n>/group-<n>/<actor>` with `/base-art`, `/splash-art` or `/expressions`. Platform publishes
 `character-art/<universe>/<board>/<category>/board-index.json` with exact references to the approved media.
 Enemy Art uses `enemy-art/<universe>/<category>/`.
-The main Character Art lists show Tier 1–4 in all three games. The **DLC** tab exposes the installed DLC bands
-with the same direct album URLs. Reference-only albums can appear in the
+Reference-only albums can appear in the
 gallery before a baseline is approved. Cyberpunk and Quest can use the wearer's approved Farm
 Spring through the shared reference paths above. `pnpm quest:albums --dry-run` previews the Quest downstream
 sections across the installed roster, including legacy album records. Quest `--dlc 1` selects DLC 1 (T5).

@@ -30,8 +30,6 @@ afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); process.exitCode = 0
 describe('native publishing routes', () => {
   it.each([
     { flags: [], publisher: 'looks' },
-    { flags: ['--portraits'], publisher: 'portraits' },
-    { flags: ['--category', 'combat-sprites'], publisher: 'looks' },
   ] as const)('publishes Cyberpunk $flags to Platform without invoking a game release', async ({ flags, publisher }) => {
     await run(['cyberpunk', ...flags, '--only', 'officer-one'])
     expect(mocks[publisher]).toHaveBeenCalledWith(
@@ -40,15 +38,12 @@ describe('native publishing routes', () => {
     )
     expect(mocks.master).not.toHaveBeenCalled()
   })
-  it('forwards the signed expression retirement set to the scoped portrait publisher', async () => {
-    const retiredHash = 'a'.repeat(64)
-    mocks.read.mockReturnValueOnce({ generation: '1', text: JSON.stringify({
-      schemaVersion: 1, kind: 'derived-art-retirement', universe: 'cyberpunk', expressions: [retiredHash], sprites: [],
-    }) })
-    await run(['cyberpunk', '--portraits', '--dry-run'])
-    expect(mocks.read).toHaveBeenCalledWith('derived-retirement.json')
-    expect(mocks.portraits).toHaveBeenCalledWith('cyberpunk', '/portraits', '/mirror', expect.any(Object), expect.any(String),
-      expect.objectContaining({ retiredPieces: new Set([retiredHash]) }))
+  it.each([['--portraits'],['--category','combat-sprites'],['--category=duo-splash'],['--category','character-sprites']])('rejects retired collections before storage access: %s', async (...flags) => {
+    await expect(run(['cyberpunk', ...flags])).rejects.toThrow(/retired/)
+    expect(mocks.read).not.toHaveBeenCalled()
+    expect(mocks.portraits).not.toHaveBeenCalled()
+    expect(mocks.looks).not.toHaveBeenCalled()
+    expect(mocks.master).not.toHaveBeenCalled()
   })
   it('keeps DLC looks local and forwards exact old Base Art retirements', async () => {
     const digest = 'a'.repeat(64)
@@ -78,8 +73,8 @@ describe('native publishing routes', () => {
     await run(['farm-life'])
     expect(mocks.master).toHaveBeenCalledWith(expect.any(String), ['-s', 'art:release', 'farm-life'], expect.any(Object))
   })
-  it('publishes Farm Character Sprites without running the master-data release', async () => {
-    await run(['farm-life', '--category', 'character-sprites', '--only', 'resident-one'])
+  it('blocks retired Farm sprites before running the master-data release', async () => {
+    await expect(run(['farm-life', '--category', 'character-sprites', '--only', 'resident-one'])).rejects.toThrow(/retired/)
     expect(mocks.master).not.toHaveBeenCalled()
   })
   it('exits nonzero when Platform refuses damaged art', async () => {

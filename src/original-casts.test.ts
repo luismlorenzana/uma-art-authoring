@@ -52,7 +52,7 @@ it('validates the declared rank counts and court-specific serving hierarchy with
   expect(() => originalFolder('/work', 'cyberpunk', '../escape')).toThrow(/path/)
 })
 
-it('prepares original references and four pending album sections while preserving authored files', () => {
+it('prepares original references and three pending album sections while preserving authored files', () => {
   const { collection, folder, put } = fixture()
   expect(() => prepareOriginalCollection(folder, collection, { check: true })).toThrow(/missing/)
   expect(existsSync(join(folder, 'rulers'))).toBe(false)
@@ -63,8 +63,8 @@ it('prepares original references and four pending album sections while preservin
   const identity = JSON.parse(readFileSync(join(own, 'character.json'), 'utf8'))
   expect(identity).toMatchObject({ id: 'original-invented-cast-ruler-one', adult: true, references: [] })
   expect(readdirSync(join(own, 'references'))).toEqual(['README.md'])
-  expect(readdirSync(join(own, 'categories'))).toEqual(['combat-sprites'])
-  expect(Object.keys(originalTabs)).toEqual(['art', 'expressions', 'splash', 'combat-sprites'])
+  expect(existsSync(join(own, 'categories'))).toBe(false)
+  expect(Object.keys(originalTabs)).toEqual(['art', 'expressions', 'splash'])
   expect(readFileSync(join(own, 'dialogue-portraits/emotes/brief.md'), 'utf8')).toContain('docs/workflows/face-emotes.md')
   expect(existsSync(join(own, 'dialogue-portraits/active-study.json'))).toBe(false)
   for (const tab of Object.keys(originalTabs) as (keyof typeof originalTabs)[]) {
@@ -189,12 +189,12 @@ it('keeps pending artwork out of approval-only albums even if a pointer selects 
     { base: 'approved-set.png', approval, outputs: [{ expression: 'Draft', image: 'draft-expression.png', approval: { status: 'pending' } }] },
   ] })
   const expressions = galleryPage(mounts, path, new URLSearchParams('view=expressions'))!
-  expect(expressions).toContain('approved-set.png')
+  expect(expressions).not.toContain('approved-set.png')
   expect(expressions).not.toContain('draft-set.png')
   expect(expressions).not.toContain('draft-expression.png')
 })
 
-it('reviews only a character’s own manifest images and composes her original expression recipe', () => {
+it('reviews only a character’s own manifest images and excludes archived expression recipes', () => {
   const { mounts, collection, folder, put } = fixture()
   prepareOriginalCollection(folder, collection)
   const character = collection.characters[0]!, own = originalCharacterFolder(folder, character)
@@ -209,9 +209,9 @@ it('reviews only a character’s own manifest images and composes her original e
   put(join(faces, 'base.png'), 'invented base')
   put(join(faces, 'face.png'), 'invented face')
   put(join(faces, 'manifest.json'), { assets: [{ outfit: 'first', base: 'base.png', position: { x: 1, y: 2 }, outputs: [{ expression: 'calm', face: 'face.png' }] }] })
-  expect(originalPortraits(mounts, own)[0]!.states).toHaveLength(2)
+  expect(originalPortraits(mounts, own)).toEqual([])
   const expressions = galleryPage(mounts, '/gallery/cyberpunk/originals/invented-cast/rulers/ruler-one', new URLSearchParams('view=expressions'))!
-  expect(expressions).toContain('id="portrait-data"')
+  expect(expressions).not.toContain('id="portrait-data"')
   expect(originalEntry(folder, collection, character).id).toBe('original-invented-cast-ruler-one')
   const crops = join(own, 'dialogue-portraits/profile-crops')
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lL0AAAAASUVORK5CYII=', 'base64')
@@ -221,7 +221,7 @@ it('reviews only a character’s own manifest images and composes her original e
   put(join(crops, 'index.json'), { schemaVersion: 1, kind: 'profile-crops', actorId: 'original-invented-cast-ruler-one',
     outfits: { spring: { crops: { neutral: { version: 'v001', approval: { status: 'approved', by: 'owner', sha256: sha256(png) } } } } } })
   const profileAlbum = galleryPage(mounts, '/gallery/cyberpunk/originals/invented-cast/rulers/ruler-one', new URLSearchParams('view=expressions'))!
-  expect(profileAlbum).toContain('profile-crops/spring/v001/neutral.png')
+  expect(profileAlbum).not.toContain('profile-crops/spring/v001/neutral.png')
   expect(profileAlbum).not.toContain('id="portrait-data"')
   put(join(mounts.work, 'cyberpunk/approved/manifest.json'), { assets: [] })
   expect(readCollection('cyberpunk', join(mounts.work, 'cyberpunk/approved')).looks).toEqual([])

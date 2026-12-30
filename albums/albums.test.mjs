@@ -245,12 +245,14 @@ describe('a looks-only album', () => {
     const config = JSON.parse(readFileSync(join(v, 'album.json'), 'utf8'))
     put(join(v, 'album.json'), { ...config, splashArt: { dir: '../../../splash-art', text: { expectedCount: 5 } } })
     const { html } = await renderCharacterAlbum(v, { farm: true })
-    for (const label of ['Spring', 'Winter', 'Wedding', 'Garden Party']) {
+    for (const label of ['Spring', 'Winter', 'Garden Party']) {
       expect(html).toContain('<strong>' + label + '</strong>')
     }
     expect(html).not.toMatch(/<strong>BASE\d{2}/)
     expect([...html.matchAll(/<section aria-label="([^"]+)"><h2>/g)].map(([, heading]) => heading))
-      .toEqual(['Seasonal Outfits', 'Date Outfits', 'Combat', 'Other Base Art'])
+      .toEqual(['Seasonal Outfits', 'Date Outfits', 'Combat'])
+    expect(html).not.toContain('<strong>Wedding</strong>')
+    expect(html).not.toContain('id="look-wedding"')
     expect(html).not.toContain('id="look-pajamas-1"')
     const dates = html.match(/<section aria-label="Date Outfits">([\s\S]*?)<\/section>/)?.[1]
     expect(dates).toContain('id="look-pajamas"')

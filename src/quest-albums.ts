@@ -1,10 +1,11 @@
 import { rosterPath } from './workspace-layout.mjs'
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
-import { categoryEntry, entries, franchiseGalleryBoards, universes, type Entry, type Mounts } from './gallery-data.js'
+import { entries, franchiseGalleryBoards, universes, type Entry, type Mounts } from './gallery-data.js'
 import { pngSize } from './lib.js'
 import { contentDestination, digest, jsonFile, normalSourceFile, row } from './private-art.js'
 import { albumIndexPath, normalizeAlbumIndex } from './ranker-album-data.js'
+import { baseCatalog, type PublishedBase } from './gallery-published.js'
 
 const records = (value: unknown) => Array.isArray(value) ? value.map(row) : []
 const text = (value: unknown) => typeof value === 'string' ? value : ''
@@ -12,14 +13,17 @@ const doc = (file: string) => existsSync(file) ? row(jsonFile(file)) : {}
 const slashed = (file: string) => file.split(sep).join('/')
 interface Base { id: string; outfit: string; file: string; sha256: string; width: number; height: number }
 
-function approvedBases(entry: Entry): Base[] {
+function approvedBases(entry: Entry, actorId: string, published: PublishedBase[]): Base[] {
   const pointer = doc(join(entry.folder, 'active-study.json')), version = text(pointer.activeVersion)
   if (!version) return []
   if (!/^v\d+$/.test(version)) throw new Error('Invalid Quest base-study pointer.')
   const versionFolder = join(entry.folder, version), manifest = doc(join(versionFolder, 'manifest.json'))
   return records(manifest.fullBodyAssets).flatMap(asset => {
     const approval = row(asset.approval ?? {})
-    if (approval.status !== 'approved' || approval.by !== 'owner') return []
+    // An older study can retire the exact Spring plate still selected by Platform.
+    const publishedSpring = asset.outfit === 'spring' && approval.status === 'retired' &&
+      asset.characterKey === actorId && published.some(look => look.outfit === 'spring' && look.sha256 === asset.sha256)
+    if (!publishedSpring && (approval.status !== 'approved' || approval.by !== 'owner')) return []
     if (!/^[a-f0-9]{64}$/.test(text(asset.sha256)) || !text(asset.id) || !text(asset.outfit)) throw new Error('An approved Quest base has incomplete metadata.')
     const file = normalSourceFile(entry.folder, join(versionFolder, text(asset.image))), bytes = readFileSync(file), size = pngSize(bytes)
     if (digest(bytes) !== asset.sha256 || size?.width !== asset.width || size?.height !== asset.height) throw new Error('An approved Quest base changed; no album files were written.')
@@ -32,6 +36,7 @@ export function prepareQuestAlbums(options: { work: string; dryRun?: boolean; ch
   const universe = universes.find(item => item.slug === 'high-fantasy')!
   const work = realpathSync(options.work), mounts: Mounts = { work, art: '', enemy: '' }, root = rosterPath(work, universe.slug)
   const proposed = new Map<string, string>()
+  const published = baseCatalog(join(work, 'published', 'art'), universe.slug)?.albums ?? {}
   const index = normalizeAlbumIndex(doc(albumIndexPath(root)))
   const stable = index.actorLayout === 'stable-id'
   const clean = stable || index.questLayout === 'franchise-cast'
@@ -50,15 +55,15 @@ export function prepareQuestAlbums(options: { work: string; dryRun?: boolean; ch
   if (!franchise.length) throw new Error('Prepare the Quest franchise boards before preparing albums.')
   for (const entry of franchise) {
     actors++
-    const identity = row(jsonFile(normalSourceFile(root, join(entry.folder, 'character.json')))), bases = approvedBases(entry)
+    const identity = row(jsonFile(normalSourceFile(root, join(entry.folder, 'character.json'))))
     if (!['string', 'number'].includes(typeof identity.id) || !String(identity.id)) throw new Error('A Quest actor identity is missing.')
+    const actorId = String(identity.id)
+    const bases = approvedBases(entry, actorId, published[actorId] ?? [])
     if (bases.length) ready++
     baseCount += bases.length
-    const sprite = categoryEntry(mounts, universe, entry, 'character-sprites')
     const sections = [
-      { id: 'expressions', label: 'Facial Expressions', folder: join(entry.folder, 'dialogue-portraits'), field: 'assets' },
+      { id: 'expressions', label: 'Expressions', folder: join(entry.folder, 'dialogue-portraits'), field: 'assets' },
       { id: 'splash', label: 'Splash Art', folder: join(entry.folder, 'splash-art'), field: 'assets' },
-      { id: 'character-sprites', label: 'Character Sprites', folder: sprite.folder, field: 'fullBodyAssets' },
     ]
     for (const section of sections) {
       const emotes = section.id === 'expressions'
@@ -68,7 +73,7 @@ export function prepareQuestAlbums(options: { work: string; dryRun?: boolean; ch
         if (!/^v\d+$/.test(version)) throw new Error('Invalid existing Quest album pointer.')
         put(join(section.folder, 'active-study.json'), { schemaVersion: 1, activeVersion: version, ownerApproved: false }, true)
         put(join(section.folder, version, 'manifest.json'), {
-          schemaVersion: 1, section: section.id, ...(section.id === 'character-sprites' ? { category: section.id } : {}),
+          schemaVersion: 1, section: section.id,
           characterNames: { [entry.key]: entry.name }, [section.field]: [],
         }, true)
       }
@@ -85,12 +90,12 @@ export function prepareQuestAlbums(options: { work: string; dryRun?: boolean; ch
       const briefFolder = emotes ? join(section.folder, 'emotes') : section.folder
       const identityLink = slashed(relative(briefFolder, join(entry.folder, 'character.json')))
       const instructions = emotes
-        ? 'Use the approved Quest Spring plate pinned in [inputs.json](../inputs.json). Follow the Face-relative Balanced workflow in docs/workflows/face-emotes.md. Save one set in a fresh vNNN folder and register the exact owner selections in index.json.'
+        ? 'Use the approved Quest Spring plate pinned in [inputs.json](../inputs.json). Follow the Face-relative Balanced workflow in docs/workflows/face-emotes.md. Save one set of 11 Spring expressions in a fresh vNNN folder and register the exact owner selections in index.json.'
         : 'Use the approved Quest outfit bases pinned in inputs.json. If none is approved yet, keep this section pending until the owner approves an outfit from this Quest album. Save new work under fresh vNNN versions. Read docs/workflows/uma-quest.md in the Art repo for the manifest format.'
       put(join(briefFolder, 'brief.md'), `# ${entry.name} · ${section.label}\n\n[Character identity](${identityLink})\n\n${instructions}\n\nKeep existing selections and exact approvals. Keep actual prompts and exact source/output hashes with the normal study. Owner-private variants and their prompts remain off-limits.\n`, true)
     }
   }
   if (options.check && proposed.size) throw new Error(`Quest albums need ${proposed.size} preparation updates; nothing was written.`)
   if (!options.check && !options.dryRun) for (const [file, value] of proposed) { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, value) }
-  return { actors, sectionsPerActor: 3, approvedQuestCharacters: ready, approvedQuestBases: baseCount, pendingQuestCharacters: actors - ready, changedFiles: proposed.size, copiedImages: 0 }
+  return { actors, sectionsPerActor: 2, approvedQuestCharacters: ready, approvedQuestBases: baseCount, pendingQuestCharacters: actors - ready, changedFiles: proposed.size, copiedImages: 0 }
 }

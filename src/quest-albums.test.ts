@@ -35,11 +35,32 @@ function fixture() {
   return { root, work, quest, mounts, actors, put, read, prepare }
 }
 
+it('pins retired Spring only for the published wearer and exact digest, preserving study history', () => {
+  const f = fixture()
+  const [first, second] = f.actors
+  const sha256 = digest(png(0))
+  for (const actor of [first, second]) {
+    const file = join(actor.folder, 'v003/manifest.json')
+    const asset = f.read(file).fullBodyAssets[0]
+    f.put(file, { fullBodyAssets: [{ ...asset, characterKey: actor.actorId, outfit: 'spring', approval: { status: 'retired' } }] })
+  }
+  const look = { outfit: 'spring', sha256, title: 'Spring', path: 'fixture.png' }
+  f.put(join(f.work, 'published/art/base-art/uma-quest.json'), {
+    albums: { [first.actorId]: [look], [second.actorId]: [look] },
+  })
+  f.prepare()
+  for (const section of ['splash-art', 'dialogue-portraits']) {
+    expect(f.read(join(first.folder, section, 'inputs.json')).bases).toMatchObject([{ outfit: 'spring', sha256 }])
+    expect(f.read(join(second.folder, section, 'inputs.json')).bases).toEqual([])
+  }
+  expect(f.read(join(first.folder, 'v003/manifest.json')).fullBodyAssets[0].approval.status).toBe('retired')
+})
+
 it('prepares every board’s characters without touching bases, grants no approvals and detects missing/stale inputs', () => {
   const f = fixture(), base = join(f.actors[0].folder, 'v003/native/base.png'), before = readFileSync(base)
   expect(f.prepare({ dryRun: true })).toMatchObject({ actors: 3, approvedQuestCharacters: 2, pendingQuestCharacters: 1, copiedImages: 0 })
   expect(existsSync(join(f.actors[0].folder, 'dialogue-portraits'))).toBe(false)
-  expect(f.prepare()).toMatchObject({ actors: 3, sectionsPerActor: 3, approvedQuestBases: 2, copiedImages: 0 })
+  expect(f.prepare()).toMatchObject({ actors: 3, sectionsPerActor: 2, approvedQuestBases: 2, copiedImages: 0 })
   expect(readFileSync(base)).toEqual(before)
   const expressions = join(f.actors[0].folder, 'dialogue-portraits')
   expect(readFileSync(join(expressions, 'emotes/brief.md'), 'utf8')).toContain('docs/workflows/face-emotes.md')
@@ -48,15 +69,17 @@ it('prepares every board’s characters without touching bases, grants no approv
   expect(existsSync(join(expressions, 'emotes/index.json'))).toBe(false)
   expect(f.prepare({ check: true }).changedFiles).toBe(0)
   const sprite = join(f.actors[1].folder, 'character-sprites')
-  expect(f.read(join(sprite, 'inputs.json')).bases[0].sha256).toBe(digest(png(1)))
-  expect(f.read(join(sprite, 'active-study.json')).ownerApproved).toBe(false)
-  expect(f.read(join(sprite, 'v001/manifest.json')).fullBodyAssets).toEqual([])
-  const pending = join(f.actors[2].folder, 'character-sprites')
+  expect(existsSync(sprite)).toBe(false)
+  const splash = join(f.actors[1].folder, 'splash-art')
+  expect(f.read(join(splash, 'inputs.json')).bases[0].sha256).toBe(digest(png(1)))
+  expect(f.read(join(splash, 'active-study.json')).ownerApproved).toBe(false)
+  expect(f.read(join(splash, 'v001/manifest.json')).assets).toEqual([])
+  const pending = join(f.actors[2].folder, 'splash-art')
   expect(f.read(join(pending, 'inputs.json'))).toMatchObject({ status: 'awaiting-approved-quest-base', bases: [] })
   expect(f.read(join(pending, 'inputs.json'))).not.toHaveProperty('role')
-  rmSync(join(sprite, 'inputs.json'))
+  rmSync(join(splash, 'inputs.json'))
   expect(() => f.prepare({ check: true })).toThrow(/nothing was written/)
-  expect(existsSync(join(sprite, 'inputs.json'))).toBe(false)
+  expect(existsSync(join(splash, 'inputs.json'))).toBe(false)
 })
 
 it('keeps legacy portraits out of the expression album and isolates splash and sprite studies', () => {
@@ -71,21 +94,14 @@ it('keeps legacy portraits out of the expression album and isolates splash and s
     const splash = join(actor.folder, 'splash-art')
     f.put(join(splash, 'v001/scene.png'), png())
     f.put(join(splash, 'v001/manifest.json'), { assets: [{ id: 'scene-one', image: 'scene.png', title: actor.actorId + ' scene' }] })
-    const subject = entries(f.mounts, universe, 'characters', 'character-sprites').find(entry => entry.identity === actor.actorId)!
-    f.put(join(subject.folder, 'v001/sprite.png'), png())
-    f.put(join(subject.folder, 'v001/manifest.json'), { fullBodyAssets: [{ id: 'pose-one', image: 'sprite.png', title: actor.actorId + ' pose' }] })
     const baseURL = `/character-art/uma-quest/${actor.board}/${actor.actorId}`
     const expressionsHTML = galleryPage(f.mounts, baseURL, new URLSearchParams('view=expressions'))!
-    expect(expressionsHTML).toContain('No approved face emotes yet.')
+    expect(expressionsHTML).toContain('No current Spring expressions yet.')
     expect(expressionsHTML).not.toContain('dialogue-portraits/v002/')
     const splashHTML = galleryPage(f.mounts, baseURL, new URLSearchParams('view=splash'))!
     expect(splashHTML).toContain(actor.actorId + ' scene')
     const spriteHTML = galleryPage(f.mounts, baseURL, new URLSearchParams('view=character-sprites'))!
-    expect(spriteHTML).toContain('/sprites" aria-current="page"')
-    expect(spriteHTML).toContain(actor.actorId + ' pose')
-    expect(spriteHTML).not.toContain('characters/actor-one/')
-    if (actor.actorId !== 'unit-two') expect(spriteHTML).toContain('Approved Quest base:')
-    else expect(spriteHTML).toContain('An approved Quest base is needed')
+    expect(spriteHTML).toBeNull()
   }
   const guest = entries(f.mounts, universe, 'characters').find(entry => entry.identity === 'unit-one')!
   expect(library(f.mounts, universe, 'characters').files(guest)[0]?.status).toBe('Approved')
@@ -176,7 +192,7 @@ it('shows the original Quest source followed by the same actor’s verified Farm
   expect(art).toContain('farm-life/characters/farm-only-key/v004/spring.png')
   expect(art.indexOf('Original full-body reference')).toBeLessThan(art.indexOf('Approved Uma Farm Spring base'))
   expect(art.indexOf('Approved Uma Farm Spring base')).toBeLessThan(art.indexOf('Original profile portrait'))
-  expect(render('/sprites')).not.toContain('spring.png')
+  expect(render('/sprites')).toBeNull()
 
   f.put(join(member, 'v004/spring.png'), png(2))
   expect(render()).toContain('Farm Spring reference pending.')

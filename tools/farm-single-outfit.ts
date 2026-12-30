@@ -4,7 +4,7 @@ import { relative, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { authoring, content } from '../paths.mjs'
 import { enemyMirror } from '../src/lib.js'
-import { approvedFarmWardrobePng, farmReviewBoard, outfitPngPin, verifyOutfitPng } from '../src/farm-outfit-references.js'
+import { approvedFarmWardrobePng, selectedFarmBase, farmReviewBoard, outfitPngPin, verifyOutfitPng } from '../src/farm-outfit-references.js'
 import { farmSingleOutfitReference, verifyFarmSingleOutfitReference, type FarmSingleOutfit } from '../src/farm-single-outfit.js'
 import { farmWorkCooldownSplash } from '../src/farm-work-cooldown.js'
 import { installFarmWorkSplash, installKimonoConfession } from '../src/farm-work-album.js'
@@ -137,7 +137,7 @@ Boards: ${franchiseBoardIds.map(farmReviewBoard).join(', ')}`
   }
   if (splash) {
     const [scene, wardrobe] = await Promise.all([readSplash(), approvedFarmWardrobePng(mounts, content, member, outfit)])
-    const approved = wardrobe?.assetId && wardrobe.approvedSha256 === wardrobe.sha256
+    const approved = wardrobe && (wardrobe.publishedSha256 || wardrobe.assetId) && selectedFarmBase(wardrobe)
       ? { ...wardrobe, path: relative(realpathSync(content), wardrobe.file).split(sep).join('/') } : null
     const actorFolder = relative(content, member.folder).split(sep).join('/')
     if (outfit === 'kimono') {

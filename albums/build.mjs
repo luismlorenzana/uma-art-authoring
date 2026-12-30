@@ -15,6 +15,14 @@ import { ownerPrivatePath } from '../src/owner-private-boundary.mjs'
 const args = process.argv.slice(2).filter((a) => a !== '--')
 const check = args.includes('--check')
 const named = args.filter((a) => !a.startsWith('--'))
+// Reviewed character albums and their checklists are generated from the live registry.
+// Study-only workspaces can still run this entry point with plain Node.
+if (await exists(path.join(content, 'published', 'art', 'local-albums-v2.jsonl'))) {
+  if (args.includes('--legacy-studies')) throw Error('Legacy portrait studies are retired from local album generation')
+  process.argv = [process.execPath,process.argv[1],...(check ? ['--check'] : ['--generate']),...named]
+  await import('../tools/album-gallery.mjs')
+  process.exit(0)
+}
 const all = rosterDirectories(content, authoring)
 const universes = named.length ? named.map(name => universeId(name) ?? name) : all
 for (const u of universes) if (!all.includes(u)) throw new Error(`No universe "${u}" in ${authoring}. There: ${all.join(', ') || 'none'}.`)

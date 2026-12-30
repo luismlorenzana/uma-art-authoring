@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
 import { approveCompleteSpriteAlbum } from './sprite-album-registration.js'
-import { spriteAlbum } from './combat-sprites.js'
 import { QUARTER_VIEWS } from './complete-combat-sprites.js'
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jCioAAAAASUVORK5CYII=', 'base64')
 const hash = (b: Buffer) => createHash('sha256').update(b).digest('hex'), folders: string[] = []
@@ -24,27 +23,12 @@ function fixture() {
     album: { directory: category, character: 'synthetic-actor', version: 'v002' }, owner: { statement: 'These exact exports are approved.', date: '2026-01-01', timeZone: 'UTC' }, bindings: { role: 'synthetic', form: 'standard', equipment: 'fixed-loadout' } }
   return { root, source, category, put, bundle, recipe }
 }
-it('previews then registers only pinned complete cels, preserving source bytes and clip timing', () => {
-  const f = fixture(), before = readFileSync(join(f.source, 'bundle.json'))
-  expect(approveCompleteSpriteAlbum(f.recipe, f.root, { dryRun: true }).counts).toEqual({ loadouts: 1, cels: 4, atlasPages: 1 })
-  expect(existsSync(f.category)).toBe(false)
-  const approved = approveCompleteSpriteAlbum(f.recipe, f.root), folder = approved.folder
-  expect(spriteAlbum(join(f.root, 'work'), f.category, 'synthetic-actor')?.bundle.version).toBe('v002')
-  expect(readFileSync(join(folder, 'pages/atlas.png'))).toEqual(png)
-  expect(readFileSync(join(folder, 'frames/ready.png'))).toEqual(png)
-  expect(readFileSync(join(f.source, 'bundle.json'))).toEqual(before)
-  expect(JSON.parse(readFileSync(join(folder, 'bundle.json'), 'utf8')).sets).toEqual(f.bundle.sets)
-  expect(JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8')).fullBodyAssets).toEqual([])
-  expect(() => approveCompleteSpriteAlbum(f.recipe, f.root)).toThrow(/fresh/)
-})
-it('rejects missing verdicts, mismatched identities and changed hashes before creating an album', () => {
-  const f = fixture(), missing = structuredClone(f.recipe); missing.owner.statement = ''
-  expect(() => approveCompleteSpriteAlbum(missing, f.root)).toThrow(/recipe/)
-  const wrong = structuredClone(f.recipe); wrong.album.character = 'another-actor'
-  expect(() => approveCompleteSpriteAlbum(wrong, f.root)).toThrow(/different character/)
-  const changed = structuredClone(f.recipe); changed.reviewed.bundleSha256 = 'a'.repeat(64)
-  expect(() => approveCompleteSpriteAlbum(changed, f.root)).toThrow(/hash changed/)
-  f.put(join(f.source, 'frames/ready.png'), Buffer.concat([png, Buffer.from([0])]))
-  expect(() => approveCompleteSpriteAlbum(f.recipe, f.root)).toThrow(/hash changed/)
-  expect(existsSync(f.category)).toBe(false)
+it('blocks even an intact historical study before touching the target', () => {
+  const f = fixture()
+  const before = readFileSync(join(f.source, 'bundle.json'))
+  for (const dryRun of [true,false]) {
+    expect(() => approveCompleteSpriteAlbum(f.recipe, f.root, { dryRun })).toThrow(/retired/)
+    expect(existsSync(f.category)).toBe(false)
+    expect(readFileSync(join(f.source, 'bundle.json'))).toEqual(before)
+  }
 })
